@@ -66,7 +66,7 @@
   path
 }
 
-# ── Internal: call the C library ──────────────────────────────────────────────
+# ── Internal: call the C++ engine ──────────────────────────────────────────────
 
 #' @keywords internal
 .mptp_call_ml <- function(tree_file, outfile, outgroup, method,
@@ -176,7 +176,7 @@
 
 #' Run mPTP species delimitation (Maximum Likelihood)
 #'
-#' Calls the mPTP C engine directly via \code{.Call()} — no external process,
+#' Calls the mPTP engine (C++ port) directly via \code{.Call()} — no external process,
 #' no file parsing. Results are returned as a structured R object.
 #'
 #' @param tree A path to a Newick tree file (character) or an

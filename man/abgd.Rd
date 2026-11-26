@@ -18,7 +18,7 @@ abgd(
 \item{x}{Path to an aligned FASTA file, or an aligned \code{DNAbin} (ape)
 object. Distance matrices are not accepted; distances are calculated
 internally from the sequences. A \code{DNAbin} object is exported to a
-temporary FASTA file and processed by the original C code.}
+temporary FASTA file and processed by the ABGD engine.}
 
 \item{model}{Distance model:
 \describe{
@@ -59,7 +59,7 @@ partition): \code{prior}, \code{n_groups}, \code{partition}.}
 \description{
 Delimits species using the original algorithm of Puillandre et al. (2012).
 All computation (distances, gap detection, partitioning and recursion) is
-performed by the original C code of G. Achaz via \code{.Call()}.
+performed by a C++ port of the original C code of G. Achaz via \code{.Call()}.
 }
 \section{AI Disclaimer}{
 

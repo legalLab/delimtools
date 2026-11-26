@@ -56,7 +56,7 @@ An object of class \code{"mptp_ml"}, a list with:
 }
 }
 \description{
-Calls the mPTP C engine directly via \code{.Call()} — no external process,
+Calls the mPTP engine (C++ port) directly via \code{.Call()} — no external process,
 no file parsing. Results are returned as a structured R object.
 }
 \examples{

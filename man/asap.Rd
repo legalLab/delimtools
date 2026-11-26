@@ -48,9 +48,10 @@ A list of class \code{"asap"} with:
 }
 \description{
 Delimits species from aligned sequences using the
-algorithm of Puillandre, Brouillet & Achaz (2021). The original C code
-(asap_core.c, asap_common.c) is executed without modifications; only the
-Python/graphical dependencies are replaced.
+algorithm of Puillandre, Brouillet & Achaz (2021). The computation is done
+by a C++ port of the original C code (asap_core.c, asap_common.c) that
+reproduces its results exactly; only the Python/graphical dependencies are
+replaced.
 }
 \section{AI Disclaimer}{
 

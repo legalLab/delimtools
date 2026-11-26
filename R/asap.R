@@ -12,7 +12,7 @@
 # =============================================================================
 # Simple_Dist -- faithful to distancesimple() in oldfns.c
 # d(a,b) = v / (L - ncor)   [no Laplace correction, as in the original]
-# Executed in C via .Call() for performance equivalent to the original
+# Executed in C++ via .Call() for performance equivalent to the original
 # =============================================================================
 
 #' @keywords internal
@@ -153,9 +153,10 @@
 #' ASAP -- Assemble Species by Automatic Partitions
 #'
 #' Delimits species from aligned sequences using the
-#' algorithm of Puillandre, Brouillet & Achaz (2021). The original C code
-#' (asap_core.c, asap_common.c) is executed without modifications; only the
-#' Python/graphical dependencies are replaced.
+#' algorithm of Puillandre, Brouillet & Achaz (2021). The computation is done
+#' by a C++ port of the original C code (asap_core.c, asap_common.c) that
+#' reproduces its results exactly; only the Python/graphical dependencies are
+#' replaced.
 #'
 #' @param x Path to an aligned FASTA file, or an aligned \code{DNAbin} (ape)
 #'   object. Distance matrices are not accepted; distances are calculated
@@ -242,7 +243,7 @@ asap <- function(x,
   # --- 2. Lower-triangular vector ---
   dist_vec <- .mat_to_lower_vec(mat)
 
-  # --- 3. Call the original C core ---
+  # --- 3. Call the ASAP engine (C++ port of the original C core) ---
   raw <- .Call(asap_run_call,
                as.double(dist_vec),
                as.integer(n),

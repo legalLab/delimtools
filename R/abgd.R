@@ -1,5 +1,6 @@
 # abgd.R -- R interface for the original ABGD by G. Achaz
-# All calculations are performed by the original C code (abgdCore.c + main_abgd.c).
+# All calculations are performed by the C++ port of the original C code
+# (src/abgd_core.cpp + src/abgd_io.cpp), which reproduces its results exactly.
 # This file organizes inputs/outputs and exposes the API to the user.
 
 
@@ -11,12 +12,12 @@
 #'
 #' Delimits species using the original algorithm of Puillandre et al. (2012).
 #' All computation (distances, gap detection, partitioning and recursion) is
-#' performed by the original C code of G. Achaz via \code{.Call()}.
+#' performed by a C++ port of the original C code of G. Achaz via \code{.Call()}.
 #'
 #' @param x Path to an aligned FASTA file, or an aligned \code{DNAbin} (ape)
 #'   object. Distance matrices are not accepted; distances are calculated
 #'   internally from the sequences. A \code{DNAbin} object is exported to a
-#'   temporary FASTA file and processed by the original C code.
+#'   temporary FASTA file and processed by the ABGD engine.
 #' @param model Distance model:
 #'   \describe{
 #'     \item{\code{"simple"}}{p-distance with Laplace correction --

@@ -74,8 +74,8 @@ acceptance rates (\code{py}, \code{pc}, \code{t}).}
 }
 \description{
 Runs a Bayesian implementation of the General Mixed Yule-Coalescent (bGMYC)
-model using the embedded C GMYC engine.  Likelihood evaluations are performed
-in C (via \code{C_gmyc_loglik}), eliminating the dependency on the external
+model using the embedded C++ GMYC engine.  Likelihood evaluations are performed
+in C++ (via \code{C_gmyc_loglik}), eliminating the dependency on the external
 \pkg{bGMYC} package.
 }
 \details{

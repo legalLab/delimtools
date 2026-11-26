@@ -1,3 +1,67 @@
+# delimtools (development version)
+
+## Internals
+
+* The ABGD, ASAP, GMYC/bGMYC and mPTP engines were rewritten in C++. Each
+  engine is now self-contained and all sources live directly in `src/`
+  (`abgd_*`, `asap_*`, `gmyc_*`, `mptp_*`); the only shared code is
+  `shared_dna.h` (IUPAC nucleotide comparison used by ABGD and ASAP) and
+  `shared_r.h` (R/C++ glue). ABGD no longer depends on ASAP's
+  `r_compat.h`, and `src/Makevars` with its per-directory build rules is
+  gone.
+* mPTP's flex/bison Newick scanners and parsers were replaced by a
+  hand-written C++ lexer/parser that follows the same tokenisation rules.
+* Results are unchanged: `abgd()`, `asap()`, `gmyc()`, `bgmyc()`, `mptp()`
+  and `mptp_mcmc()` give bit-identical output and console messages to the
+  previous C engines for the same inputs and seeds, verified on more than
+  400 analyses (real and randomised data, all models and options, error
+  paths). Quirks of the original programs that affect results were kept
+  on purpose (see "Known issues" below).
+* Errors raised inside the engines are now C++ exceptions converted to R
+  errors after cleanup, instead of `longjmp`s out of C code (which leaked
+  memory).
+
+## Known issues (kept from the original programs)
+
+These bugs exist in the original C code. They were reproduced exactly,
+because fixing them would change results.
+
+* `abgd(model = "TN93")`: a counter in the original TN93 distance code is
+  never incremented, so every pairwise distance is `NaN` and the resulting
+  partitions are meaningless. TN93 is also very slow (over 6 minutes for
+  the 354-sequence `geophagus` example). Use `"K80"`, `"JC69"` or
+  `"simple"` instead.
+* `abgd()`: the recursive partitions can have gaps in their group numbers,
+  because of how the original relabels groups when it splits one.
+* `mptp()` / `mptp_mcmc()`: the original's check for duplicate tip labels
+  never works (its hash-table comparison is wrong), so duplicated labels
+  are accepted silently. When the outgroup names a duplicated label, the
+  first matching tip is used.
+* `asap()`: the slope calculation reads one element past the end of the
+  sorted list of pairwise distances. The new code supplies a value of 0
+  for that element, which matched the original in every test. A dataset
+  whose smallest pairwise distance is exactly 0 could, in theory, rank a
+  partition differently from the original.
+
+## Behaviour differences from the C engines
+
+Output differs only for inputs on which the original crashed, hung, read
+uninitialised memory or refused to run:
+
+* ABGD on a Phylip distance-matrix file: the original crashed R
+  (`free(): double free`). It is now read correctly. `abgd()` always
+  passes FASTA to the engine, so only direct calls with a matrix file were
+  affected.
+* ABGD on a MEGA distance-matrix file: the original left the last diagonal
+  cell uninitialised (its value changed between runs). It is now 0; all
+  other values are unchanged.
+* ABGD with `prior_steps = 1` and truncated or overlong lines in
+  Phylip/MEGA files no longer crash or overflow fixed-size buffers; they
+  give a result or an R error.
+* GMYC and bGMYC no longer stop with "tree too large" for trees with 4096
+  tips or more. Tip labels are still truncated to 255 characters, as
+  before.
+
 # delimtools 0.4.3
 
 ## Bug fixes and CRAN compliance

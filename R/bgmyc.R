@@ -115,8 +115,8 @@
 #' Run Bayesian GMYC species delimitation
 #'
 #' Runs a Bayesian implementation of the General Mixed Yule-Coalescent (bGMYC)
-#' model using the embedded C GMYC engine.  Likelihood evaluations are performed
-#' in C (via \code{C_gmyc_loglik}), eliminating the dependency on the external
+#' model using the embedded C++ GMYC engine.  Likelihood evaluations are performed
+#' in C++ (via \code{C_gmyc_loglik}), eliminating the dependency on the external
 #' \pkg{bGMYC} package.
 #'
 #' The Metropolis-within-Gibbs sampler follows Reid & Carstens (2012): a gamma

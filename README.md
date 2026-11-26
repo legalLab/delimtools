@@ -29,7 +29,7 @@ delimitation software currently supported by this package. This means
 that ABGD, ASAP, bGMYC, GMYC and mPTP—previously dependent on external
 binaries or third-party R packages—will run **entirely** within the R
 environment, with performance-critical likelihood computations handled
-by embedded C code.
+by embedded C++ code.
 
 These R ports were developed with the assistance of Claude (Anthropic),
 under continuous human supervision. This porting process prioritized
