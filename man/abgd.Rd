@@ -11,7 +11,8 @@ abgd(
   prior_max = 0.1,
   prior_steps = 10L,
   min_slope_increase = 1.5,
-  ts_tv = 2
+  ts_tv = 2,
+  k80_method = c("formula", "ml")
 )
 }
 \arguments{
@@ -26,7 +27,8 @@ temporary FASTA file and processed by the ABGD engine.}
 equivalent to \code{-d 3} in the original ABGD.
 \strong{Use this to replicate \code{abgd -a -d 3}.}}
 \item{\code{"JC69"}}{Jukes-Cantor (original default, \code{-d 1}).}
-\item{\code{"K80"}}{Kimura 2-parameter (\code{-d 0}).}
+\item{\code{"K80"}}{Kimura 2-parameter. How it is computed is set by
+\code{k80_method}.}
 \item{\code{"TN93"}}{Tamura-Nei 1993 (\code{-d 2}), using the base
 frequencies of each pair and only the sites where both sequences
 have an unambiguous base. This model is broken in the original ABGD
@@ -46,8 +48,29 @@ Default: \code{10}.}
 \item{min_slope_increase}{Minimum slope increase factor (\code{-X}).
 Default: \code{1.5}.}
 
-\item{ts_tv}{Transition/transversion ratio for K80 (\code{-t}).
-Default: \code{2.0}.}
+\item{ts_tv}{Transition/transversion ratio for K80 (\code{-t}), used
+only with \code{k80_method = "ml"}. Default: \code{2.0}.}
+
+\item{k80_method}{How K80 distances are computed (ignored for the other
+models):
+\describe{
+\item{\code{"formula"}}{(default) Kimura's (1980) closed form,
+\eqn{d = -\frac{1}{2}\ln(1 - 2P - Q) - \frac{1}{4}\ln(1 - 2Q)}{d =
+    -1/2 ln(1 - 2P - Q) - 1/4 ln(1 - 2Q)}, where \eqn{P} and \eqn{Q}
+are the proportions of transitions and transversions. The
+transition/transversion ratio is estimated from each pair, as in
+\code{ape::dist.dna(model = "K80")} and MEGA, so \code{ts_tv} is not
+used. A pair too divergent for the formula (\eqn{2P + Q \ge 1}{2P + Q
+    >= 1} or \eqn{Q \ge 1/2}{Q >= 1/2}) gives an error. This option has
+no counterpart in the original ABGD.}
+\item{\code{"ml"}}{The maximum-likelihood distance with the ratio fixed
+at \code{ts_tv}, found by the stepwise search of the original ABGD.
+\strong{Use this to replicate \code{abgd -d 0}}; results are
+identical to the original program.}
+}
+Sites where either sequence has a gap are excluded in both cases. The
+two methods give distances that typically differ by 1 to 4 percent, which can
+change the partitions.}
 }
 \value{
 A named list with the following elements:

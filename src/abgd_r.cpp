@@ -3,7 +3,8 @@
  *
  * abgd_run_call(file, prior_min, prior_max, steps, method, slope, ts_tv)
  *   file      character  aligned FASTA file, or a Phylip/MEGA distance matrix
- *   method    integer    0 = K80, 1 = JC69, 2 = TN93, 3 = simple
+ *   method    integer    0 = K80 (likelihood), 1 = JC69, 2 = TN93, 3 = simple,
+ *                        4 = K80 (closed form)
  *
  * Returns list(names, dist_matrix, initial, recursive, priors, n_init, n_rec)
  * where `initial`/`recursive` hold one integer partition per prior.

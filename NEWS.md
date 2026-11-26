@@ -1,4 +1,123 @@
-# delimtools (development version)
+# delimtools (development version 0.4.3.9002)
+
+## Breaking changes
+
+* `abgd(model = "K80")` gains a `k80_method` argument, and its default
+  changes how K80 distances are computed:
+  * `"formula"` (the new default) uses Kimura's (1980) closed form,
+    d = −½ ln(1 − 2P − Q) − ¼ ln(1 − 2Q), where P and Q are the
+    proportions of transitions and transversions. The
+    transition/transversion ratio is estimated from each pair, as in
+    `ape::dist.dna(model = "K80")` and MEGA, so `ts_tv` is not used; a
+    warning says so when `ts_tv` is given. K80 is now computed like the
+    other models: count, then apply a formula. On gap-free, unambiguous
+    sequences the distances equal `ape::dist.dna(model = "K80")` to
+    within 7e-17. A pair for which the formula is undefined
+    (2P + Q ≥ 1 or Q ≥ ½) gives an R error naming the two sequences,
+    as for TN93. The console prints "Kimura distance (closed form)".
+  * `"ml"` keeps the original ABGD method (`-d 0`): the
+    maximum-likelihood distance with the ratio fixed at `ts_tv`, found by
+    a stepwise search. Use it to reproduce the original program or
+    earlier delimtools results; its results are unchanged.
+
+  Both methods count the same sites: transitions and transversions over
+  the sites where neither sequence has a gap. On the 354-sequence
+  `geophagus` example the closed-form distances differ from the `"ml"`
+  ones by a median of 1.1% and at most 4.1%, and the partitions are the
+  same. In the package test suites, the change alters the partitions of 3
+  of the 10 K80 analyses and 1 of the 9 random K80 analyses (mostly the
+  number of groups at the largest priors). Where both methods found more
+  than one group, `best_partition()` gave the same number of groups.
+
+## Performance
+
+* `abgd(model = "K80", k80_method = "ml")`: the stepwise likelihood
+  search depends only on three counts per pair (compared sites,
+  transversions, transitions), so each distinct combination is now
+  searched once and the result reused for every pair with the same
+  counts. The search itself is unchanged, so results are bit-identical:
+  the package test suites (412 analyses, with K80 forced to `"ml"`) give
+  identical results and console output. The `geophagus` example has
+  8,780 distinct combinations among 62,481 pairs, and the search time
+  falls about 5.5 times. Whole `abgd()` runs on 3,000 sequences now take
+  4.4 s with `"ml"` (13.6 s in 0.4.3.9001) and 3.8 s with `"formula"`,
+  close to the 3.4 s of JC69.
+
+# delimtools (development version 0.4.3.9001)
+
+## Bug fixes
+
+These fix the bugs listed under "Known issues" in 0.4.3.9000. They are
+bugs of the original programs, so results now differ from the original
+programs in the cases described.
+
+* `abgd(model = "TN93")` now computes Tamura-Nei (1993) distances. The
+  original never counted the compared sites and never reset its transition
+  counters between pairs, so every distance was `NaN`. The rewritten code
+  compares only the sites where both sequences have an unambiguous base
+  (A, C, G or T), and uses the base frequencies of the two sequences over
+  those sites. A term whose base-frequency product is zero adds 0, its
+  limit. A pair too divergent for the model now gives an R error naming
+  the two sequences. On gap-free sequence pairs the distances equal
+  `ape::dist.dna(model = "TN93")` to within 3e-17. The run on the
+  354-sequence `geophagus` example drops from over 6 minutes to under 1
+  second, because the slowness came from the `NaN` distances. The console
+  now also prints "Tamura-Nei distance", as for the other models.
+* `abgd()`: groups in the recursive partitions are now numbered 1 to
+  `n_groups` without gaps. When it split a group, the original gave the
+  new groups an id one higher than the slot that stored them. The
+  groupings themselves are unchanged: only the numbers differ.
+* `asap()`: the slope of a partition now uses the largest pairwise
+  distance as its upper bound when no larger distance lies outside the
+  slope window. The original read one element past the end of its list of
+  distances instead, which in practice gave 0. The 0.4.3.9000 note
+  understated how often this happens: it affects the slope of one
+  partition (the one at the largest threshold) in 14 of the 36 ASAP
+  analyses in the test suite, usually without changing the best
+  partition. In one analysis with `score_weight = 0.2` the best partition
+  changed from 9 groups to 1. All other columns are unchanged.
+* `mptp()` / `mptp_mcmc()`: trees with duplicate tip labels are now
+  rejected with "mPTP error: Duplicate taxon (<label>)", whether or not an
+  outgroup is given. The original's check never worked. The R functions
+  already rejected duplicates in `phylo` objects and in Newick files that
+  `ape` can read, so this only affects direct calls to the engine and
+  files `ape` cannot parse.
+* Fixed a memory-handling bug introduced in 0.4.3.9000 (not present in
+  the C engines): the helper that builds the result lists left one extra
+  entry on R's protect stack. Every call to `abgd()`, `asap()`, `bgmyc()`,
+  `mptp()` and `mptp_mcmc()` printed "Warning: stack imbalance in ..."
+  and leaked that entry. Results were not affected.
+
+## Performance
+
+* ABGD distances (all four models: `"simple"`, `"JC69"`, `"K80"` and
+  `"TN93"`) are now counted 64 sites at a time. Each sequence is encoded
+  once into bit-planes, one per symbol class: the four bases (also set for
+  IUPAC codes that include them), the four unambiguous bases, `-`, `+`,
+  `N` and `Z`. The per-site rules of each model, including the IUPAC
+  comparison and the K80 transition rule, then become bitwise operations
+  and popcounts per 64-bit word. The code is in `src/abgd_seqbits.h`.
+  Results are bit-identical, because the counts are the same integers:
+  * a standalone test compared every count with the previous per-site
+    code on every ordered pair of the 18 input symbols (alone and either
+    side of the 64-site word boundaries) and on 20,000 random sequence
+    pairs, with no mismatches, under AddressSanitizer/UBSan and with the
+    portable popcount fallback forced;
+  * the package test suites (418 analyses, including Phylip/MEGA input)
+    give identical results and console output.
+* Counting time for 1.1 million pairs of 690-site sequences falls from
+  19.6 s to 0.5 s for all four models together. Whole `abgd()` runs on
+  3,000 sequences now take 3.4–5 s instead of 25–28 s for `"simple"`,
+  `"JC69"` and `"TN93"`, and 13.6 s instead of 30 s for `"K80"`. K80
+  stays slower because each distance is still found by a stepwise
+  likelihood search, which is unchanged.
+* The ABGD engine now stops with "sequences are not aligned" when the
+  FASTA sequences differ in length. Before, the distance loops read past
+  the end of shorter sequences and returned meaningless values. `abgd()`
+  always passes an aligned matrix, so only direct engine calls were
+  affected.
+
+# delimtools (development version 0.4.3.9000)
 
 ## Internals
 

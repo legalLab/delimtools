@@ -26,7 +26,10 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <cstdio>
 #include <cstring>
+#include <functional>
+#include <unordered_map>
 #include <utility>
 
 namespace delimtools {
@@ -237,18 +240,87 @@ double find_ML_t_given_R(double R, long nsites, long n_tsv, long n_tsi)
   return t;
 }
 
+/*
+ * K80 by maximum likelihood with the transition/transversion ratio fixed at
+ * m.ratio_ts_tv (the original -d 0).  The stepwise search depends only on
+ * (compared sites, transversions, transitions), so each distinct triple is
+ * searched once and reused: the result is bit-identical to searching every
+ * pair.
+ */
+struct K80Key {
+  long nsites, tsv, tsi;
+  bool operator==(const K80Key& o) const
+  {
+    return nsites == o.nsites && tsv == o.tsv && tsi == o.tsi;
+  }
+};
+struct K80KeyHash {
+  size_t operator()(const K80Key& k) const
+  {
+    size_t h = std::hash<long>()(k.nsites);
+    h ^= std::hash<long>()(k.tsv) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+    h ^= std::hash<long>()(k.tsi) + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+    return h;
+  }
+};
+
 void distance_k80(const SeqBits& bits, DistanceMatrix& m)
 {
   const int nseq = (int)m.n;
   const long l = bits.length();
+  std::unordered_map<K80Key, double, K80KeyHash> cache;
   for (int i = 0; i < nseq; i++) {
     Rprintf("seq:%d\n", i);
     m.dist[i][i] = 0;
     for (int j = i + 1; j < nseq; j++) {
       const SeqBits::K80Counts c = bits.k80_counts((size_t)i, (size_t)j);
       if (l - c.gap == 0) no_common_site(m, i, j);
-      m.dist[i][j] = m.dist[j][i] = find_ML_t_given_R(m.ratio_ts_tv, l - c.gap, c.tsv, c.tsi);
+      const K80Key key{l - c.gap, c.tsv, c.tsi};
+      auto it = cache.find(key);
+      if (it == cache.end())
+        it = cache.emplace(key, find_ML_t_given_R(m.ratio_ts_tv, key.nsites, key.tsv, key.tsi))
+                 .first;
+      m.dist[i][j] = m.dist[j][i] = it->second;
       if (m.dist[i][j] == -0) m.dist[i][j] = m.dist[j][i] = 0;
+    }
+  }
+}
+
+/*
+ * K80 by Kimura's (1980) closed form, d = -1/2 ln(1 - 2P - Q) - 1/4 ln(1 - 2Q),
+ * with the ratio estimated from each pair (as in ape::dist.dna and MEGA);
+ * m.ratio_ts_tv is not used.  The counts are those of the likelihood
+ * version: P and Q are transitions and transversions over the sites where
+ * neither sequence has a gap.  A pair for which the formula is undefined
+ * (2P + Q >= 1 or Q >= 1/2) is an error.  The two logarithms are taken
+ * separately, as in ape::dist.dna.
+ */
+void distance_k80_formula(const SeqBits& bits, DistanceMatrix& m)
+{
+  const int nseq = (int)m.n;
+  const long l = bits.length();
+  for (int i = 0; i < nseq; i++) m.dist[i][i] = 0;
+  for (int i = 0; i < nseq - 1; i++) {
+    for (int j = i + 1; j < nseq; j++) {
+      const SeqBits::K80Counts c = bits.k80_counts((size_t)i, (size_t)j);
+      if (l - c.gap == 0) no_common_site(m, i, j);
+      const double nsites = (double)(l - c.gap);
+      const double P = c.tsi / nsites, Q = c.tsv / nsites;
+      const double a1 = 1.0 - 2.0 * P - Q, a2 = 1.0 - 2.0 * Q;
+      /* both arguments must be checked: compute_k80() squares a1, so a
+         negative a1 would give a finite but meaningless value */
+      double d = (a1 > 0 && a2 > 0) ? -0.5 * std::log(a1) - 0.25 * std::log(a2)
+                                    : HUGE_VAL;
+      if (!std::isfinite(d)) {
+        char buf[1024];
+        std::snprintf(buf, sizeof(buf),
+                      "K80 distance between %s and %s cannot be computed (sequences too "
+                      "divergent for the model). Use another model.",
+                      m.names[i].c_str(), m.names[j].c_str());
+        throw RError(buf);
+      }
+      if (d == -0) d = 0;
+      m.dist[i][j] = m.dist[j][i] = d;
     }
   }
 }
@@ -319,6 +391,10 @@ DistanceMatrix get_dist_mat(const std::vector<FastaSeq>& seqs, int method, float
 
   switch (method) {
   case K80:    distance = distance_k80;    Rprintf("Kimura distance\n");       break;
+  case K80_FORMULA:
+    distance = distance_k80_formula;
+    Rprintf("Kimura distance (closed form)\n");
+    break;
   case JC69:   distance = distance_jc69;   Rprintf("Jukes Cantor distance\n"); break;
   case TN93:   distance = distance_tn93;   Rprintf("Tamura-Nei distance\n");  break;
   case SIMPLE: distance = distance_simple; Rprintf("Simple distance\n");       break;

@@ -52,7 +52,9 @@ struct FastaSeq {
 };
 
 /* distance models (the `method` argument) */
-enum Method { K80 = 0, JC69 = 1, TN93 = 2, SIMPLE = 3 };
+/* K80 is the original -d 0 (likelihood, ts/tv fixed); K80_FORMULA is
+   Kimura's closed form, which has no counterpart in the original */
+enum Method { K80 = 0, JC69 = 1, TN93 = 2, SIMPLE = 3, K80_FORMULA = 4 };
 
 /* ---- core algorithm (abgd_core.cpp) ---- */
 Peak find_abgd(const double* Array, long N, long windsize_min, long windsize_max,
