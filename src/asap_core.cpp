@@ -228,10 +228,7 @@ void init_nodes(std::vector<Node>& zenodes, long n)
 std::vector<DistPair> mattolist(const DistMat& d)
 {
   const size_t npairs = (size_t)(d.n * (d.n - 1) / 2);
-  /* one zero-filled sentinel past the end: calcul_pente() of the original
-     reads ListDist[nbpairs] when the slope window reaches the largest
-     distance (the original read the zero/denormal heap bytes there) */
-  std::vector<DistPair> list(npairs + 1, DistPair{0, 0, 0.0, 0});
+  std::vector<DistPair> list(npairs, DistPair{0, 0, 0.0, 0});
   size_t k = 0;
   for (long i = 0; i < d.n - 1; i++)
     for (long j = i + 1; j < d.n; j++) {
@@ -407,13 +404,16 @@ double calcul_pente(double d, const DistPair* ListDist, int nbv, float pond_pent
   double d_min, d_max, d_L, d_H;
   int i = 0;
 
-  while (ListDist[i].d != d && i < nbv) i++; /* first value of distance d */
+  while (i < nbv - 1 && ListDist[i].d != d) i++; /* first value of distance d */
 
   d_min = ListDist[i].d * (1.0 + pond_pente);
   d_max = (i > 0) ? ListDist[i - 1].d * (1.0 - pond_pente) : ListDist[i].d * (1.0 - pond_pente);
 
   while (i + shift_r_H < nbv && ListDist[i + shift_r_H].d <= d_min) shift_r_H++;
-  d_H = ListDist[i + shift_r_H].d;
+  /* When every larger distance is within d_min the window runs off the end
+     of the list; the upper bound is then the largest distance.  (The
+     original read ListDist[nbv], one element past the end.) */
+  d_H = ListDist[(i + shift_r_H < nbv) ? i + shift_r_H : nbv - 1].d;
 
   while ((i - shift_r_L) > 0 && ListDist[i - shift_r_L].d >= d_max) shift_r_L++;
   d_L = ListDist[i - shift_r_L].d;

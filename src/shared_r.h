@@ -46,7 +46,11 @@ SEXP guarded_call(F&& body)
   return R_NilValue; /* not reached */
 }
 
-/* Allocate a PROTECTed generic vector with the given element names. */
+/*
+ * Allocate a generic vector with the given element names.  Like
+ * Rf_allocVector(), the result is returned unprotected: the caller must
+ * PROTECT it (and UNPROTECT it once).
+ */
 inline SEXP alloc_named_list(std::initializer_list<const char*> names)
 {
   const R_xlen_t n = static_cast<R_xlen_t>(names.size());
@@ -55,8 +59,8 @@ inline SEXP alloc_named_list(std::initializer_list<const char*> names)
   R_xlen_t i = 0;
   for (const char* nm : names) SET_STRING_ELT(nms, i++, Rf_mkChar(nm));
   Rf_setAttrib(lst, R_NamesSymbol, nms);
-  UNPROTECT(1); /* nms is reachable through lst */
-  return lst;   /* caller must UNPROTECT(1) */
+  UNPROTECT(2);
+  return lst;
 }
 
 } // namespace delimtools

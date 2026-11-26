@@ -49,9 +49,12 @@ std::unique_ptr<RTree> load_tree(const char* treefile, const Options& opt)
 {
   std::unique_ptr<RTree> rtree = rtree_parse_newick(treefile, opt.minbr);
 
+  if (rtree) rtree_check_unique_tips(rtree->root);
+
   if (!rtree) {
     std::unique_ptr<UTree> utree = utree_parse_newick(treefile);
     if (!utree) throw RError("mPTP: tree is neither rooted nor unrooted Newick.");
+    utree_check_unique_tips(utree->root);
 
     UNode* og_root = nullptr;
     if (!opt.has_outgroup) {

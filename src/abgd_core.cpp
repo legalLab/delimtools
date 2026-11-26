@@ -21,10 +21,9 @@
  */
 
 #include "abgd.h"
-#include "shared_dna.h"
+#include "abgd_seqbits.h"
 #include "shared_r.h"
 
-#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -152,18 +151,6 @@ Peak find_first_peak(const double* Array, long N, int winsiz, short output_slope
 
 /* ---------------------------------------------------------------- distances */
 
-int check_compat(const std::string& s1, const std::string& s2, int l)
-{
-  int newl = 0;
-  for (int i = 0; i < l; i++) {
-    char c1 = (char)std::toupper(s1[i]);
-    char c2 = (char)std::toupper(s2[i]);
-    if ((c1 == '-' && c2 != '-') || (c2 == '-' && c1 != '-') || (c2 == '-' && c1 == '-'))
-      newl++;
-  }
-  return l - newl;
-}
-
 [[noreturn]] void no_common_site(const DistanceMatrix& m, int a, int b)
 {
   char buf[1024];
@@ -173,48 +160,33 @@ int check_compat(const std::string& s1, const std::string& s2, int l)
   throw RError(buf);
 }
 
-void distance_simple(const std::vector<FastaSeq>& seqs, int l, DistanceMatrix& m)
+void distance_simple(const SeqBits& bits, DistanceMatrix& m)
 {
   const int nseq = (int)m.n;
+  const long l = bits.length();
   for (int a = 0; a < nseq - 1; a++) {
-    const std::string& s1 = seqs[a].seq;
     m.dist[a][a] = 0;
     for (int b = a + 1; b < nseq; b++) {
-      double v = 0;
-      int ncor = 0;
-      const std::string& s2 = seqs[b].seq;
-      if (check_compat(s1, s2, l) == 0) no_common_site(m, a, b);
-
-      for (int i = 0; i < l; i++) {
-        char c1 = (char)std::toupper(s1[i]);
-        char c2 = (char)std::toupper(s2[i]);
-        if (compare_dna(c1, c2) == 0) v = v + 1;
-        if (s1[i] == '-' || s2[i] == '-' || s1[i] == 'N' || s2[i] == 'N') ncor++;
-      }
-      v = ((v + 1) / (double)(l - ncor + 1));
+      const SeqBits::DiffCounts c = bits.diff_counts((size_t)a, (size_t)b);
+      if (l - c.gap == 0) no_common_site(m, a, b);
+      const double v = ((double)c.diff + 1) / (double)(l - c.gap_or_n + 1);
       m.dist[a][b] = m.dist[b][a] = v;
     }
   }
 }
 
 /* Jukes-Cantor; gaps and N are not taken into account. */
-void distance_jc69(const std::vector<FastaSeq>& seqs, int l, DistanceMatrix& m)
+void distance_jc69(const SeqBits& bits, DistanceMatrix& m)
 {
   const int nseq = (int)m.n;
+  const long l = bits.length();
   for (int a = 0; a < nseq - 1; a++) {
-    const std::string& s1 = seqs[a].seq;
     m.dist[a][a] = 0;
     for (int b = a + 1; b < nseq; b++) {
-      const std::string& s2 = seqs[b].seq;
-      int newl = 0;
-      double v = 0, h;
-      if (check_compat(s1, s2, l) == 0) no_common_site(m, a, b);
-      for (int i = 0; i < l; i++) {
-        char c1 = (char)std::toupper(s1[i]);
-        char c2 = (char)std::toupper(s2[i]);
-        if (c1 != '-' && c1 != 'N' && c2 != '-' && c2 != 'N') newl++;
-        if (compare_dna(c1, c2) == 0) v = v + 1;
-      }
+      const SeqBits::DiffCounts c = bits.diff_counts((size_t)a, (size_t)b);
+      if (l - c.gap == 0) no_common_site(m, a, b);
+      const long newl = l - c.gap_or_n; /* sites where neither is '-' or 'N' */
+      double v = (double)c.diff, h;
       if (newl != 0) v = v / (double)newl;
       if (v > 0.74) v = 0.74;
       h = (-3.0 / 4.0) * std::log(1.0 - ((4.0 / 3.0) * v));
@@ -223,34 +195,6 @@ void distance_jc69(const std::vector<FastaSeq>& seqs, int l, DistanceMatrix& m)
     }
   }
   Rprintf("doneJC\n");
-}
-
-long del_sequences(const std::string& s1, const std::string& s2, long L)
-{
-  long del = 0;
-  for (long i = 0; i < L; i++)
-    if (s1[i] == '-' || s2[i] == '-') del++;
-  return del;
-}
-
-char is_transition(char nt1, char nt2)
-{
-  if (nt1 == 'T') return (nt2 == 'C' || nt2 == 'S' || nt2 == 'M' || nt2 == 'V') ? 1 : 0;
-  if (nt1 == 'C') return (nt2 == 'T' || nt2 == 'W' || nt2 == 'K' || nt2 == 'D') ? 1 : 0;
-  if (nt1 == 'A') return (nt2 == 'G' || nt2 == 'S' || nt2 == 'K' || nt2 == 'B') ? 1 : 0;
-  if (nt1 == 'G') return (nt2 == 'A' || nt2 == 'W' || nt2 == 'M' || nt2 == 'H') ? 1 : 0;
-  return 0;
-}
-
-void transition_transversion(const std::string& s1, const std::string& s2, long L,
-                             long* tsi, long* tsv)
-{
-  *tsi = *tsv = 0;
-  for (long i = 0; i < L; i++)
-    if (compare_dna(s1[i], s2[i]) == 0) {
-      if (is_transition(s1[i], s2[i]) == 1) (*tsi)++;
-      else (*tsv)++;
-    }
 }
 
 double P_given_t_R(double t, double R)
@@ -293,81 +237,75 @@ double find_ML_t_given_R(double R, long nsites, long n_tsv, long n_tsi)
   return t;
 }
 
-void distance_k80(const std::vector<FastaSeq>& seqs, int l, DistanceMatrix& m)
+void distance_k80(const SeqBits& bits, DistanceMatrix& m)
 {
   const int nseq = (int)m.n;
-  long tsi, tsv, del;
+  const long l = bits.length();
   for (int i = 0; i < nseq; i++) {
     Rprintf("seq:%d\n", i);
     m.dist[i][i] = 0;
     for (int j = i + 1; j < nseq; j++) {
-      if (check_compat(seqs[i].seq, seqs[j].seq, l) == 0) no_common_site(m, i, j);
-      transition_transversion(seqs[i].seq, seqs[j].seq, l, &tsi, &tsv);
-      del = del_sequences(seqs[i].seq, seqs[j].seq, l);
-      m.dist[i][j] = m.dist[j][i] = find_ML_t_given_R(m.ratio_ts_tv, l - del, tsv, tsi);
+      const SeqBits::K80Counts c = bits.k80_counts((size_t)i, (size_t)j);
+      if (l - c.gap == 0) no_common_site(m, i, j);
+      m.dist[i][j] = m.dist[j][i] = find_ML_t_given_R(m.ratio_ts_tv, l - c.gap, c.tsv, c.tsi);
       if (m.dist[i][j] == -0) m.dist[i][j] = m.dist[j][i] = 0;
     }
   }
 }
 
 /*
- * Tamura-Nei.  Kept exactly as the original, which never increments `newl`
- * nor `transitions` and never resets the per-pair transition counters, so
- * the resulting distances are not finite.  Preserved for output fidelity.
+ * Tamura & Nei (1993) distance, computed pair by pair.
+ *
+ * Only sites where both sequences carry an unambiguous base (A, C, G, T) are
+ * compared; gaps, N and other IUPAC ambiguity codes are skipped for that
+ * pair.  P1 and P2 are the proportions of A<->G and C<->T transitions, Q the
+ * proportion of transversions, and the base frequencies are those of the two
+ * sequences over the compared sites.  A term whose base-frequency product is
+ * zero (e.g. no G in either sequence) cannot have any substitution of its own
+ * class and contributes 0, its limit.
+ *
+ * The original never incremented the site count nor reset the transition
+ * counters between pairs, so every distance came out NaN.
  */
-void distance_tn93(const std::vector<FastaSeq>& seqs, int l, DistanceMatrix& m)
+void distance_tn93(const SeqBits& bits, DistanceMatrix& m)
 {
-  double v = 0;
-  double transitions = 0, transversions = 0, p, q, p1, p2, ga, gg, gc, gt, gr, gy;
-  double transitionsag = 0, transitionsct = 0;
-  double f[5];
-  static const char nuc[] = "ACGT-";
-  int newl = 0;
   const int nseq = (int)m.n;
-  (void)p;
+  const long l = bits.length();
+
+  for (int a = 0; a < nseq; a++) m.dist[a][a] = 0;
 
   for (int a = 0; a < nseq - 1; a++) {
-    const std::string& s1 = seqs[a].seq;
-    m.dist[a][a] = 0;
     for (int b = a + 1; b < nseq; b++) {
-      const std::string& s2 = seqs[b].seq;
-      if (check_compat(s1, s2, l) == 0) no_common_site(m, a, b);
-      newl = 0;
-      v = 0;
-      for (int i = 0; i < 5; i++) f[i] = 0;
-      for (int i = 0; i < l; i++) {
-        char c1 = (char)std::toupper(s1[i]);
-        char c2 = (char)std::toupper(s2[i]);
-        const char* p1c = c1 ? std::strchr(nuc, c1) : nullptr;
-        const char* p2c = c2 ? std::strchr(nuc, c2) : nullptr;
-        if (p1c && p2c) {
-          f[(int)(p1c - nuc)]++;
-          f[(int)(p2c - nuc)]++;
-        }
-        if (compare_dna(c1, c2) == 0) {
-          v++;
-          if ((c1 == 'A' && c2 == 'G') || (c2 == 'A' && c1 == 'G')) transitionsag++;
-          else if ((c1 == 'C' && c2 == 'T') || (c2 == 'C' && c1 == 'T')) transitionsct++;
-        }
-      }
+      const SeqBits::TN93Counts c = bits.tn93_counts((size_t)a, (size_t)b);
+      if (l - c.gap == 0) no_common_site(m, a, b);
+      const long nsites = c.nsites;
+      if (nsites == 0) no_common_site(m, a, b);
 
-      transversions = v - transitions;
-      q = transversions / (double)newl;
-      p = transitions / (double)newl;
-      p1 = transitionsag / (double)newl;
-      p2 = transitionsct / (double)newl;
-      ga = f[0] / (2.0 * newl);
-      gc = f[1] / (2.0 * newl);
-      gg = f[2] / (2.0 * newl);
-      gt = f[3] / (2.0 * newl);
-      gr = ga + gg;
-      gy = gc + gt;
-      v = ((-2 * ga * gg / gr) * std::log(1.0 - ((gr / (2.0 * ga * gg)) * p1) - ((1 / (2 * gr)) * q))) -
-          (((2 * gt * gc) / gy) * std::log(1.0 - ((gy / (2.0 * gt * gc)) * p2) - ((1 / (2 * gy)) * q))) -
-          ((2.0 * ((gr * gy) - ((ga * gg * gy) / gr) - ((gt * gc * gr) / gy))) *
-           std::log(1.0 - ((1.0 / (2.0 * gr * gy)) * q)));
-      if (v == -0) v = 0;
-      m.dist[a][b] = m.dist[b][a] = v;
+      const double P1 = c.ag / (double)nsites;
+      const double P2 = c.ct / (double)nsites;
+      const double Q = c.tv / (double)nsites;
+      const double gA = (double)c.base[0] / (2.0 * nsites), gC = (double)c.base[1] / (2.0 * nsites);
+      const double gG = (double)c.base[2] / (2.0 * nsites), gT = (double)c.base[3] / (2.0 * nsites);
+      const double gR = gA + gG, gY = gC + gT;
+
+      const double AG = gA * gG, CT = gC * gT;
+      double d = 0;
+      if (AG > 0) d -= (2.0 * AG / gR) * std::log(1.0 - gR * P1 / (2.0 * AG) - Q / (2.0 * gR));
+      if (CT > 0) d -= (2.0 * CT / gY) * std::log(1.0 - gY * P2 / (2.0 * CT) - Q / (2.0 * gY));
+      if (gR > 0 && gY > 0)
+        d -= 2.0 * (gR * gY - AG * gY / gR - CT * gR / gY) *
+             std::log(1.0 - Q / (2.0 * gR * gY));
+
+      if (!std::isfinite(d)) {
+        char buf[1024];
+        std::snprintf(buf, sizeof(buf),
+                      "TN93 distance between %s and %s cannot be computed (sequences too "
+                      "divergent for the model). Use another model.",
+                      m.names[a].c_str(), m.names[b].c_str());
+        throw RError(buf);
+      }
+      if (d == -0) d = 0;
+      m.dist[a][b] = m.dist[b][a] = d;
     }
   }
 }
@@ -377,12 +315,12 @@ void distance_tn93(const std::vector<FastaSeq>& seqs, int l, DistanceMatrix& m)
 /* Fasta alignment -> distance matrix using `method`. */
 DistanceMatrix get_dist_mat(const std::vector<FastaSeq>& seqs, int method, float ts_tv)
 {
-  void (*distance)(const std::vector<FastaSeq>&, int, DistanceMatrix&) = nullptr;
+  void (*distance)(const SeqBits&, DistanceMatrix&) = nullptr;
 
   switch (method) {
   case K80:    distance = distance_k80;    Rprintf("Kimura distance\n");       break;
   case JC69:   distance = distance_jc69;   Rprintf("Jukes Cantor distance\n"); break;
-  case TN93:   distance = distance_tn93;                                       break;
+  case TN93:   distance = distance_tn93;   Rprintf("Tamura-Nei distance\n");  break;
   case SIMPLE: distance = distance_simple; Rprintf("Simple distance\n");       break;
   default: throw RError("abgd: unknown distance model");
   }
@@ -392,8 +330,28 @@ DistanceMatrix get_dist_mat(const std::vector<FastaSeq>& seqs, int method, float
   m.ratio_ts_tv = ts_tv;
   for (size_t a = 0; a < seqs.size(); a++) m.names[a] = seqs[a].name;
 
-  const int length = (int)std::strlen(seqs[0].seq.c_str());
-  distance(seqs, length, m);
+  /* every sequence must have as many sites as the first one: the per-site
+     loops of the original read past the end of shorter sequences */
+  const long length = (long)std::strlen(seqs[0].seq.c_str());
+  std::vector<const std::string*> seq_ptrs(seqs.size());
+  for (size_t a = 0; a < seqs.size(); a++) {
+    if ((long)seqs[a].seq.size() != length) {
+      char buf[1024];
+      std::snprintf(buf, sizeof(buf),
+                    "abgd: sequences are not aligned (%s has %ld sites, %s has %ld)",
+                    seqs[0].name.c_str(), length, seqs[a].name.c_str(),
+                    (long)seqs[a].seq.size());
+      throw RError(buf);
+    }
+    seq_ptrs[a] = &seqs[a].seq;
+  }
+
+  try {
+    const SeqBits bits(seq_ptrs, length);
+    distance(bits, m);
+  } catch (const std::invalid_argument& e) {
+    throw RError(std::string("abgd: ") + e.what());
+  }
   return m;
 }
 
@@ -592,8 +550,10 @@ Composante extract_composante(const DistanceMatrix& matrix, double max_dist,
 
 /*
  * Split component `id` of main_comp into the components of sub_comp.
- * Node ids of the new components are main_comp.nc + sub id, exactly as in
- * the original (the resulting labels are what the R side receives).
+ * Sub-component 0 keeps id `id`; sub-component k > 0 is appended as
+ * component main_comp.nc + k - 1, and its nodes get that id.  (The original
+ * labelled those nodes main_comp.nc + k, one more than the slot holding
+ * them, which left gaps in the group numbers of recursive partitions.)
  */
 void update_composante(Composante& main_comp, int id, Composante& sub_comp)
 {
@@ -609,7 +569,7 @@ void update_composante(Composante& main_comp, int id, Composante& sub_comp)
 
   for (int i = 0; i < main_comp.nn + main_comp.nm; i++)
     if (sub_comp.node_compid[i] > 0)
-      main_comp.node_compid[i] = main_comp.nc + sub_comp.node_compid[i];
+      main_comp.node_compid[i] = main_comp.nc + sub_comp.node_compid[i] - 1;
 
   main_comp.n_in_comp[id] = sub_comp.n_in_comp[0];
   for (int i = 1; i < sub_comp.nc; i++)

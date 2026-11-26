@@ -31,6 +31,7 @@
 #include <iterator>
 #include <sstream>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace delimtools {
 namespace mptp {
@@ -518,15 +519,22 @@ int rtree_height(const RNode* node)
   return (a > b ? a : b) + 1;
 }
 
+/* fatal error on the first tip label that occurs twice */
+template <class NodeT>
+void check_unique_tips(const std::vector<NodeT*>& node_list)
+{
+  std::unordered_set<std::string> seen;
+  seen.reserve(node_list.size() * 2);
+  for (const NodeT* node : node_list)
+    if (!seen.insert(node->label).second) fatal("Duplicate taxon (%s)", node->label.c_str());
+}
+
 /* split a comma separated taxon list, checking it like the original */
 template <class NodeT>
 std::vector<NodeT*> tipstring_nodes(const std::vector<NodeT*>& node_list,
                                     const std::string& tipstring, const char* missing_fmt)
 {
-  /* The original also meant to reject duplicate tip labels here, but its
-     hash-table insert compared the stored label with the new *pair struct*
-     rather than its label, so the check never fired and a lookup returned
-     the first tip with that label.  That observable behaviour is kept. */
+  /* labels are unique: load_tree() calls *_check_unique_tips() first */
   std::unordered_map<std::string, size_t> ht;
   ht.reserve(node_list.size() * 2);
   for (size_t i = 0; i < node_list.size(); ++i) ht.emplace(node_list[i]->label, i);
@@ -639,6 +647,13 @@ void rtree_reset_info(RNode* root, double minbr)
     root->edge_count++;
     root->edgelen_sum += root->right->length;
   }
+}
+
+void rtree_check_unique_tips(RNode* root)
+{
+  std::vector<RNode*> tips;
+  rtree_query_tipnodes(root, tips);
+  check_unique_tips(tips);
 }
 
 RNode* get_outgroup_lca(RNode* root, const std::string& outgroup)
@@ -793,6 +808,13 @@ UNode* utree_longest_branchtip(UNode* node, unsigned int tip_count)
       branch_length = tips[i]->length;
     }
   return tips[index];
+}
+
+void utree_check_unique_tips(UNode* root)
+{
+  std::vector<UNode*> tips;
+  utree_query_tipnodes(root, tips);
+  check_unique_tips(tips);
 }
 
 UNode* utree_outgroup_lca(UNode* root, unsigned int tip_count, const std::string& outgroup)

@@ -161,9 +161,11 @@ std::unique_ptr<UTree> utree_parse_newick(const char* filename);
 int rtree_query_tipnodes(RNode* root, std::vector<RNode*>& node_list);
 int rtree_query_innernodes(RNode* root, std::vector<RNode*>& node_list);
 void rtree_reset_info(RNode* root, double minbr);
+void rtree_check_unique_tips(RNode* root);
 RNode* get_outgroup_lca(RNode* root, const std::string& outgroup);
 RNode* rtree_crop(RTree& tree, RNode* crop_root, double minbr);
 
+void utree_check_unique_tips(UNode* root);
 UNode* utree_longest_branchtip(UNode* node, unsigned int tip_count);
 UNode* utree_outgroup_lca(UNode* root, unsigned int tip_count, const std::string& outgroup);
 std::unique_ptr<RTree> utree_convert_rtree(UNode* outgroup, double minbr);

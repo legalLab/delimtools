@@ -27,7 +27,11 @@ equivalent to \code{-d 3} in the original ABGD.
 \strong{Use this to replicate \code{abgd -a -d 3}.}}
 \item{\code{"JC69"}}{Jukes-Cantor (original default, \code{-d 1}).}
 \item{\code{"K80"}}{Kimura 2-parameter (\code{-d 0}).}
-\item{\code{"TN93"}}{Tamura-Nei (\code{-d 2}, \emph{not implemented}).}
+\item{\code{"TN93"}}{Tamura-Nei 1993 (\code{-d 2}), using the base
+frequencies of each pair and only the sites where both sequences
+have an unambiguous base. This model is broken in the original ABGD
+(every distance is \code{NaN}) and was fixed in delimtools 0.4.3.9001,
+so its results cannot be compared with the original program.}
 }}
 
 \item{prior_min}{Minimum prior for intraspecific divergence (\code{-p}).
