@@ -4,7 +4,11 @@
 \alias{delim_compare}
 \title{Compare Species Delimitation Partitions}
 \usage{
-delim_compare(delim, index = c("match_ratio", "rand", "adj_rand", "jaccard"))
+delim_compare(
+  delim,
+  index = c("match_ratio", "ctax", "rand", "adj_rand", "jaccard"),
+  common = FALSE
+)
 }
 \arguments{
 \item{delim}{A data frame whose first column is \code{labels} and whose other
@@ -12,8 +16,13 @@ columns are partitions, such as the output of \code{\link[=delim_join]{delim_joi
 \verb{*_tbl()} function or of \code{\link[=read_spart]{read_spart()}}. Group names do not need to be
 consistent across columns.}
 
-\item{index}{Indices to compute; any of \code{"match_ratio"}, \code{"rand"},
-\code{"adj_rand"} and \code{"jaccard"}. Default: all.}
+\item{index}{Indices to compute; any of \code{"match_ratio"}, \code{"ctax"},
+\code{"rand"}, \code{"adj_rand"} and \code{"jaccard"}. Default: all.}
+
+\item{common}{If \code{TRUE}, samples without a group in every partition are
+removed before any comparison, as LIMES does, so that all pairs are
+compared on the same samples. Default: \code{FALSE} (samples are skipped pair
+by pair).}
 }
 \value{
 A \link[tibble:tbl_df]{tbl_df} with one row per pair of partitions and
@@ -26,7 +35,8 @@ partitions in a table of species delimitations.
 }
 \details{
 For each pair of partitions, only the samples with a group in both are
-used (column \code{n}). With \eqn{n_{ij}} the number of samples in group
+used (column \code{n}), or with \code{common = TRUE} only those with a group in all
+partitions. With \eqn{n_{ij}} the number of samples in group
 \eqn{i} of the first partition and group \eqn{j} of the second,
 \eqn{a_i} and \eqn{b_j} the group sizes, and \eqn{N} the number of pairs
 of samples:
@@ -35,6 +45,15 @@ of samples:
 number of groups identical in both partitions and \eqn{k_1}, \eqn{k_2}
 the numbers of groups (Ahrens et al. 2016). Same value as
 \code{\link[=match_ratio]{match_ratio()}}, without rounding.}
+\item{\code{ctax}}{Taxonomic index of congruence (Miralles & Vences 2013), as
+computed by LIMES (Ducasse et al. 2020): the number of species
+boundaries shared by the two partitions divided by the number
+proposed by either. A partition into \eqn{k} groups proposes
+\eqn{k - 1} boundaries; the shared ones are those of the finest
+partition coarser than both (groups linked through shared samples),
+and those proposed by either the ones of their common refinement
+(the non-empty intersections of their groups). \code{NA} when both
+partitions are a single group.}
 \item{\code{rand}}{Rand index: the proportion of pairs of samples on which
 the partitions agree (together in both, or apart in both).}
 \item{\code{adj_rand}}{Adjusted Rand index (Hubert & Arabie 1985): the Rand
@@ -49,14 +68,23 @@ places any pair together.}
 All indices are computed from the cross-tabulation of the two partitions,
 so the cost grows linearly with the number of samples.
 
-The indices of Miralles & Vences (2013) (Ctax, Rtax) and mCtax, also
-reported by LIMES, are not implemented.
+Rtax and mCtax, the per-partition indices of LIMES, are computed by
+\code{\link[=delim_summary]{delim_summary()}}.
 }
 \examples{
 delim_compare(geophagus_delims)
 
 }
 \references{
+Ducasse J., Ung V., Lecointre G., Miralles A. 2020. LIMES: a tool for
+comparing species partition. \emph{Bioinformatics} 36: 2282-2283.
+\doi{10.1093/bioinformatics/btz911}
+
+Miralles A., Vences M. 2013. New metrics for comparison of taxonomies
+reveal striking discrepancies among species delimitation methods in
+\emph{Madascincus} lizards. \emph{PLoS ONE} 8: e68242.
+\doi{10.1371/journal.pone.0068242}
+
 Ahrens D., Fujisawa T., Krammer H. J., Eberle J., Fabrizi S., Vogler A. P.
 2016. Rarity and Incomplete Sampling in DNA-Based Species Delimitation.
 \emph{Systematic Biology} 65 (3): 478-494. \doi{10.1093/sysbio/syw002}
@@ -69,5 +97,6 @@ methods. \emph{Journal of the American Statistical Association} 66:
 846-850. \doi{10.1080/01621459.1971.10482356}
 }
 \seealso{
-\code{\link[=match_ratio]{match_ratio()}}, \code{\link[=delim_consensus]{delim_consensus()}}, \code{\link[=read_spart]{read_spart()}}.
+\code{\link[=delim_summary]{delim_summary()}}, \code{\link[=match_ratio]{match_ratio()}}, \code{\link[=delim_consensus]{delim_consensus()}},
+\code{\link[=read_spart]{read_spart()}}.
 }
