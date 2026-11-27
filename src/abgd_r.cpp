@@ -188,6 +188,8 @@ namespace {
  * engine.  `diff` is the number of sites counted as a difference and
  * `sites` the number of sites where neither sequence has a gap or N: the
  * counts of the "simple" and JC69 models, whatever `method` is.
+ * `gap_base` is the number of sites where one sequence has a gap and the
+ * other a base (A, C, G, T or an IUPAC code), for gaps as a fifth state.
  */
 SEXP abgd_dist(SEXP seqs_r, SEXP names_r, SEXP method_r, SEXP tstv_r, SEXP counts_r)
 {
@@ -202,7 +204,7 @@ SEXP abgd_dist(SEXP seqs_r, SEXP names_r, SEXP method_r, SEXP tstv_r, SEXP count
       get_dist_mat(seqs, INTEGER(method_r)[0], (float)REAL(tstv_r)[0]);
   const bool counts = LOGICAL(counts_r)[0] == TRUE;
 
-  SEXP result = PROTECT(alloc_named_list({"dist", "diff", "sites"}));
+  SEXP result = PROTECT(alloc_named_list({"dist", "diff", "sites", "gap_base"}));
   SEXP dist_r = Rf_allocMatrix(REALSXP, (int)n, (int)n);
   SET_VECTOR_ELT(result, 0, dist_r);
   double* d = REAL(dist_r);
@@ -217,15 +219,20 @@ SEXP abgd_dist(SEXP seqs_r, SEXP names_r, SEXP method_r, SEXP tstv_r, SEXP count
     SET_VECTOR_ELT(result, 1, diff_r);
     SEXP sites_r = Rf_allocMatrix(INTSXP, (int)n, (int)n);
     SET_VECTOR_ELT(result, 2, sites_r);
+    SEXP gb_r = Rf_allocMatrix(INTSXP, (int)n, (int)n);
+    SET_VECTOR_ELT(result, 3, gb_r);
     int* df = INTEGER(diff_r);
     int* st = INTEGER(sites_r);
+    int* gb = INTEGER(gb_r);
     for (R_xlen_t i = 0; i < n; i++) {
       df[i * n + i] = 0;
       st[i * n + i] = 0;
+      gb[i * n + i] = 0;
       for (R_xlen_t j = i + 1; j < n; j++) {
         const SeqBits::DiffCounts c = bits.diff_counts((size_t)i, (size_t)j);
         df[j * n + i] = df[i * n + j] = (int)c.diff;
         st[j * n + i] = st[i * n + j] = (int)(bits.length() - c.gap_or_n);
+        gb[j * n + i] = gb[i * n + j] = (int)c.gap_base;
       }
     }
     /* the diagonal of `sites`: sites of the sequence without gap or N */

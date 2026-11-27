@@ -1,0 +1,220 @@
+# tcs.R -- statistical parsimony networks (TCS; Templeton et al. 1992,
+# Clement et al. 2000) as a species delimitation method.
+#
+# Only the partition into networks is computed: two sequences are in the
+# same network when a chain of sequences, each differing from the next at no
+# more than the connection limit, links them. The networks themselves
+# (intermediate haplotypes, loops) are not reconstructed; they do not change
+# the partition.
+
+
+#' Statistical Parsimony Networks (TCS) Delimitation
+#'
+#' @description
+#' `tcs()` delimits species as the separate statistical parsimony networks
+#' of Templeton et al. (1992), as computed by TCS (Clement et al. 2000):
+#' sequences are joined when they differ at no more sites than the 95 percent
+#' connection limit, and every group of sequences joined this way, directly
+#' or through other sequences, is one network.
+#'
+#' @param x Path to an aligned FASTA file, or an aligned `DNAbin` object.
+#' @param prob Probability of parsimony defining the connection limit, in
+#'   \[0.01, 0.99\]. Default: `0.95`.
+#' @param gaps How gaps are counted: `"missing"` (default) ignores sites
+#'   where either sequence has a gap; `"fifth"` counts a gap against a base
+#'   as one difference. With `"fifth"`, gaps at the start and end of each
+#'   sequence (unsequenced ends) are still treated as missing.
+#' @param conlimit Optional. A connection limit (number of differences) to
+#'   use instead of the one computed from `prob`.
+#' @param seqlength Number of sites used to compute the connection limit.
+#'   Default: the alignment length, as in `haplotypes::parsimnet()`.
+#'
+#' @details
+#' The number of differences between two sequences is counted at the sites
+#' where neither has an N (or a gap, with `gaps = "missing"`). IUPAC
+#' ambiguity codes count as a difference only when they share no base with
+#' the other sequence, as in [abgd()] with `model = "simple"`.
+#'
+#' The connection limit is the largest number of differences \eqn{j} for
+#' which the probability of parsimony, the product over \eqn{i = 1 \ldots j}
+#' of \eqn{1 - E(q \mid i)} of Templeton et al. (1992), is at least `prob`.
+#' \eqn{E(q \mid i)} is the posterior mean of the per-site probability of a
+#' substitution given \eqn{i} differences among `seqlength` sites. This is
+#' the computation of `haplotypes::parsimnet()`; the integrals are taken on
+#' a log scale, so that they stay accurate for long alignments.
+#'
+#' Networks are only a partition here: intermediate haplotypes and loops are
+#' not reconstructed. Identical sequences need not be collapsed first, as
+#' they are always in the same network.
+#'
+#' Differences from `haplotypes::parsimnet()`:
+#' \itemize{
+#'   \item it integrates over \[0, 1\] directly and misses the narrow peak of
+#'     the likelihood, so its probabilities of parsimony are inaccurate
+#'     (posterior means of q off by 1 percent to several-fold). Its connection limits
+#'     still agree up to about 700 sites, but differ for some lengths, e.g.
+#'     345 sites (8 differences instead of 7) and 1,000 sites or more.
+#'   \item with gaps as a fifth state it counts the gaps of unsequenced ends
+#'     as differences; `tcs()` treats them as missing.
+#'   \item it fails to build the networks of alignments with many gaps,
+#'     which `tcs()` does not need to do.
+#' }
+#' With the same connection limit and gaps as missing, the numbers of
+#' differences and the networks are identical.
+#'
+#' @return An object of class `"tcs"`: a list with
+#' \describe{
+#'   \item{`partition`}{Integer vector of network numbers, named by sample.}
+#'   \item{`n_networks`}{Number of networks.}
+#'   \item{`conlimit`}{Connection limit used (number of differences).}
+#'   \item{`prob_parsimony`}{Probability of parsimony for 1, 2, ...
+#'     `conlimit` differences (empty when `conlimit` is given).}
+#'   \item{`prob`, `gaps`, `seqlength`}{The settings used.}
+#'   \item{`diff`}{Integer matrix of pairwise numbers of differences.}
+#' }
+#'
+#' @references
+#' Templeton A. R., Crandall K. A., Sing C. F. 1992. A cladistic analysis of
+#' phenotypic associations with haplotypes inferred from restriction
+#' endonuclease mapping and DNA sequence data. III. Cladogram estimation.
+#' \emph{Genetics} 132: 619-633. \doi{10.1093/genetics/132.2.619}
+#'
+#' Clement M., Posada D., Crandall K. A. 2000. TCS: a computer program to
+#' estimate gene genealogies. \emph{Molecular Ecology} 9: 1657-1659.
+#' \doi{10.1046/j.1365-294x.2000.01020.x}
+#'
+#' @seealso [tcs_tbl()], [parsimnet_tbl()].
+#'
+#' @examples
+#' \donttest{
+#' fas <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+#' res <- tcs(fas)
+#' res
+#' tcs_tbl(res)
+#' }
+#'
+#' @export
+tcs <- function(x, prob = 0.95, gaps = c("missing", "fifth"), conlimit = NULL,
+                seqlength = NULL) {
+  gaps <- match.arg(gaps)
+  if (!is.numeric(prob) || length(prob) != 1L || is.na(prob) || prob < 0.01 || prob > 0.99)
+    cli::cli_abort(c("{.arg prob} must be a single number in [0.01, 0.99].",
+                     "x" = "You've supplied {.val {prob}}."))
+  if (!is.null(conlimit) && !missing(prob))
+    cli::cli_warn(c("{.arg prob} is ignored when {.arg conlimit} is given.",
+                    "i" = "Using a connection limit of {.val {conlimit}} difference{?s}."))
+
+  dna <- .read_aligned_dna(x)
+  if (gaps == "fifth") dna <- .end_gaps_missing(dna)
+  if (is.null(seqlength)) seqlength <- ncol(dna)
+  if (!is.numeric(seqlength) || length(seqlength) != 1L || is.na(seqlength) || seqlength < 2)
+    cli::cli_abort(c("{.arg seqlength} must be a single number >= 2.",
+                     "x" = "You've supplied {.val {seqlength}}."))
+
+  if (is.null(conlimit)) {
+    probs <- .tcs_parsimony_probs(seqlength, prob)
+    conlim <- length(probs)
+  } else {
+    if (!is.numeric(conlimit) || length(conlimit) != 1L || is.na(conlimit) || conlimit < 0)
+      cli::cli_abort(c("{.arg conlimit} must be a single non-negative number.",
+                       "x" = "You've supplied {.val {conlimit}}."))
+    probs <- numeric(0)
+    conlim <- conlimit
+  }
+
+  cnt <- .dna_dist(dna, model = "simple", counts = TRUE)
+  diff <- cnt$diff
+  if (gaps == "fifth") diff <- diff + cnt$gap_base
+
+  part <- .single_linkage(diff, conlim)
+  structure(
+    list(partition = part, n_networks = length(unique(part)), conlimit = conlim,
+         prob_parsimony = probs, prob = if (is.null(conlimit)) prob else NA_real_,
+         gaps = gaps, seqlength = seqlength, diff = diff),
+    class = "tcs"
+  )
+}
+
+
+#' @export
+print.tcs <- function(x, ...) {
+  limit <- if (!is.na(x$prob))
+    cli::format_inline("{x$conlimit} differences ({100 * x$prob}% probability of ",
+                       "parsimony, {x$seqlength} sites)")
+  else
+    cli::format_inline("{x$conlimit} differences (given)")
+  cli::cat_line(cli::style_bold("Statistical parsimony networks (TCS)"))
+  cli::cat_line("  samples:          ", length(x$partition))
+  cli::cat_line("  connection limit: ", limit)
+  cli::cat_line("  gaps:             ", x$gaps)
+  cli::cat_line("  networks:         ", x$n_networks)
+  invisible(x)
+}
+
+
+#' Probabilities of parsimony up to the connection limit
+#'
+#' Templeton et al. (1992), with b = 2 and r = 1 as in
+#' haplotypes::parsimnet(): P(j) = prod_{i <= j} (1 - E(q | i, m = S - i)),
+#' where the posterior of q is proportional to
+#'   L(q) = (2q)^(i-1) (1-q)^(2m+1) (1 - q/2) (2 - 3q/2)^(i-1) (1-q)^2.
+#' Returns P(1), ..., P(conlimit): the values that are >= prob.
+#' @keywords internal
+#' @noRd
+.tcs_parsimony_probs <- function(seqlength, prob = 0.95) {
+  out <- numeric(0)
+  cum <- 1
+  for (j in seq_len(seqlength - 1)) {
+    eq <- .tcs_posterior_q(j, seqlength - j)
+    cum <- cum * (1 - eq)
+    if (!is.finite(cum) || cum < prob) break
+    out <- c(out, cum)
+  }
+  out
+}
+
+#' Posterior mean of q given j differences and m = S - j identical sites
+#' @keywords internal
+#' @noRd
+.tcs_posterior_q <- function(j, m) {
+  logL <- function(q) {
+    l <- (2 * m + 3) * log1p(-q) + log1p(-q / 2)
+    if (j > 1) l <- l + (j - 1) * (log(2 * q) + log(2 - 1.5 * q))
+    l
+  }
+  # logL is concave on (0, 1): find its maximum, then integrate the scaled
+  # likelihood only where it is within exp(-60) of the maximum
+  eps <- 1e-300
+  qmax <- if (j == 1) eps else stats::optimize(logL, c(eps, 1 - 1e-12), maximum = TRUE,
+                                               tol = 1e-12)$maximum
+  lmax <- logL(qmax)
+  f <- function(q) exp(logL(q) - lmax)
+  edge <- function(lo, hi) {
+    if (logL(hi) - lmax > -60) return(hi)
+    stats::uniroot(function(q) logL(q) - lmax + 60, c(lo, hi), tol = 1e-14)$root
+  }
+  hi <- edge(qmax, 1 - 1e-12)
+  lo <- if (j == 1) 0 else if (logL(eps) - lmax > -60) 0 else
+    stats::uniroot(function(q) logL(q) - lmax + 60, c(eps, qmax), tol = 1e-14)$root
+  num <- stats::integrate(function(q) q * f(q), lo, qmax, rel.tol = 1e-10)$value +
+    stats::integrate(function(q) q * f(q), qmax, hi, rel.tol = 1e-10)$value
+  den <- stats::integrate(f, lo, qmax, rel.tol = 1e-10)$value +
+    stats::integrate(f, qmax, hi, rel.tol = 1e-10)$value
+  num / den
+}
+
+#' Treat leading and trailing gaps of each sequence as missing (N)
+#' @keywords internal
+#' @noRd
+.end_gaps_missing <- function(dna) {
+  ch <- as.character(dna)
+  for (i in seq_len(nrow(ch))) {
+    g <- ch[i, ] == "-"
+    if (!any(g)) next
+    r <- rle(g)
+    n <- length(r$lengths)
+    if (r$values[1]) ch[i, seq_len(r$lengths[1])] <- "n"
+    if (r$values[n]) ch[i, (ncol(ch) - r$lengths[n] + 1):ncol(ch)] <- "n"
+  }
+  ape::as.DNAbin(ch)
+}

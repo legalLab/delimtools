@@ -18,9 +18,11 @@
 #' @param counts If \code{TRUE}, also return the integer matrices
 #'   \code{diff} (sites counted as a difference) and \code{sites} (sites with
 #'   no gap or N in either sequence; the diagonal holds each sequence's own
-#'   count).
+#'   count) and \code{gap_base} (sites where one sequence has a gap and the
+#'   other a base, for gaps as a fifth state).
 #' @return A list with the numeric matrix \code{dist} and, if requested,
-#'   \code{diff} and \code{sites}; all with sequence names as dimnames.
+#'   \code{diff}, \code{sites} and \code{gap_base}; all with sequence names
+#'   as dimnames.
 #' @keywords internal
 #' @noRd
 .dna_dist <- function(x, model = "JC69", ts_tv = 2, k80_method = c("formula", "ml"),
@@ -52,6 +54,7 @@
   if (isTRUE(counts)) {
     dimnames(res$diff) <- dn
     dimnames(res$sites) <- dn
+    dimnames(res$gap_base) <- dn
     res
   } else {
     res["dist"]

@@ -130,6 +130,7 @@ public:
     long diff = 0;      /* compare_dna(x, y) == 0 */
     long gap_or_n = 0;  /* x or y is '-' or 'N' */
     long gap = 0;       /* x or y is '-' (check_compat() counts these) */
+    long gap_base = 0;  /* one is '-', the other a base (A/C/G/T or IUPAC) */
   };
   DiffCounts diff_counts(size_t a, size_t b) const
   {
@@ -141,6 +142,9 @@ public:
       r.diff += popcount64(diff_mask(x, y, valid(w)));
       r.gap_or_n += popcount64(gap | x[P_N] | y[P_N]);
       r.gap += popcount64(gap);
+      const std::uint64_t bx = x[P_A] | x[P_C] | x[P_G] | x[P_T];
+      const std::uint64_t by = y[P_A] | y[P_C] | y[P_G] | y[P_T];
+      r.gap_base += popcount64((x[P_GAP] & by) | (bx & y[P_GAP]));
     }
     return r;
   }
