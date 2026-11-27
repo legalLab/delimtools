@@ -2,7 +2,8 @@
  * delimtools_init.cpp -- registration of the .Call() entry points.
  *
  * Each delimitation engine is self-contained (abgd_*, asap_*, gmyc_*,
- * mptp_*); shared_*.h hold the only code they have in common.
+ * mptp_*); shared_*.h hold the only code they have in common.  graph_r.cpp
+ * is a generic helper (connected components) for the R-level methods.
  */
 
 #define R_NO_REMAP
@@ -14,6 +15,10 @@ extern "C" {
 
 /* abgd_r.cpp */
 SEXP abgd_run_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP abgd_dist_call(SEXP, SEXP, SEXP, SEXP, SEXP);
+
+/* graph_r.cpp */
+SEXP components_call(SEXP, SEXP, SEXP);
 
 /* asap_r.cpp */
 SEXP asap_run_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -35,6 +40,8 @@ SEXP rmptp_mcmc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP
 
 static const R_CallMethodDef CallEntries[] = {
     {"abgd_run_call",         (DL_FUNC)&abgd_run_call,          7},
+    {"abgd_dist_call",        (DL_FUNC)&abgd_dist_call,         5},
+    {"components_call",       (DL_FUNC)&components_call,        3},
     {"asap_run_call",         (DL_FUNC)&asap_run_call,          7},
     {"asap_dist_call",        (DL_FUNC)&asap_dist_call,         3},
     {"C_gmyc",                (DL_FUNC)&C_gmyc,                 6},

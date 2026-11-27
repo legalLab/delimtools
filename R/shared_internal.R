@@ -1,0 +1,111 @@
+# shared_internal.R -- internal building blocks shared by delimitation methods
+#
+# .dna_dist()       pairwise distances (and raw counts) from the C++ ABGD
+#                   distance engine, for any aligned DNAbin or FASTA path
+# .components()     connected components of a graph given as an edge list
+#                   (union-find in C++)
+# .single_linkage() groups of a distance matrix linked at a threshold
+# .as_delim_tbl()   the standard output of the *_tbl() functions: a tibble
+#                   of `labels` plus one partition column
+
+
+#' Pairwise distances from the C++ distance engine
+#'
+#' @param x Aligned \code{DNAbin} or path to an aligned FASTA file.
+#' @param model \code{"simple"}, \code{"JC69"}, \code{"K80"} or \code{"TN93"},
+#'   as in [abgd()].
+#' @param ts_tv,k80_method As in [abgd()].
+#' @param counts If \code{TRUE}, also return the integer matrices
+#'   \code{diff} (sites counted as a difference) and \code{sites} (sites with
+#'   no gap or N in either sequence; the diagonal holds each sequence's own
+#'   count).
+#' @return A list with the numeric matrix \code{dist} and, if requested,
+#'   \code{diff} and \code{sites}; all with sequence names as dimnames.
+#' @keywords internal
+#' @noRd
+.dna_dist <- function(x, model = "JC69", ts_tv = 2, k80_method = c("formula", "ml"),
+                      counts = FALSE) {
+  k80_method <- match.arg(k80_method)
+  method_int <- switch(model,
+    "K80"    = if (k80_method == "ml") 0L else 4L,
+    "JC69"   = 1L,
+    "TN93"   = 2L,
+    "simple" = 3L,
+    stop("model must be 'K80', 'JC69', 'TN93' or 'simple'.", call. = FALSE)
+  )
+  dna <- .read_aligned_dna(x)
+  labs <- rownames(dna)
+  if (anyDuplicated(labs))
+    stop("Duplicated sequence names: ",
+         paste(unique(labs[duplicated(labs)]), collapse = ", "), call. = FALSE)
+
+  ch <- toupper(as.character(dna))
+  ch[ch == "?"] <- "N"   # ape's unknown base
+  seqs <- apply(ch, 1L, paste, collapse = "")
+
+  utils::capture.output(   # the engine reports progress on the console
+    res <- .Call(abgd_dist_call, unname(seqs), labs, method_int,
+                 as.double(ts_tv), isTRUE(counts))
+  )
+  dn <- list(labs, labs)
+  dimnames(res$dist) <- dn
+  if (isTRUE(counts)) {
+    dimnames(res$diff) <- dn
+    dimnames(res$sites) <- dn
+    res
+  } else {
+    res["dist"]
+  }
+}
+
+
+#' Connected components of a graph
+#'
+#' @param n Number of nodes.
+#' @param from,to Integer vectors of 1-based edge ends.
+#' @return Integer vector of length \code{n}: the component of each node,
+#'   numbered in order of first appearance.
+#' @keywords internal
+#' @noRd
+.components <- function(n, from = integer(0), to = integer(0)) {
+  .Call(components_call, as.integer(n), as.integer(from), as.integer(to))
+}
+
+
+#' Single-linkage groups at a threshold
+#'
+#' Two sequences are in the same group when a chain of pairs with distance
+#' \code{<= threshold} (or \code{< threshold} if \code{strict}) links them.
+#'
+#' @param d Square distance matrix or \code{dist} object.
+#' @param threshold Numeric threshold.
+#' @param strict Use \code{<} instead of \code{<=}.
+#' @return Integer vector of groups, named by the labels of \code{d}.
+#' @keywords internal
+#' @noRd
+.single_linkage <- function(d, threshold, strict = FALSE) {
+  d <- as.matrix(d)
+  if (nrow(d) != ncol(d)) stop("'d' must be a square distance matrix.", call. = FALSE)
+  linked <- if (strict) d < threshold else d <= threshold
+  linked[lower.tri(linked, diag = TRUE)] <- FALSE
+  e <- which(linked, arr.ind = TRUE)
+  g <- .components(nrow(d), e[, 1L], e[, 2L])
+  names(g) <- rownames(d)
+  g
+}
+
+
+#' Standard partition tibble of the *_tbl() functions
+#'
+#' @param labels Character vector of sample labels.
+#' @param groups Vector of group ids, one per label.
+#' @param delimname Name of the partition column.
+#' @return A tibble with columns \code{labels} and \code{delimname}.
+#' @keywords internal
+#' @noRd
+.as_delim_tbl <- function(labels, groups, delimname) {
+  if (length(labels) != length(groups))
+    stop("'labels' and 'groups' differ in length.", call. = FALSE)
+  dname <- rlang::sym(delimname)
+  tibble::tibble(labels = as.character(labels), !!dname := unname(groups))
+}
