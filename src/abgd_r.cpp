@@ -190,6 +190,9 @@ namespace {
  * counts of the "simple" and JC69 models, whatever `method` is.
  * `gap_base` is the number of sites where one sequence has a gap and the
  * other a base (A, C, G, T or an IUPAC code), for gaps as a fifth state.
+ * `acgt_sites` is the number of sites where both sequences have an
+ * unambiguous base and `acgt_diff` the number of those that differ: the
+ * counts of a raw p-distance with pairwise deletion of everything else.
  */
 SEXP abgd_dist(SEXP seqs_r, SEXP names_r, SEXP method_r, SEXP tstv_r, SEXP counts_r)
 {
@@ -202,16 +205,17 @@ SEXP abgd_dist(SEXP seqs_r, SEXP names_r, SEXP method_r, SEXP tstv_r, SEXP count
   }
   const DistanceMatrix m =
       get_dist_mat(seqs, INTEGER(method_r)[0], (float)REAL(tstv_r)[0]);
-  const bool counts = LOGICAL(counts_r)[0] == TRUE;
+  /* 0: distances only; 1: also diff, sites, gap_base; 2: also the ACGT counts */
+  const int counts = Rf_asInteger(counts_r);
 
-  SEXP result = PROTECT(alloc_named_list({"dist", "diff", "sites", "gap_base"}));
+  SEXP result = PROTECT(alloc_named_list({"dist", "diff", "sites", "gap_base", "acgt_sites", "acgt_diff"}));
   SEXP dist_r = Rf_allocMatrix(REALSXP, (int)n, (int)n);
   SET_VECTOR_ELT(result, 0, dist_r);
   double* d = REAL(dist_r);
   for (R_xlen_t i = 0; i < n; i++)
     for (R_xlen_t j = 0; j < n; j++) d[j * n + i] = m.dist[(size_t)i][(size_t)j];
 
-  if (counts) {
+  if (counts > 0) {
     std::vector<const std::string*> ptrs((size_t)n);
     for (R_xlen_t i = 0; i < n; i++) ptrs[(size_t)i] = &seqs[(size_t)i].seq;
     const SeqBits bits(ptrs, (long)seqs[0].seq.size());
@@ -224,15 +228,35 @@ SEXP abgd_dist(SEXP seqs_r, SEXP names_r, SEXP method_r, SEXP tstv_r, SEXP count
     int* df = INTEGER(diff_r);
     int* st = INTEGER(sites_r);
     int* gb = INTEGER(gb_r);
+    const bool acgt = counts >= 2;
+    int* as = nullptr;
+    int* ad = nullptr;
+    if (acgt) {
+      SEXP as_r = Rf_allocMatrix(INTSXP, (int)n, (int)n);
+      SET_VECTOR_ELT(result, 4, as_r);
+      SEXP ad_r = Rf_allocMatrix(INTSXP, (int)n, (int)n);
+      SET_VECTOR_ELT(result, 5, ad_r);
+      as = INTEGER(as_r);
+      ad = INTEGER(ad_r);
+    }
     for (R_xlen_t i = 0; i < n; i++) {
       df[i * n + i] = 0;
       st[i * n + i] = 0;
       gb[i * n + i] = 0;
+      if (acgt) {
+        as[i * n + i] = (int)bits.tn93_counts((size_t)i, (size_t)i).nsites;
+        ad[i * n + i] = 0;
+      }
       for (R_xlen_t j = i + 1; j < n; j++) {
         const SeqBits::DiffCounts c = bits.diff_counts((size_t)i, (size_t)j);
         df[j * n + i] = df[i * n + j] = (int)c.diff;
         st[j * n + i] = st[i * n + j] = (int)(bits.length() - c.gap_or_n);
         gb[j * n + i] = gb[i * n + j] = (int)c.gap_base;
+        if (acgt) {
+          const SeqBits::TN93Counts t = bits.tn93_counts((size_t)i, (size_t)j);
+          as[j * n + i] = as[i * n + j] = (int)t.nsites;
+          ad[j * n + i] = ad[i * n + j] = (int)(t.ag + t.ct + t.tv);
+        }
       }
     }
     /* the diagonal of `sites`: sites of the sequence without gap or N */

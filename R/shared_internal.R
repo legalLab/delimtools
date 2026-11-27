@@ -19,14 +19,19 @@
 #'   \code{diff} (sites counted as a difference) and \code{sites} (sites with
 #'   no gap or N in either sequence; the diagonal holds each sequence's own
 #'   count) and \code{gap_base} (sites where one sequence has a gap and the
-#'   other a base, for gaps as a fifth state).
+#'   other a base, for gaps as a fifth state), \code{acgt_sites} (sites
+#'   where both have A, C, G or T) and \code{acgt_diff} (those that differ),
+#'   the counts of a raw p-distance with pairwise deletion (only with
+#'   \code{acgt = TRUE}).
+#' @param acgt With \code{counts}, also return \code{acgt_sites} and
+#'   \code{acgt_diff} (extra cost).
 #' @return A list with the numeric matrix \code{dist} and, if requested,
-#'   \code{diff}, \code{sites} and \code{gap_base}; all with sequence names
-#'   as dimnames.
+#'   \code{diff}, \code{sites}, \code{gap_base}, \code{acgt_sites} and
+#'   \code{acgt_diff}; all with sequence names as dimnames.
 #' @keywords internal
 #' @noRd
 .dna_dist <- function(x, model = "JC69", ts_tv = 2, k80_method = c("formula", "ml"),
-                      counts = FALSE) {
+                      counts = FALSE, acgt = FALSE) {
   k80_method <- match.arg(k80_method)
   method_int <- switch(model,
     "K80"    = if (k80_method == "ml") 0L else 4L,
@@ -47,7 +52,8 @@
 
   utils::capture.output(   # the engine reports progress on the console
     res <- .Call(abgd_dist_call, unname(seqs), labs, method_int,
-                 as.double(ts_tv), isTRUE(counts))
+                 as.double(ts_tv),
+                 if (!isTRUE(counts)) 0L else if (isTRUE(acgt)) 2L else 1L)
   )
   dn <- list(labs, labs)
   dimnames(res$dist) <- dn
@@ -55,6 +61,13 @@
     dimnames(res$diff) <- dn
     dimnames(res$sites) <- dn
     dimnames(res$gap_base) <- dn
+    if (isTRUE(acgt)) {
+      dimnames(res$acgt_sites) <- dn
+      dimnames(res$acgt_diff) <- dn
+    } else {
+      res$acgt_sites <- NULL
+      res$acgt_diff <- NULL
+    }
     res
   } else {
     res["dist"]
