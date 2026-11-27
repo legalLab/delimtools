@@ -7,7 +7,9 @@
 resl(
   x,
   threshold = 0.022,
-  inflation = seq(1, 2.4, by = 0.2),
+  inflation = seq(1.2, 2.4, by = 0.2),
+  min_silhouette = 0.15,
+  min_separation = 0.01,
   refine = TRUE,
   max_unit = 2000
 )
@@ -19,13 +21,25 @@ resl(
 than this (strictly) are linked. Default: \code{0.022}, as in BOLD.}
 
 \item{inflation}{MCL inflation values tried in the refinement. Default:
-\code{seq(1, 2.4, by = 0.2)}, as in BOLD.}
+\code{seq(1.2, 2.4, by = 0.2)}. BOLD's paper starts at 1.0, but at 1.0 MCL
+does not cluster (it converges to the stationary distribution).}
+
+\item{min_silhouette}{Smallest mean silhouette width for which an MCL
+split of a unit is accepted; below it, the unit keeps its
+single-linkage OTUs. Default: \code{0.15}.}
+
+\item{min_separation}{Clusters split by MCL whose nearest sequences are
+closer than this p-distance are merged back. Default: \code{0.01}; \code{NULL}
+switches the rule off. No two BINs in BOLD's published BIN registry are
+closer than 0.965 percent, which suggests a similar rule in BOLD; on the
+benchmark datasets of Ratnasingham & Hebert (2013) it slightly improves
+agreement with BOLD's BINs.}
 
 \item{refine}{If \code{FALSE}, only the single-linkage step is done. Default:
 \code{TRUE}.}
 
-\item{max_unit}{Largest number of sequences in a unit for which MCL is
-run (its cost grows with the cube of the unit size); larger units keep
+\item{max_unit}{Largest number of haplotypes in a unit for which MCL is
+run (its cost grows with the cube of that number); larger units keep
 their single-linkage clusters, with a warning. Default: \code{2000}.}
 }
 \value{
@@ -34,54 +48,76 @@ An object of class \code{"resl"}: a list with
 \item{\code{partition}}{Integer vector of final clusters, named by sample.}
 \item{\code{otu}}{Integer vector of single-linkage OTUs, named by sample.}
 \item{\code{n_clusters}, \code{n_otus}}{Numbers of clusters and OTUs.}
-\item{\code{refinement}}{A tibble with one row per refined unit: \code{unit},
-\code{n} (sequences), \code{n_otus}, \code{n_clusters} (chosen), \code{inflation} (of
-the chosen partition, \code{NA} when the OTUs were kept) and \code{silhouette}.}
-\item{\code{threshold}, \code{inflation}}{The settings used.}
+\item{\code{refinement}}{A tibble with one row per unit refined with MCL:
+\code{unit}, \code{n} (sequences), \code{n_haplotypes}, \code{n_otus}, \code{n_clusters}
+(chosen), \code{inflation} (of the chosen MCL partition, \code{NA} when the
+OTUs were kept), \code{silhouette} (of the best MCL split, \code{NA} if MCL
+never split the unit) and \code{merged} (clusters merged back by
+\code{min_separation}).}
+\item{\code{threshold}, \code{inflation}, \code{min_silhouette}, \code{min_separation}}{The
+settings used.}
 }
 }
 \description{
 \code{resl()} clusters sequences with a reimplementation of RESL (Refined
 Single Linkage; Ratnasingham & Hebert 2013), the algorithm that assigns
 Barcode Index Numbers (BINs) in BOLD. Sequences are first grouped by
-single linkage at 2.2 percent p-distance, and the groups are then refined with
-Markov clustering (MCL), keeping the partition with the best silhouette
-score. BOLD's code is not public and some steps are not fully published,
-so the results approximate, but do not reproduce, BOLD's BINs.
+single linkage at 2.2 percent p-distance, and the groups are then refined
+with Markov clustering (MCL), keeping a split only when its silhouette
+score is high enough. BOLD's code is not public and some steps are not
+published, so the results approximate, but do not reproduce, BOLD's BINs.
 }
 \details{
-The steps, following Ratnasingham & Hebert (2013):
+The steps:
 \enumerate{
 \item Distances are uncorrected p-distances over the sites where both
 sequences have A, C, G or T (pairwise deletion of gaps, N and
-ambiguity codes). Pairs without such a site are never linked.
+ambiguity codes). There is no minimum overlap, so short alignments
+can be used; pairs without any comparable site are never linked.
 \item Single linkage: sequences closer than \code{threshold} (strictly) are
 linked, and each connected group is one OTU (element \code{otu}).
-\item OTUs closer than \code{2 * threshold} to each other (4.4 percent by default)
-are combined into one unit for the refinement. Units of at least 3
-sequences with some variation are refined; the others keep their
-OTUs.
-\item Refinement: in each unit, sequences are linked when closer than
-\code{threshold} (the single-linkage graph), with weight \eqn{1 - p}
-(similarity), plus a self-loop of weight 1. MCL (van Dongen 2000) is run with each
-\code{inflation} value: expansion by squaring the column-stochastic
-matrix, inflation by raising its entries to the power \code{inflation} and
-renormalising, until the matrix no longer changes (at most 200
-rounds). Each sequence joins the attractor it flows to most, and
-attractors that flow to each other form one cluster.
-\item Among the MCL partitions and the unit's single-linkage OTUs, the
-one with the highest mean silhouette width (Rousseeuw 1987, computed
-on the p-distances; a partition into one group scores 0) is kept;
-ties go to the partition with fewer groups.
+\item OTUs closer than \code{2 * threshold} to each other (4.4 percent by
+default) are combined into one unit for the refinement (paper and
+patent).
+\item In each unit, identical sequences are collapsed into haplotypes
+(patent): taking sequences from the most to the least complete, each
+joins the first haplotype it differs from at no site, or starts a new
+one. Units with at least 3 haplotypes and some variation are refined;
+the others keep their OTUs.
+\item MCL on the haplotypes (van Dongen 2000): haplotypes closer than
+\code{threshold} are linked with weight \eqn{1 - p/}\code{threshold}, plus a
+self-loop of weight 1; the matrix is made column-stochastic, then
+repeatedly squared (expansion), raised to the power \code{inflation} and
+renormalised, with entries below \eqn{10^{-5}} removed except the
+largest of each column, until it changes by less than \eqn{10^{-6}}
+(at most 100 rounds). Each haplotype joins the attractor that holds
+most of its flow.
+\item Among the MCL partitions that split the unit further than its
+OTUs, the one with the highest mean silhouette width (Rousseeuw 1987)
+is kept if that width is at least \code{min_silhouette}; otherwise the
+OTUs are kept. The silhouette is computed on the p-distances of the
+haplotypes, weighted by their numbers of sequences, skipping
+haplotypes alone in their cluster.
+\item MCL clusters whose nearest sequences are closer than
+\code{min_separation} (1 percent by default) are merged back.
 }
-Steps 1-3 follow the paper; in step 4 the edge rule and weights, the
-self-loops and the stopping rule, and in step 5 the distances of the
-silhouette and the inclusion of the single-linkage OTUs as a candidate,
-are choices made here, as the paper does not give them.
+Steps 1-4 and the inflation values follow the paper and BOLD's patent
+(US20160103958A1). The edge rule and weights, self-loops, pruning,
+stopping and assignment rules, the silhouette weighting and the 0.15
+floor follow rdmpage/resl (R. Page, MIT licence), which was tuned against
+BOLD's BINs; unlike it, \code{resl()} combines OTUs within 4.4 percent into
+units, as the paper describes, requires no minimum overlap, and merges
+clusters closer than \code{min_separation}.
+
+On seven of the eight benchmark datasets of Ratnasingham & Hebert (2013)
+(BOLD public data, aligned to a reference sequence; DS-LEPNA1 left out
+for size), the pair F1 against BOLD's BINs averages 0.979, against 0.918
+for single linkage alone, and 96 percent of the clusters are identical to
+a BOLD BIN.
 
 BOLD only assigns BINs to COI sequences of at least 500 bp with less than
-1 percent ambiguous bases and no stop codons, aligned with a profile hidden
-Markov model of the COI protein; \code{resl()} does not filter or align
+1 percent ambiguous bases and no stop codons, aligned with a profile
+hidden Markov model of the COI protein; \code{resl()} does not filter or align
 sequences.
 }
 \examples{
@@ -104,6 +140,8 @@ Applied Mathematics} 20: 53-65. \doi{10.1016/0377-0427(87)90125-7}
 
 van Dongen S. 2000. Graph clustering by flow simulation. PhD thesis,
 University of Utrecht.
+
+Page R. 2026. Open RESL. \url{https://github.com/rdmpage/resl}
 }
 \seealso{
 \code{\link[=resl_tbl]{resl_tbl()}}, \code{\link[=delim_join]{delim_join()}}.
