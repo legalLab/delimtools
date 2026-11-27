@@ -1,5 +1,7 @@
 /*
- * abgd_seqbits.h -- bit-parallel site counting for the ABGD distance models.
+ * shared_seqbits.h -- bit-parallel site counting, shared by the ABGD
+ * distance models (abgd_core.cpp) and the distance call used by the other
+ * methods (dist_r.cpp).
  *
  * Every sequence is encoded once into 64-site words.  Each word holds one
  * bit-plane per symbol class (bit i of a plane is set when site i belongs to
@@ -13,8 +15,8 @@
  *
  * This header has no R dependency, so it can be tested on its own.
  */
-#ifndef DELIMTOOLS_ABGD_SEQBITS_H
-#define DELIMTOOLS_ABGD_SEQBITS_H
+#ifndef DELIMTOOLS_SHARED_SEQBITS_H
+#define DELIMTOOLS_SHARED_SEQBITS_H
 
 #include <cstddef>
 #include <cstdint>
@@ -23,7 +25,6 @@
 #include <vector>
 
 namespace delimtools {
-namespace abgd {
 
 /* number of set bits (the portable branch can be forced with
    -DDELIMTOOLS_PORTABLE_POPCOUNT for testing) */
@@ -130,7 +131,6 @@ public:
     long diff = 0;      /* compare_dna(x, y) == 0 */
     long gap_or_n = 0;  /* x or y is '-' or 'N' */
     long gap = 0;       /* x or y is '-' (check_compat() counts these) */
-    long gap_base = 0;  /* one is '-', the other a base (A/C/G/T or IUPAC) */
   };
   DiffCounts diff_counts(size_t a, size_t b) const
   {
@@ -142,9 +142,22 @@ public:
       r.diff += popcount64(diff_mask(x, y, valid(w)));
       r.gap_or_n += popcount64(gap | x[P_N] | y[P_N]);
       r.gap += popcount64(gap);
+    }
+    return r;
+  }
+
+  /* sites where one sequence has '-' and the other a base (A/C/G/T or an
+     IUPAC code): the extra differences when gaps are a fifth state (used by
+     dist_r.cpp, not by the ABGD models) */
+  long gap_base_count(size_t a, size_t b) const
+  {
+    long r = 0;
+    for (size_t w = 0; w < nwords_; ++w) {
+      const std::uint64_t* x = word(a, w);
+      const std::uint64_t* y = word(b, w);
       const std::uint64_t bx = x[P_A] | x[P_C] | x[P_G] | x[P_T];
       const std::uint64_t by = y[P_A] | y[P_C] | y[P_G] | y[P_T];
-      r.gap_base += popcount64((x[P_GAP] & by) | (bx & y[P_GAP]));
+      r += popcount64((x[P_GAP] & by) | (bx & y[P_GAP]));
     }
     return r;
   }
@@ -228,7 +241,6 @@ private:
   std::vector<std::uint64_t> bits_; /* [sequence][word][plane] */
 };
 
-} // namespace abgd
 } // namespace delimtools
 
 #endif

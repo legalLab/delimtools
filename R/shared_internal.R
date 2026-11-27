@@ -1,7 +1,8 @@
 # shared_internal.R -- internal building blocks shared by delimitation methods
 #
-# .dna_dist()       pairwise distances (and raw counts) from the C++ ABGD
-#                   distance engine, for any aligned DNAbin or FASTA path
+# .dna_dist()       pairwise distances (and raw counts) from src/dist_r.cpp
+#                   (ABGD's distance models, bit-parallel counts), for any
+#                   aligned DNAbin or FASTA path
 # .components()     connected components of a graph given as an edge list
 #                   (union-find in C++)
 # .single_linkage() groups of a distance matrix linked at a threshold
@@ -51,7 +52,7 @@
   seqs <- apply(ch, 1L, paste, collapse = "")
 
   utils::capture.output(   # the engine reports progress on the console
-    res <- .Call(abgd_dist_call, unname(seqs), labs, method_int,
+    res <- .Call(dist_call, unname(seqs), labs, method_int,
                  as.double(ts_tv),
                  if (!isTRUE(counts)) 0L else if (isTRUE(acgt)) 2L else 1L)
   )

@@ -3,7 +3,7 @@
  *
  * compare_dna() is G. Achaz's compare_DNA() (abgdCore.c / ASAP oldfns.c),
  * which both programs carried as identical private copies.  ASAP calls it
- * site by site; ABGD uses the bit-parallel equivalent in abgd_seqbits.h,
+ * site by site; ABGD uses the bit-parallel equivalent in shared_seqbits.h,
  * which gives the same answer for every pair of symbols.
  *   Copyright (C) 2008-2013 G Achaz -- GNU LGPL 2.1 or later.
  *

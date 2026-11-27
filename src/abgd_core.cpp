@@ -21,7 +21,7 @@
  */
 
 #include "abgd.h"
-#include "abgd_seqbits.h"
+#include "shared_seqbits.h"
 #include "shared_r.h"
 
 #include <cmath>

@@ -16,7 +16,7 @@ NULL
 ## Suppress R CMD check NOTE "no visible binding for global variable"
 utils::globalVariables(c(
   "abgd_run_call",
-  "abgd_dist_call",
+  "dist_call",
   "components_call",
   "asap_run_call",
   "asap_dist_call",
