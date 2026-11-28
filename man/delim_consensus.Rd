@@ -17,7 +17,7 @@ column per delimitation.}
 
 \item{n_match}{An integer. Threshold for \code{method = "majority"}. If not
 specified, returns a warning and the threshold will be defined as
-\code{ceiling(ncol(delim[, -1])/2)}. Giving \code{n_match} without \code{method}
+\code{ceiling(ncol(delim[, -1])/2)}, or 2 if there are only two delimitations. Giving \code{n_match} without \code{method}
 selects \code{method = "majority"} (the behaviour before 0.4.3.9014); the
 other methods ignore it, with a warning.}
 

@@ -179,6 +179,7 @@ locmin_ci <- function(dna, block = 1, reps = 100, threshold = 0.01, haps = NULL,
 mptp_ci <- function(infile, bootstraps, exe = NULL, outfolder = NULL,
                     method = c("multi", "single"), minbrlen = 0.0001,
                     webserver = NULL) {
+  method <- match.arg(method)
   tr_ml <- ape::read.tree(file = infile)
 
   if (!methods::is(bootstraps, "multiPhylo")) {
@@ -191,16 +192,14 @@ mptp_ci <- function(infile, bootstraps, exe = NULL, outfolder = NULL,
   names(trees) <- c("atr", paste0("bootstrap_tree_", seq(1, length(bootstraps))))
 
   if (is.null(outfolder)) {
-    outfolder <- tempdir()
+    # a new folder, so that files from earlier runs are not picked up
+    outfolder <- tempfile("mptp_ci_")
+    dir.create(outfolder)
   }
 
-  purrr::walk2(trees, names(trees), ~ {
-    ape::write.tree(.x, file = glue::glue("{outfolder}/{.y}.nwk"))
-  })
-
-  infiles <- list.files(outfolder, pattern = ".nwk", full.names = TRUE) |>
-    gtools::mixedsort() |>
-    as.list()
+  # analyse exactly the trees written here, in order (ML tree first)
+  infiles <- as.list(file.path(outfolder, paste0(names(trees), ".nwk")))
+  purrr::walk2(trees, infiles, ~ ape::write.tree(.x, file = .y))
 
   if (is.null(minbrlen)) {
     minbrlen <- delimtools::min_brlen(tr_ml) |> purrr::pluck("dist", 1)

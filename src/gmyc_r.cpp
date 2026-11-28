@@ -67,18 +67,21 @@ GMYCPrep* get_prep(SEXP r_setup, const char* fn)
 
 /* ── C_gmyc_setup ───────────────────────────────────────────────── */
 extern "C" SEXP C_gmyc_setup(SEXP r_edge, SEXP r_edge_len, SEXP r_tip_label, SEXP r_n_tips,
-                             SEXP r_n_nodes, SEXP r_bt)
+                             SEXP r_n_nodes, SEXP r_bt, SEXP r_interval)
 {
   const int n_tips = Rf_asInteger(r_n_tips);
   const int n_nodes = Rf_asInteger(r_n_nodes);
   check_tree_args(n_tips, n_nodes, Rf_length(r_bt));
+  if (!Rf_isReal(r_interval) || Rf_length(r_interval) != 2)
+    Rf_error("C_gmyc_setup: interval must be a numeric vector of length 2.");
+  const double lo = REAL(r_interval)[0], hi = REAL(r_interval)[1];
 
   return guarded_call([&] {
     std::unique_ptr<GMYCPrep> prep(new GMYCPrep());
     {
       GTree tmp;
       parse_ape_tree(r_edge, r_edge_len, r_tip_label, n_tips, n_nodes, r_bt, tmp);
-      gmyc_prep_init(*prep, tmp);
+      gmyc_prep_init(*prep, tmp, lo, hi);
     }
 
     SEXP xptr = PROTECT(R_MakeExternalPtr(prep.get(), R_NilValue, R_NilValue));

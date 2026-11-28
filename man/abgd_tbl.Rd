@@ -9,7 +9,7 @@ abgd_tbl(
   exe = NULL,
   haps = NULL,
   slope = 1.5,
-  model = 3,
+  model = 1,
   outfolder = NULL,
   webserver = NULL,
   delimname = "abgd",

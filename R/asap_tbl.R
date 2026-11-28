@@ -64,7 +64,7 @@
 #' }
 #'
 #' @export
-asap_tbl <- function(infile, exe = NULL, haps = NULL, model = 3, outfolder = NULL, 
+asap_tbl <- function(infile, exe = NULL, haps = NULL, model = 1, outfolder = NULL, 
                      webserver = NULL, delimname = "asap", rank = NULL) {
 
   dname <- rlang::sym(delimname)
@@ -108,13 +108,12 @@ asap_tbl <- function(infile, exe = NULL, haps = NULL, model = 3, outfolder = NUL
     return(delim)
   }
   
-  if (!file.exists(exe)){
+  if (is.null(exe) || !file.exists(exe)){
     cli::cli_abort("Please provide a valid path to the ASAP executable file.")
   }
   
   if (missing(model)){
-    model <- 1
-    cli::cli_warn("{cli::col_yellow({cli::symbol$warning})} Evolutionary model not specified. Using p-distance as default model.")
+    cli::cli_warn("{cli::col_yellow({cli::symbol$warning})} Evolutionary model not specified. Using Jukes-Cantor ({.code model = 1}), the default of ASAP." )
   }
   
   if (is.null(outfolder)){

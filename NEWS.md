@@ -1,3 +1,69 @@
+# delimtools (development version 0.4.3.9018)
+
+## Bug fixes
+
+* `delim_join()` no longer recovers the method names by deleting every digit
+  from the group labels. Columns whose names contain digits (`m1`, `m2`,
+  `ptp2`, ...) used to be merged into one, with list-columns and garbled
+  values, and character group labels (such as `"sp1"`) gave columns named
+  `abgdsp`, `asapsp`, ..., so a joined table could not be joined again.
+  Columns now keep their names. Species are still numbered as before, and
+  the results are otherwise identical (checked on 50 random tables); the
+  `labels` column no longer carries a stray names attribute.
+* `delim_tbl()` works with its default `delimname = NULL`, which failed in
+  `rlang::sym()` before the intended warning: the column is now named
+  `"delim"`, with a warning. The help page gave the default as `NA`.
+* `abgd_tbl()` and `asap_tbl()`: when `model` is not given, the programs
+  are run with model 1 (Jukes-Cantor), as before, but the signature
+  default is now `1` (it said `3`, which was never used) and the warning
+  says Jukes-Cantor instead of "p-distance".
+* `abgd_tbl()`, `asap_tbl()` and `mptp_tbl()` give their own "Please provide
+  a valid path to the ... executable file" error when there is no object,
+  results file or `exe`, instead of R's "argument is of length zero".
+  `mptp_tbl()` also stops when `webserver` names a file that doesn't exist,
+  instead of looking for an executable.
+* `mptp_tbl()` uses its default `method` (`"multi"`) when none is given
+  instead of stopping, and accepts the two-value default passed on by
+  `mptp_ci()`, which failed in `&&` on R >= 4.3. Its remaining "Error:"
+  prefixes are gone.
+* `mptp_ci()` analyses exactly the trees it writes (the ML tree first, then
+  the bootstrap trees). It used to analyse every file of `outfolder` whose
+  name matched `.nwk`, including earlier runs' trees and mPTP's own
+  `*.nwk.mptp.*` output files. Without `outfolder`, it now writes into a new
+  temporary folder. `gtools` is no longer used.
+* `gmyc()` uses its arguments: `interval` sets the range searched for the
+  null model's scaling exponent (as in `splits::gmyc()`; the engine always
+  searched `c(0, 5)`, the default), `quiet = FALSE` reports the clusters and
+  log-likelihood at each threshold, and a `method` other than `"single"` is
+  an error instead of being ignored. The help page no longer refers to a
+  pure-R fallback, which does not exist. Results with the defaults are
+  unchanged.
+* `haplotype_tbl(clean = FALSE)` works; it always failed with "object
+  'dat_all_ali' not found". Sequences are now compared as bases rather than
+  as the hexadecimal codes of their bytes, and as fixed strings rather than
+  regular expressions. Results with `clean = TRUE` are unchanged on
+  `geophagus`.
+* `delim_consensus(method = "majority")` with exactly two delimitations
+  rejected its own default `n_match` (1); the default is now 2 there.
+* `delim_brewer()` with `package = "RColorBrewer"` uses the palette's own
+  colours when it has enough of them, as the code intended, and
+  interpolates only when there are more groups than colours. The branch for
+  the first case was overwritten by the second, so colours were always
+  interpolated; with few groups the colours now differ from before.
+
+# delimtools (development version 0.4.3.9017)
+
+## Bug fixes
+
+* The PDF manual builds again. The help pages of `kot()`, `kot_tbl()` and
+  `delineate()` used the Unicode characters θ, σ and ≥, which LaTeX could
+  not render, so `R CMD check` failed with an error at "checking PDF version
+  of manual". They are now written as `\eqn{}` maths, which the HTML and
+  text help still show as θ, σ and ≥.
+* `delineate()`'s calls to its C++ engine now name each registered routine
+  and its arguments directly, which removes the "Registration problem" note
+  of `R CMD check` (checking foreign function calls). Results are unchanged.
+
 # delimtools (development version 0.4.3.9016)
 
 ## Bug fixes

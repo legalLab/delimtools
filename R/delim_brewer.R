@@ -72,12 +72,13 @@ delim_brewer <- function(delim, package = NULL, palette = NULL, seed = NULL) {
     mpal <- RColorBrewer::brewer.pal.info[palette, ]$maxcolors
 
     if (nclust <= mpal) {
-      cpal <- RColorBrewer::brewer.pal(nclust, palette)
+      # the palette's own colours (brewer.pal() gives at least 3)
+      cpal <- RColorBrewer::brewer.pal(max(nclust, 3L), palette)[seq_len(nclust)]
+    } else {
+      # more groups than colours: interpolate
+      get_palette <- grDevices::colorRampPalette(RColorBrewer::brewer.pal(mpal, palette))
+      cpal <- get_palette(nclust)
     }
-
-    get_palette <- grDevices::colorRampPalette(RColorBrewer::brewer.pal(mpal, palette))
-
-    cpal <- get_palette(nclust)
   } else if (package == "viridisLite") {
     
     # check if scales is installed

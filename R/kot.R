@@ -7,12 +7,12 @@
 # root.
 
 
-#' K/θ Species Delimitation (Birky's 4× Rule)
+#' K/\eqn{\theta}{θ} Species Delimitation (Birky's 4× Rule)
 #'
 #' @description
-#' `kot()` delimits species with the K/θ method of Birky (2013): two sister
+#' `kot()` delimits species with the K/\eqn{\theta}{θ} method of Birky (2013): two sister
 #' clades are separate species when the mean distance between them (K) is
-#' at least `threshold` times the diversity within them (θ). With the
+#' at least `threshold` times the diversity within them (\eqn{\theta}{θ}). With the
 #' default threshold of 4, this means that the clades are separate species
 #' with a probability of at least 0.95. The implementation follows KoT
 #' (Spöri et al. 2021).
@@ -22,13 +22,13 @@
 #'   (same labels). It must be binary; an unrooted tree is rooted at its
 #'   midpoint. Default: a neighbour-joining tree of the unique haplotypes,
 #'   rooted at its midpoint, as in KoT.
-#' @param threshold K/θ ratio at or above which two clades are separate
-#'   species. Default: `4` (probability ≥ 0.95); KoT suggests `6` for a
-#'   probability ≥ 0.99.
+#' @param threshold K/\eqn{\theta}{θ} ratio at or above which two clades are separate
+#'   species. Default: `4` (probability \eqn{\ge}{≥} 0.95); KoT suggests `6` for a
+#'   probability \eqn{\ge}{≥} 0.99.
 #' @param transitive If `TRUE`, after two groups are merged at a node, any
 #'   other pair of groups below that node whose ratio is below `threshold`
 #'   is merged too, until none is left (KoT's "transitivity" option).
-#'   Default: `FALSE`. Merged groups are more diverse (larger θ), which
+#'   Default: `FALSE`. Merged groups are more diverse (larger \eqn{\theta}{θ}), which
 #'   lowers their ratios with the other groups, so this option can merge
 #'   widely (all of `geophagus` becomes one species at the default
 #'   threshold).
@@ -51,7 +51,7 @@
 #'   \item \eqn{K = -\frac{3}{4} \ln(1 - \frac{4}{3} \bar p)}, where
 #'     \eqn{\bar p} is the mean p-distance over all pairs of individuals of
 #'     the two groups.
-#'   \item The larger of the two θ is used. If \eqn{K/\theta \ge}
+#'   \item The larger of the two \eqn{\theta}{θ} is used. If \eqn{K/\theta \ge}
 #'     `threshold`, all groups of both sides are kept as separate species;
 #'     otherwise the two compared groups are merged.
 #' }
@@ -67,7 +67,7 @@
 #'   \item{`n_species`}{Number of species.}
 #'   \item{`comparisons`}{A tibble with one row per internal node of the
 #'     tree: `node`, the sizes `n_1` and `n_2` of the two compared groups,
-#'     `K`, `theta_1`, `theta_2`, `ratio` (K over the larger θ) and `split`
+#'     `K`, `theta_1`, `theta_2`, `ratio` (K over the larger \eqn{\theta}{θ}) and `split`
 #'     (`TRUE` when `ratio >= threshold`).}
 #'   \item{`tree`}{The rooted tree used (tips are haplotypes, labelled with
 #'     their first sample, unless `tree` was given).}
@@ -86,7 +86,7 @@
 #' \doi{10.1371/journal.pone.0010609}
 #'
 #' Spöri Y., Stoch F., Dellicour S., Birky C. W. Jr., Flot J.-F. 2021. KoT: an
-#' automatic implementation of the K/θ method for species delimitation.
+#' automatic implementation of the K/\eqn{\theta}{θ} method for species delimitation.
 #' \emph{bioRxiv}. \doi{10.1101/2021.08.17.454531}
 #'
 #' @seealso [kot_tbl()], [delim_join()].

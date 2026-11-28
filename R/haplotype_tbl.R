@@ -29,21 +29,19 @@
 #' @export
 haplotype_tbl <- function(dna, clean= TRUE, collapseSubstrings= TRUE, verbose= TRUE){
   
-  if(clean==TRUE){
-    # clean dna
-    dat_all_ali <- delimtools::clean_dna(dna, verbose = verbose)
-  }
+  # clean dna, or use it as given
+  dat_all_ali <- if (isTRUE(clean)) delimtools::clean_dna(dna, verbose = verbose) else as.list(dna)
   
   # collapse to haplotypes
   dat_all_haps <- delimtools::hap_collapse(dat_all_ali, clean = FALSE, collapseSubstrings = collapseSubstrings)
   
   # convert to all to character
-  dat_haps_char <- lapply(dat_all_haps, function(x) paste(x, collapse=""))
-  dat_all_char <- lapply(dat_all_ali, function(x) paste(x, collapse=""))
+  dat_haps_char <- lapply(as.character(dat_all_haps), function(x) paste(x, collapse=""))
+  dat_all_char <- lapply(as.character(dat_all_ali), function(x) paste(x, collapse=""))
   dat_collapseds_char <- dat_all_char[which(!names(dat_all_char) %in% names(dat_haps_char))]
   
   # detect strings for all collapseds of each unique haplotype
-  seqs_in <- mapply(FUN=function(x) which(stringr::str_detect(string=dat_haps_char, pattern=x)==TRUE), dat_collapseds_char, SIMPLIFY=TRUE, USE.NAMES=FALSE)
+  seqs_in <- mapply(FUN=function(x) which(stringr::str_detect(string=dat_haps_char, pattern=stringr::fixed(x))==TRUE), dat_collapseds_char, SIMPLIFY=TRUE, USE.NAMES=FALSE)
   seqs_in <- mapply(function(x) names(dat_haps_char[x]), seqs_in)
   names(seqs_in) <- names(dat_collapseds_char)
   

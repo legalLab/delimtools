@@ -86,11 +86,15 @@ mptp_tbl <- function(infile, exe = NULL, outfolder = NULL, method = c("multi", "
     split(vec[!is.sep], cumsum(is.sep)[!is.sep] + 1)
   }
 
+  if (!is.null(webserver) && !file.exists(webserver)) {
+    cli::cli_abort("Please provide a valid path to an mPTP results file.")
+  }
+
   if (!is.null(webserver) && file.exists(webserver)) {
     header <- readLines(webserver)[1]
 
     if (!grepl("mptp", header)) {
-      cli::cli_abort("Error: Looks like your file does not contain valid mPTP results ...")
+      cli::cli_abort("{.arg webserver} does not look like an mPTP results file.")
     }
 
     lines <- readLines(webserver)[-c(1:6)] |> sub(":", "", x = _)
@@ -111,8 +115,8 @@ mptp_tbl <- function(infile, exe = NULL, outfolder = NULL, method = c("multi", "
   }
 
 
-  if (!file.exists(exe)) {
-    cli::cli_abort("Error: Please provide a valid path to the mPTP executable file.")
+  if (is.null(exe) || !file.exists(exe)) {
+    cli::cli_abort("Please provide a valid path to the mPTP executable file.")
   }
 
   if (is.null(outfolder)) {
@@ -120,20 +124,15 @@ mptp_tbl <- function(infile, exe = NULL, outfolder = NULL, method = c("multi", "
   }
 
   if (!dir.exists(outfolder)) {
-    cli::cli_abort("Error: Please provide a valid results directory.")
+    cli::cli_abort("Please provide a valid results directory.")
   }
 
-  if (missing(method)) {
+  if (!is.character(method) || !length(method) || !all(method %in% c("multi", "single"))) {
     cli::cli_abort(c("Please provide a valid option for {.arg method}.",
       "i" = "Available options are {.val multi} or {.val single}."
     ))
   }
-
-  if (method != "single" && method != "multi") {
-    cli::cli_abort(c("Please provide a valid option for {.arg method}.",
-      "i" = "Available options are {.val multi} or {.val single}."
-    ))
-  }
+  method <- method[1]
 
   if (method == "multi") {
     string.mptp <- glue::glue("{exe} --tree_file {infile} --output_file {outfolder}/{basename(infile)}.mptp.{method} --ml --{method} --minbr {minbrlen}")

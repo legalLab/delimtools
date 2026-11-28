@@ -31,7 +31,7 @@
 
   setup <- .Call(C_gmyc_setup,
                  tree$edge, tree$edge.length, tree$tip.label,
-                 n_tips, n_nodes, bt_ordered)
+                 n_tips, n_nodes, bt_ordered, c(0, 5))
 
   list(setup = setup, n_tips = n_tips, n_internal = n_internal)
 }

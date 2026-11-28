@@ -2,7 +2,7 @@
 % Please edit documentation in R/kot_tbl.R
 \name{kot_tbl}
 \alias{kot_tbl}
-\title{Turns K/θ Results into a Tibble}
+\title{Turns K/\eqn{\theta}{θ} Results into a Tibble}
 \usage{
 kot_tbl(x, haps = NULL, delimname = "kot")
 }

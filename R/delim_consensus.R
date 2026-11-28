@@ -12,7 +12,7 @@
 #'   column per delimitation.
 #' @param n_match An integer. Threshold for `method = "majority"`. If not
 #'   specified, returns a warning and the threshold will be defined as
-#'   `ceiling(ncol(delim[, -1])/2)`. Giving `n_match` without `method`
+#'   `ceiling(ncol(delim[, -1])/2)`, or 2 if there are only two delimitations. Giving `n_match` without `method`
 #'   selects `method = "majority"` (the behaviour before 0.4.3.9014); the
 #'   other methods ignore it, with a warning.
 #' @param method The consensus:
@@ -157,7 +157,7 @@ delim_consensus <- function(delim, n_match = NULL,
 
   if(is.null(n_match)){
 
-    n_match <- ceiling(ncol(delim[, -1])/2)
+    n_match <- max(2, ceiling(ncol(delim[, -1])/2))
 
     cli::cli_warn("{cli::col_yellow({cli::symbol$warning})} {.arg n_match} was not found. Using {.arg n_match= {.val {n_match}}}  instead.")
 

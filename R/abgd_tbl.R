@@ -69,7 +69,7 @@
 #' }
 #'
 #' @export
-abgd_tbl <- function(infile, exe = NULL, haps = NULL, slope = 1.5, model = 3, outfolder = NULL, webserver = NULL, delimname = "abgd", type = c("recursive", "initial")) {
+abgd_tbl <- function(infile, exe = NULL, haps = NULL, slope = 1.5, model = 1, outfolder = NULL, webserver = NULL, delimname = "abgd", type = c("recursive", "initial")) {
 
   dname <- rlang::sym(delimname)
 
@@ -115,13 +115,12 @@ abgd_tbl <- function(infile, exe = NULL, haps = NULL, slope = 1.5, model = 3, ou
     return(delim)
   }
 
-  if (!file.exists(exe)) {
+  if (is.null(exe) || !file.exists(exe)) {
     cli::cli_abort("Please provide a valid path to the ABGD executable file.")
   }
 
   if (missing(model)) {
-    model <- 1
-    cli::cli_warn("{cli::col_yellow({cli::symbol$warning})} Evolutionary model not specified. Using p-distance as default model.")
+    cli::cli_warn("{cli::col_yellow({cli::symbol$warning})} Evolutionary model not specified. Using Jukes-Cantor ({.code model = 1}), the default of ABGD." )
   }
 
   if (is.null(outfolder)) {

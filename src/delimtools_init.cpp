@@ -34,7 +34,7 @@ SEXP asap_dist_call(SEXP, SEXP, SEXP);
 
 /* gmyc_r.cpp */
 SEXP C_gmyc(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-SEXP C_gmyc_setup(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP C_gmyc_setup(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 SEXP C_gmyc_loglik(SEXP, SEXP, SEXP);
 SEXP C_gmyc_loglik_params(SEXP, SEXP, SEXP);
 SEXP C_gmyc_clusters(SEXP, SEXP);
@@ -56,7 +56,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"asap_run_call",         (DL_FUNC)&asap_run_call,          7},
     {"asap_dist_call",        (DL_FUNC)&asap_dist_call,         3},
     {"C_gmyc",                (DL_FUNC)&C_gmyc,                 6},
-    {"C_gmyc_setup",          (DL_FUNC)&C_gmyc_setup,           6},
+    {"C_gmyc_setup",          (DL_FUNC)&C_gmyc_setup,           7},
     {"C_gmyc_loglik",         (DL_FUNC)&C_gmyc_loglik,          3},
     {"C_gmyc_loglik_params",  (DL_FUNC)&C_gmyc_loglik_params,   3},
     {"C_gmyc_clusters",       (DL_FUNC)&C_gmyc_clusters,        2},

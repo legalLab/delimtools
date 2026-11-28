@@ -520,7 +520,7 @@ int gmyc_core(const GTree& tree, GResult& result)
 
 /* ---------------------------------------------------------- GMYCPrep */
 
-void gmyc_prep_init(GMYCPrep& prep, const GTree& src_tree)
+void gmyc_prep_init(GMYCPrep& prep, const GTree& src_tree, double lo, double hi)
 {
   prep = GMYCPrep();
   prep.tree = src_tree;
@@ -555,8 +555,8 @@ void gmyc_prep_init(GMYCPrep& prep, const GTree& src_tree)
     assign_clusters(prep.tree, T, prep.node_cid.data() + (size_t)t * n_nodes);
   }
 
-  /* null model: golden-section over p in [0, 5] */
-  const double p_null = golden_section_null(prep.x.data(), m, 0.0, 5.0, 1e-8);
+  /* null model: golden-section over p in [lo, hi] (splits' `interval`) */
+  const double p_null = golden_section_null(prep.x.data(), m, lo, hi, 1e-8);
   prep.null_ll = null_loglik_p(prep.x.data(), m, p_null);
   prep.null_p = p_null;
   prep.null_lam = null_lambda(prep.x.data(), m, p_null);

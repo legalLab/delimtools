@@ -9,12 +9,15 @@ gmyc(tree, method = "single", interval = c(0, 5), quiet = TRUE, tol = 1e-06)
 \arguments{
 \item{tree}{A \code{"phylo"} object (\pkg{ape}).}
 
-\item{method}{Analysis method: only \code{"single"} is implemented.}
+\item{method}{Analysis method: only \code{"single"} is implemented; any
+other value is an error.}
 
-\item{interval}{Optimisation interval for the null model scaling exponent
-(used only for the pure-R fallback; C engine always searches \code{[0, 5]}).}
+\item{interval}{Numeric vector of length 2: the lower and upper limits
+searched for the scaling exponent of the null model (one coalescent
+process), as in \code{splits::gmyc()}. Default \code{c(0, 5)}.}
 
-\item{quiet}{Suppress per-threshold progress output (default \code{TRUE}).}
+\item{quiet}{If \code{FALSE}, print the number of clusters and the
+log-likelihood at each threshold. Default \code{TRUE}.}
 
 \item{tol}{Ultrametricity tolerance (default \code{1e-6}).}
 }

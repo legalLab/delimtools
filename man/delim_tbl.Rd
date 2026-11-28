@@ -11,7 +11,9 @@ delim_tbl(labels, sppVector, delimname = NULL)
 
 \item{sppVector}{Vector of corresponding morphological species delimitation groups.}
 
-\item{delimname}{Character. User needs to supply string to name the delimitation method in the table. Default to NA.}
+\item{delimname}{Character. Name of the partition column, ideally one that
+reflects the taxonomic hypothesis. Default \code{NULL}, which names it
+\code{"delim"} with a warning.}
 }
 \value{
 an object of class \link[tibble:tbl_df]{tbl_df}.

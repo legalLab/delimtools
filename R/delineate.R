@@ -9,7 +9,7 @@
 #' `delineate()` decides which lineages of a population tree are separate
 #' species under the protracted-speciation model of DELINEATE (Sukumaran,
 #' Holder & Knowles 2021). Speciation is completed along the branches of the
-#' tree at a rate σ, which is estimated from lineages whose species is
+#' tree at a rate \eqn{\sigma}{σ}, which is estimated from lineages whose species is
 #' already known. The function returns the probability of every species
 #' partition consistent with these known species, and, for each unassigned
 #' lineage, the probability that it belongs to each known species or to a
@@ -166,22 +166,22 @@ delineate <- function(tree, known, sigma = NULL, prob_set = 0.95, max_memory = 2
 
   # ---- total probability of the known species, and marginals (polynomial)
   args <- .delineate_args(tree, sp)
-  log_total <- .delineate_call(delineate_loglik_call, args, sigma)
+  log_total <- .delineate_call("loglik", args, sigma)
   if (!is.finite(log_total))
     cli::cli_abort("No partition is consistent with the known species at sigma = {.val {sigma}}.")
   known_sp <- args$species
   free <- which(is.na(sp))
   marginal <- tibble::tibble(labels = labs[free])
   if (length(free)) {
-    mat <- .delineate_call(delineate_marginal_call, args, sigma)
+    mat <- .delineate_call("marginal", args, sigma)
     marginal$p_new <- mat[, 1]
     for (k in seq_along(known_sp)) marginal[[known_sp[k]]] <- mat[, k + 1L]
   }
 
   # ---- enumeration of the partitions (exponential)
   en <- if (max_memory > 0) {
-    .delineate_call(delineate_enum_call, args, sigma, as.double(max_memory),
-                    as.double(max_partitions))
+    .delineate_call("enum", args, sigma, max_memory = max_memory,
+                    max_out = max_partitions)
   } else list(overflow = TRUE)
   n_parts <- NA_integer_
   n_set <- NA_integer_
@@ -338,9 +338,20 @@ unit_tree <- function(tree, delim, group = NULL) {
 #' Call an entry point of delineate_r.cpp
 #' @keywords internal
 #' @noRd
-.delineate_call <- function(fun, args, sigma, ...) {
-  .Call(fun, args$parent, args$child, args$len, args$n_tips, args$sp, args$K,
-        as.double(sigma), ...)
+.delineate_call <- function(what = c("loglik", "marginal", "enum"), args, sigma,
+                            max_memory = NULL, max_out = NULL) {
+  # each .Call names its registered routine directly, so R CMD check can
+  # verify the registration
+  sigma <- as.double(sigma)
+  switch(match.arg(what),
+    loglik = .Call(delineate_loglik_call, args$parent, args$child, args$len,
+                   args$n_tips, args$sp, args$K, sigma),
+    marginal = .Call(delineate_marginal_call, args$parent, args$child, args$len,
+                     args$n_tips, args$sp, args$K, sigma),
+    enum = .Call(delineate_enum_call, args$parent, args$child, args$len,
+                 args$n_tips, args$sp, args$K, sigma, as.double(max_memory),
+                 as.double(max_out))
+  )
 }
 
 #' Estimate sigma from the known species (tree pruned to the known tips)
@@ -358,7 +369,7 @@ unit_tree <- function(tree, delim, group = NULL) {
 
   sub <- ape::keep.tip(tree, kt)
   args <- .delineate_args(sub, spk)
-  lnl <- function(s) .delineate_call(delineate_loglik_call, args, s)
+  lnl <- function(s) .delineate_call("loglik", args, s)
   lambda <- tryCatch(ape::yule(tree)$lambda, error = function(e) NA_real_)
   if (!is.finite(lambda) || lambda <= 0) lambda <- (length(tree$tip.label) - 2) / sum(tree$edge.length)
   lo <- 1e-8

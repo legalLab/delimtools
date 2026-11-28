@@ -8,7 +8,7 @@ asap_tbl(
   infile,
   exe = NULL,
   haps = NULL,
-  model = 3,
+  model = 1,
   outfolder = NULL,
   webserver = NULL,
   delimname = "asap",

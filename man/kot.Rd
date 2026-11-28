@@ -2,7 +2,7 @@
 % Please edit documentation in R/kot.R
 \name{kot}
 \alias{kot}
-\title{K/θ Species Delimitation (Birky's 4× Rule)}
+\title{K/\eqn{\theta}{θ} Species Delimitation (Birky's 4× Rule)}
 \usage{
 kot(x, tree = NULL, threshold = 4, transitive = FALSE)
 }
@@ -14,14 +14,14 @@ kot(x, tree = NULL, threshold = 4, transitive = FALSE)
 midpoint. Default: a neighbour-joining tree of the unique haplotypes,
 rooted at its midpoint, as in KoT.}
 
-\item{threshold}{K/θ ratio at or above which two clades are separate
-species. Default: \code{4} (probability ≥ 0.95); KoT suggests \code{6} for a
-probability ≥ 0.99.}
+\item{threshold}{K/\eqn{\theta}{θ} ratio at or above which two clades are separate
+species. Default: \code{4} (probability \eqn{\ge}{≥} 0.95); KoT suggests \code{6} for a
+probability \eqn{\ge}{≥} 0.99.}
 
 \item{transitive}{If \code{TRUE}, after two groups are merged at a node, any
 other pair of groups below that node whose ratio is below \code{threshold}
 is merged too, until none is left (KoT's "transitivity" option).
-Default: \code{FALSE}. Merged groups are more diverse (larger θ), which
+Default: \code{FALSE}. Merged groups are more diverse (larger \eqn{\theta}{θ}), which
 lowers their ratios with the other groups, so this option can merge
 widely (all of \code{geophagus} becomes one species at the default
 threshold).}
@@ -33,7 +33,7 @@ An object of class \code{"kot"}: a list with
 \item{\code{n_species}}{Number of species.}
 \item{\code{comparisons}}{A tibble with one row per internal node of the
 tree: \code{node}, the sizes \code{n_1} and \code{n_2} of the two compared groups,
-\code{K}, \code{theta_1}, \code{theta_2}, \code{ratio} (K over the larger θ) and \code{split}
+\code{K}, \code{theta_1}, \code{theta_2}, \code{ratio} (K over the larger \eqn{\theta}{θ}) and \code{split}
 (\code{TRUE} when \code{ratio >= threshold}).}
 \item{\code{tree}}{The rooted tree used (tips are haplotypes, labelled with
 their first sample, unless \code{tree} was given).}
@@ -42,9 +42,9 @@ their first sample, unless \code{tree} was given).}
 }
 }
 \description{
-\code{kot()} delimits species with the K/θ method of Birky (2013): two sister
+\code{kot()} delimits species with the K/\eqn{\theta}{θ} method of Birky (2013): two sister
 clades are separate species when the mean distance between them (K) is
-at least \code{threshold} times the diversity within them (θ). With the
+at least \code{threshold} times the diversity within them (\eqn{\theta}{θ}). With the
 default threshold of 4, this means that the clades are separate species
 with a probability of at least 0.95. The implementation follows KoT
 (Spöri et al. 2021).
@@ -67,7 +67,7 @@ the alignment length (one difference assumed; Birky 2013).
 \item \eqn{K = -\frac{3}{4} \ln(1 - \frac{4}{3} \bar p)}, where
 \eqn{\bar p} is the mean p-distance over all pairs of individuals of
 the two groups.
-\item The larger of the two θ is used. If \eqn{K/\theta \ge}
+\item The larger of the two \eqn{\theta}{θ} is used. If \eqn{K/\theta \ge}
 \code{threshold}, all groups of both sides are kept as separate species;
 otherwise the two compared groups are merged.
 }
@@ -97,7 +97,7 @@ identification in asexual organisms. \emph{PLoS ONE} 5: e10609.
 \doi{10.1371/journal.pone.0010609}
 
 Spöri Y., Stoch F., Dellicour S., Birky C. W. Jr., Flot J.-F. 2021. KoT: an
-automatic implementation of the K/θ method for species delimitation.
+automatic implementation of the K/\eqn{\theta}{θ} method for species delimitation.
 \emph{bioRxiv}. \doi{10.1101/2021.08.17.454531}
 }
 \seealso{

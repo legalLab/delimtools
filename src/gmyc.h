@@ -93,7 +93,8 @@ bool gtree_from_ape(const int* edge, const double* edge_len, int n_edge,
 int gmyc_core(const GTree& tree, GResult& result);
 double chi2_sf(double x, double df);
 
-void gmyc_prep_init(GMYCPrep& prep, const GTree& tree);
+/* lo, hi: interval searched for the null model's scaling exponent p */
+void gmyc_prep_init(GMYCPrep& prep, const GTree& tree, double lo = 0.0, double hi = 5.0);
 double gmyc_loglik_at(const GMYCPrep& prep, int T_idx, double spe_p, double coa_p,
                       double* lam_spe_out, double* lam_coa_out);
 

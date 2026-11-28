@@ -1,6 +1,6 @@
 # kot_tbl.R -- turns kot() results into the standard partition tibble.
 
-#' Turns K/θ Results into a Tibble
+#' Turns K/\eqn{\theta}{θ} Results into a Tibble
 #'
 #' @description
 #' `kot_tbl()` turns the output of [kot()] into a [tbl_df][tibble::tbl_df]

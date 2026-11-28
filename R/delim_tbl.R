@@ -5,7 +5,9 @@
 #'
 #' @param labels Vector of unique sequence ID labels.
 #' @param sppVector Vector of corresponding morphological species delimitation groups.
-#' @param delimname Character. User needs to supply string to name the delimitation method in the table. Default to NA.
+#' @param delimname Character. Name of the partition column, ideally one that
+#'   reflects the taxonomic hypothesis. Default `NULL`, which names it
+#'   `"delim"` with a warning.
 #'
 #' @details
 #' `delim_tbl()` uses information in a species name vector to label each unique sample with a number corresponding to this name.
@@ -30,15 +32,18 @@
 #'
 #' @export
 delim_tbl <- function(labels, sppVector, delimname = NULL) {
-  dname <- rlang::sym(delimname)
-
   if (missing(labels) | missing(sppVector)) {
     cli::cli_abort("Please provide a vector of sample IDs and/or species identifiers.")
   }
-  
+
   if (is.null(delimname)) {
-    cli::cli_alert_warning("{.arg delimname} is NULL. Consider using a name that reflects your taxonomic hypothesis, such as 'snapper'.")
+    delimname <- "delim"
+    cli::cli_warn("{.arg delimname} is NULL, so the column is named {.val delim}. Consider using a name that reflects your taxonomic hypothesis, such as {.val snapper}.")
   }
+  if (!is.character(delimname) || length(delimname) != 1L || is.na(delimname) || !nzchar(delimname)) {
+    cli::cli_abort("{.arg delimname} must be a single non-empty string.")
+  }
+  dname <- rlang::sym(delimname)
 
   if (length(labels) != length(sppVector)) {
     cli::cli_abort("{.arg labels} and {.arg sppVector} must have the same length.")

@@ -142,55 +142,36 @@ delim_join <- function(delim, return = c("both", "df", "removed")) {
     }
   }
   
-  # transform from wide to long format
-  delim_long <- delim |>
-    tidyr::pivot_longer(
-      cols = -labels,
-      names_to = "method",
-      values_to = "delims"
-    ) |>
-    tidyr::unite("delims", "method":"delims", sep = "") |>
-    dplyr::group_by(.data$delims)
-  
-  # get group names
-  group_names <- dplyr::group_keys(delim_long) |> 
-    dplyr::pull()
-  
-  # turn into a list
-  dlist <- delim_long |>
-    dplyr::group_split() |>
-    purrr::set_names(group_names) |>
-    purrr::map(dplyr::select, -.data$delims) |>
-    purrr::map(unlist, use.names = FALSE)
-  
-  # loop 1
-  ff <- list()
-  for (i in seq_along(dlist)) { #
-    ff[[i]] <- which(dlist %in% dlist[i]) #
-  } #
-  sff <- lapply(ff, sort)
-  dff <- sff[!duplicated(sff)]
-  
-  # loop 2
-  new.labs <- paste0("sp", rep(1:length(dff)))
-  dd <- vector(mode = "character", length = length(dlist))
-  for (i in 1:length(dff)) { #
-    dd[dff[[i]]] <- new.labs[i] #
-  } #
-  
-  # names
-  names(dlist) <- paste(gsub("[0-9]+", "", names(dlist)), dd, sep = "-")
-  
-  # join
-  delim_df <- tibble::tibble(
-    gr = rep(names(dlist), sapply(dlist, length)),
-    labels = unlist(dlist)
-  ) |>
-    dplyr::mutate(method = stringr::str_remove(.data$gr, "-sp[0-9]+")) |>
-    tidyr::pivot_wider(id_cols = "labels", names_from = "method", values_from = "gr") |>
-    dplyr::mutate(dplyr::across(.cols = -labels, .fns = ~ stringr::str_split_fixed(., "-", n = 2)[, 2])) |>
+  # one group per method and partition value; groups are taken in the order
+  # of "<method><value>" (as in earlier versions), and the method name is
+  # kept as it is rather than recovered from that string
+  methods <- setdiff(colnames(delim), "labels")
+  n <- nrow(delim)
+  g_method <- rep(methods, each = n)
+  g_value <- unlist(lapply(methods, function(m) as.character(delim[[m]])), use.names = FALSE)
+  g_label <- rep(as.character(delim$labels), length(methods))
+  g_id <- paste(g_method, g_value, sep = "\r")
+  ids <- unique(g_id)
+  ids <- ids[order(paste0(g_method, g_value)[match(ids, g_id)], g_method[match(ids, g_id)],
+                   method = "radix")]
+  members <- split(g_label, factor(g_id, levels = ids))
+
+  # groups with the same samples get the same name, numbered by first appearance
+  set_key <- vapply(members, function(x) paste(sort(x), collapse = "\r"), "")
+  sp <- paste0("sp", match(set_key, unique(set_key)))
+
+  # rows in order of first appearance in the groups, as in earlier versions
+  row_labels <- unique(unlist(members, use.names = FALSE))
+  sp_of <- stats::setNames(sp, ids)
+  cols <- lapply(methods, function(m) {
+    i <- match(row_labels, as.character(delim$labels))
+    unname(sp_of[paste(m, as.character(delim[[m]][i]), sep = "\r")])
+  })
+  names(cols) <- methods
+  delim_df <- tibble::tibble(labels = delim$labels[match(row_labels, as.character(delim$labels))],
+                             !!!cols) |>
     dplyr::select(tidyselect::any_of(delim_ordr), tidyselect::everything())
-  
+
   # return zeallot compatible using a switch
   switch(return,
          both = list(delim_df = delim_df, removed = removed_tbl),

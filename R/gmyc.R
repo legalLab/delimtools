@@ -1,10 +1,13 @@
 #' Run the GMYC Species Delimitation Analysis
 #'
 #' @param tree A \code{"phylo"} object (\pkg{ape}).
-#' @param method Analysis method: only \code{"single"} is implemented.
-#' @param interval Optimisation interval for the null model scaling exponent
-#'   (used only for the pure-R fallback; C engine always searches \code{[0, 5]}).
-#' @param quiet Suppress per-threshold progress output (default \code{TRUE}).
+#' @param method Analysis method: only \code{"single"} is implemented; any
+#'   other value is an error.
+#' @param interval Numeric vector of length 2: the lower and upper limits
+#'   searched for the scaling exponent of the null model (one coalescent
+#'   process), as in \code{splits::gmyc()}. Default \code{c(0, 5)}.
+#' @param quiet If \code{FALSE}, print the number of clusters and the
+#'   log-likelihood at each threshold. Default \code{TRUE}.
 #' @param tol Ultrametricity tolerance (default \code{1e-6}).
 #' @return A named list of class \code{"gmyc"}, with the same structure as
 #'   \code{splits::gmyc()}: \code{method}, \code{likelihood} (per-threshold
@@ -29,6 +32,14 @@ gmyc <- function(tree, method = "single", interval = c(0, 5),
     cli::cli_abort("{.arg tree} has no branch lengths.")
   n_tips <- length(tree$tip.label)
   if (n_tips < 3) cli::cli_abort("GMYC requires at least 3 taxa.")
+  if (!is.character(method) || length(method) != 1L || method != "single")
+    cli::cli_abort(c("{.arg method} must be {.val single}.",
+                     "i" = "The multiple-threshold method is not implemented."))
+  if (!is.numeric(interval) || length(interval) != 2L || anyNA(interval) ||
+      any(!is.finite(interval)) || interval[1] < 0 || interval[1] >= interval[2])
+    cli::cli_abort("{.arg interval} must be two finite numbers with 0 <= {.arg interval[1]} < {.arg interval[2]}.")
+  if (!is.logical(quiet) || length(quiet) != 1L || is.na(quiet))
+    cli::cli_abort("{.arg quiet} must be {.code TRUE} or {.code FALSE}.")
 
   bt <- -ape::branching.times(tree)
   bt[bt > -0.000001] <- -0.000001
@@ -41,7 +52,7 @@ gmyc <- function(tree, method = "single", interval = c(0, 5),
   # Precompute null model + per-threshold state in C
   setup <- .Call(C_gmyc_setup,
                  tree$edge, tree$edge.length, tree$tip.label,
-                 n_tips, n_nodes, bt_ordered)
+                 n_tips, n_nodes, bt_ordered, as.double(interval))
 
   m          <- attr(setup, "n_thresh")
   stthresh_c <- attr(setup, "stthresh_c")   # 0-based first valid threshold
@@ -84,6 +95,8 @@ gmyc <- function(tree, method = "single", interval = c(0, 5),
     params[j, 3L]    <- opt$par[[1L]] # p.div  = spe_p
     params[j, 4L]    <- opt$par[[2L]] # p.coal = coa_p
     cluster_vec[[j]] <- thresh_K[[j]]
+    if (!quiet)
+      cli::cli_inform("Threshold {j - stthresh_r + 1} of {m - stthresh_r + 1}: {thresh_K[[j]]} cluster{?s}, log-likelihood {format(likelihood[[j]], digits = 8)}")
   }
 
   # entity vector

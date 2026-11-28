@@ -65,7 +65,7 @@ not enumerated).}
 \code{delineate()} decides which lineages of a population tree are separate
 species under the protracted-speciation model of DELINEATE (Sukumaran,
 Holder & Knowles 2021). Speciation is completed along the branches of the
-tree at a rate σ, which is estimated from lineages whose species is
+tree at a rate \eqn{\sigma}{σ}, which is estimated from lineages whose species is
 already known. The function returns the probability of every species
 partition consistent with these known species, and, for each unassigned
 lineage, the probability that it belongs to each known species or to a
