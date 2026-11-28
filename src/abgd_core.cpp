@@ -270,7 +270,6 @@ void distance_k80(const SeqBits& bits, DistanceMatrix& m)
   const long l = bits.length();
   std::unordered_map<K80Key, double, K80KeyHash> cache;
   for (int i = 0; i < nseq; i++) {
-    Rprintf("seq:%d\n", i);
     m.dist[i][i] = 0;
     for (int j = i + 1; j < nseq; j++) {
       const SeqBits::K80Counts c = bits.k80_counts((size_t)i, (size_t)j);

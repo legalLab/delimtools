@@ -67,6 +67,9 @@
     label <- trimws(substr(raw, 1L, colon - 1L))
     vals <- trimws(strsplit(substr(raw, colon + 1L, nchar(raw)), "/", fixed = TRUE)[[1]])
 
+    if (label %in% labels)
+      stop("SPART file lists individual '", label,
+           "' more than once in 'Individual_assignment'.", call. = FALSE)
     labels <- c(labels, label)
     assignments[[label]] <- vals
 

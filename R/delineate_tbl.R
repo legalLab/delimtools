@@ -14,10 +14,16 @@
 #' @param haps Optional. A vector of labels to keep.
 #' @param delimname Character. Name of the partition column. Default:
 #'   `"delineate"`.
+#' @param names If `FALSE` (default), species are numbered `1, 2, ...`, as
+#'   in the other `*_tbl()` functions, so the result can be combined with
+#'   them by [delim_join()]. If `TRUE`, species carry names: those of the
+#'   known species, and `new_1`, `new_2`, ... for the others.
 #'
 #' @details
-#' Species containing tips of a known species take its name; the others are
-#' named `new_1`, `new_2`, ... If the tree was made with [unit_tree()], the
+#' Species are numbered in the order of the partition, which lists the
+#' species of the known species first by tip order. With `names = TRUE`,
+#' species containing tips of a known species take its name and the others
+#' are named `new_1`, `new_2`, ... If the tree was made with [unit_tree()], the
 #' tibble has one row per sample of the original tree (each taking the
 #' species of its group); otherwise one row per tip.
 #'
@@ -30,10 +36,12 @@
 #' tr <- ape::read.tree(text = "((a:1,b:1):4,((c:2,d:2):1,(e:0.5,f:0.5):2.5):2);")
 #' known <- data.frame(labels = c("a", "b", "c", "d"),
 #'                     species = c("sp1", "sp1", "sp2", "sp2"))
-#' delineate_tbl(delineate(tr, known))
+#' res <- delineate(tr, known)
+#' delineate_tbl(res)
+#' delineate_tbl(res, names = TRUE)
 #'
 #' @export
-delineate_tbl <- function(x, rank = 1L, haps = NULL, delimname = "delineate") {
+delineate_tbl <- function(x, rank = 1L, haps = NULL, delimname = "delineate", names = FALSE) {
   if (!inherits(x, "delineate"))
     cli::cli_abort(c("Input data must have class {.cls delineate}.",
                      "x" = "You've supplied an input of class {.cls {class(x)}}.",
@@ -55,6 +63,9 @@ delineate_tbl <- function(x, rank = 1L, haps = NULL, delimname = "delineate") {
     name[pos + seq_along(s)] <- nm
     pos <- pos + length(s)
   }
+  if (!is.logical(names) || length(names) != 1L || is.na(names))
+    cli::cli_abort("{.arg names} must be {.code TRUE} or {.code FALSE}.")
+  if (!names) name <- match(name, unique(name))
   sp_of_tip <- stats::setNames(name, tips)
 
   units <- attr(x$tree, "units")

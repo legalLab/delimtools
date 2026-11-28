@@ -177,7 +177,6 @@ diagnostic_chars <- function(x, delim, group = NULL, gaps = c("state", "missing"
 print.diagnostic_chars <- function(x, ...) {
   cli::cat_line(cli::style_bold("Diagnostic characters"), " (partition: ", attr(x, "group"), ")")
   n_diag <- vapply(x, nrow, integer(1))
-  n_seq <- vapply(x, function(t) if (nrow(t)) t$n[1] else NA_integer_, integer(1))
   cli::cat_line("  groups:                    ", length(x))
   cli::cat_line("  groups with characters:    ", sum(n_diag > 0))
   cli::cat_line("  groups without characters: ", sum(n_diag == 0),

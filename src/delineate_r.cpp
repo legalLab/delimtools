@@ -424,7 +424,15 @@ SEXP enumerate(SEXP parent_r, SEXP child_r, SEXP len_r, SEXP n_tips_r, SEXP sp_r
   const Model m = read_model(parent_r, child_r, len_r, n_tips_r, sp_r, K_r, sigma_r);
   const double max_bytes = Rf_asReal(max_memory_r) * 1024.0 * 1024.0 * 1024.0;
   const double max_out = Rf_asReal(max_out_r);
-  if (m.n_tips >= 65535) throw RError("delineate: too many tips to enumerate partitions");
+  if (m.n_tips >= 65535 || max_bytes <= 0.0) {   // labels are 16-bit: no enumeration
+    SEXP res = PROTECT(alloc_named_list({"logp", "membership", "overflow", "n_states"}));
+    SET_VECTOR_ELT(res, 0, Rf_allocVector(REALSXP, 0));
+    SET_VECTOR_ELT(res, 1, Rf_allocMatrix(INTSXP, 0, m.n_tips));
+    SET_VECTOR_ELT(res, 2, Rf_ScalarLogical(TRUE));
+    SET_VECTOR_ELT(res, 3, Rf_ScalarReal(0.0));
+    UNPROTECT(1);
+    return res;
+  }
 
   // Key of a partial partition of a clade: one label per unassigned tip of
   // the clade (in clade order), then one per known species present in the

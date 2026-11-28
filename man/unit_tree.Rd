@@ -7,7 +7,8 @@
 unit_tree(tree, delim, group = NULL)
 }
 \arguments{
-\item{tree}{An ultrametric \code{phylo} tree whose tips are the samples.}
+\item{tree}{A rooted, binary, ultrametric \code{phylo} tree whose tips are the
+samples (e.g. a BEAST tree or the output of \code{\link[ape:chronos]{ape::chronos()}}).}
 
 \item{delim}{A data frame with a first column \code{labels} and one or more
 partition columns.}
@@ -26,7 +27,8 @@ labelled with the group name.
 }
 \details{
 Each group keeps the tip that comes first in the tree, so the branch to
-it runs from the group's crown to the present. Groups should be
+it runs from the group's stem (where it joins the rest of the tree) to
+the present. Groups should be
 monophyletic in \code{tree}; a warning lists those that are not, whose
 position in the reduced tree is that of their first tip. Samples of
 \code{tree} not in \code{delim}, or with no group (\code{NA}), are dropped. The sample

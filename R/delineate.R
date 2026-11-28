@@ -52,8 +52,9 @@
 #' \eqn{\hat\sigma = \infty} when every known species has a single tip, and
 #' the confidence interval is the range of \eqn{\sigma} within 1.96
 #' log-likelihood units of the maximum. Estimating \eqn{\sigma} needs at
-#' least one known species with two or more tips and at least two known
-#' species; otherwise give `sigma`.
+#' least two tips with a known species; the boundary estimates 0 and
+#' \eqn{\infty} carry no information on the unassigned tips, so give
+#' `sigma` in those cases if you have an independent value.
 #'
 #' The probabilities of the partitions are joint probabilities with the
 #' constraints (`probability`) and, divided by their sum, probabilities
@@ -83,7 +84,8 @@
 #'     partitions consistent with the known species, from the most to the
 #'     least probable: `rank`,
 #'     `n_species`, `probability`, `conditional`, `cumulative`, `in_set`
-#'     (within the `prob_set` credible set) and `species` (a list of
+#'     (within the `prob_set` credible set, which also takes partitions
+#'     tied with its last one) and `species` (a list of
 #'     character vectors, one per species).}
 #'   \item{`marginal`}{A tibble with one row per unassigned tip: the
 #'     probability `p_new` that it belongs to no known species, and one
@@ -132,6 +134,8 @@ delineate <- function(tree, known, sigma = NULL, prob_set = 0.95, max_memory = 2
     cli::cli_abort("Tip labels of {.arg tree} must be unique.")
   if (!is.data.frame(known) || !all(c("labels", "species") %in% names(known)))
     cli::cli_abort("{.arg known} must be a data frame with the columns {.field labels} and {.field species}.")
+  if (anyDuplicated(as.character(known$labels)))
+    cli::cli_abort("Labels in {.arg known} must be unique.")
   absent <- setdiff(as.character(known$labels), tree$tip.label)
   if (length(absent))
     cli::cli_abort(c("{length(absent)} label{?s} of {.arg known} {?is/are} not tips of {.arg tree}.",
@@ -175,8 +179,10 @@ delineate <- function(tree, known, sigma = NULL, prob_set = 0.95, max_memory = 2
   }
 
   # ---- enumeration of the partitions (exponential)
-  en <- .delineate_call(delineate_enum_call, args, sigma, as.double(max_memory),
-                        as.double(max_partitions))
+  en <- if (max_memory > 0) {
+    .delineate_call(delineate_enum_call, args, sigma, as.double(max_memory),
+                    as.double(max_partitions))
+  } else list(overflow = TRUE)
   n_parts <- NA_integer_
   n_set <- NA_integer_
   if (en$overflow) {
@@ -191,6 +197,9 @@ delineate <- function(tree, known, sigma = NULL, prob_set = 0.95, max_memory = 2
     cond <- exp(en$logp - log_total)
     cum <- cumsum(cond)
     in_set <- c(TRUE, utils::head(cum, -1) < prob_set)
+    # partitions tied with the last one in the set are in it too
+    last <- cond[max(which(in_set))]
+    in_set <- in_set | abs(cond - last) <= 1e-9 * last
     n_parts <- length(cond)
     n_set <- sum(in_set)
     keep <- seq_len(min(n_parts, max_partitions))
@@ -242,7 +251,8 @@ print.delineate <- function(x, ...) {
 #' function or of [delim_consensus()]): each group is reduced to one tip,
 #' labelled with the group name.
 #'
-#' @param tree An ultrametric `phylo` tree whose tips are the samples.
+#' @param tree A rooted, binary, ultrametric `phylo` tree whose tips are the
+#'   samples (e.g. a BEAST tree or the output of [ape::chronos()]).
 #' @param delim A data frame with a first column `labels` and one or more
 #'   partition columns.
 #' @param group Name of the partition column. Default: the only partition
@@ -250,7 +260,8 @@ print.delineate <- function(x, ...) {
 #'
 #' @details
 #' Each group keeps the tip that comes first in the tree, so the branch to
-#' it runs from the group's crown to the present. Groups should be
+#' it runs from the group's stem (where it joins the rest of the tree) to
+#' the present. Groups should be
 #' monophyletic in `tree`; a warning lists those that are not, whose
 #' position in the reduced tree is that of their first tip. Samples of
 #' `tree` not in `delim`, or with no group (`NA`), are dropped. The sample
@@ -266,6 +277,15 @@ unit_tree <- function(tree, delim, group = NULL) {
   if (!inherits(tree, "phylo"))
     cli::cli_abort(c("{.arg tree} must have class {.cls phylo}.",
                      "x" = "You've supplied an input of class {.cls {class(tree)}}."))
+  if (!ape::is.rooted(tree) || !ape::is.binary(tree))
+    cli::cli_abort("{.arg tree} must be rooted and binary.")
+  if (is.null(tree$edge.length) || anyNA(tree$edge.length) || any(tree$edge.length < 0))
+    cli::cli_abort("{.arg tree} must have non-negative branch lengths.")
+  if (!ape::is.ultrametric(tree, tol = 1e-6 * max(ape::node.depth.edgelength(tree)), option = 2))
+    cli::cli_abort(c("{.arg tree} must be ultrametric (branch lengths in units of time).",
+                     "i" = "Make it ultrametric, e.g. with {.fn ape::chronos}."))
+  if (anyDuplicated(tree$tip.label))
+    cli::cli_abort("Tip labels of {.arg tree} must be unique.")
   .check_delim_table(delim, min_parts = 1L)
   parts <- names(delim)[-1]
   if (is.null(group)) {

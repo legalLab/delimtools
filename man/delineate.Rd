@@ -44,7 +44,8 @@ An object of class \code{"delineate"}: a list with
 partitions consistent with the known species, from the most to the
 least probable: \code{rank},
 \code{n_species}, \code{probability}, \code{conditional}, \code{cumulative}, \code{in_set}
-(within the \code{prob_set} credible set) and \code{species} (a list of
+(within the \code{prob_set} credible set, which also takes partitions
+tied with its last one) and \code{species} (a list of
 character vectors, one per species).}
 \item{\code{marginal}}{A tibble with one row per unassigned tip: the
 probability \code{p_new} that it belongs to no known species, and one
@@ -89,8 +90,9 @@ DELINEATE, \eqn{\hat\sigma = 0} when all known tips are one species,
 \eqn{\hat\sigma = \infty} when every known species has a single tip, and
 the confidence interval is the range of \eqn{\sigma} within 1.96
 log-likelihood units of the maximum. Estimating \eqn{\sigma} needs at
-least one known species with two or more tips and at least two known
-species; otherwise give \code{sigma}.
+least two tips with a known species; the boundary estimates 0 and
+\eqn{\infty} carry no information on the unassigned tips, so give
+\code{sigma} in those cases if you have an independent value.
 
 The probabilities of the partitions are joint probabilities with the
 constraints (\code{probability}) and, divided by their sum, probabilities

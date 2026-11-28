@@ -4,7 +4,13 @@
 \alias{delineate_tbl}
 \title{Turns DELINEATE Results into a Tibble}
 \usage{
-delineate_tbl(x, rank = 1L, haps = NULL, delimname = "delineate")
+delineate_tbl(
+  x,
+  rank = 1L,
+  haps = NULL,
+  delimname = "delineate",
+  names = FALSE
+)
 }
 \arguments{
 \item{x}{An object of class \code{"delineate"}, from \code{\link[=delineate]{delineate()}}.}
@@ -16,6 +22,11 @@ probable).}
 
 \item{delimname}{Character. Name of the partition column. Default:
 \code{"delineate"}.}
+
+\item{names}{If \code{FALSE} (default), species are numbered \verb{1, 2, ...}, as
+in the other \verb{*_tbl()} functions, so the result can be combined with
+them by \code{\link[=delim_join]{delim_join()}}. If \code{TRUE}, species carry names: those of the
+known species, and \code{new_1}, \code{new_2}, ... for the others.}
 }
 \value{
 A \link[tibble:tbl_df]{tbl_df} with the columns \code{labels} and
@@ -27,8 +38,10 @@ A \link[tibble:tbl_df]{tbl_df} with the columns \code{labels} and
 functions.
 }
 \details{
-Species containing tips of a known species take its name; the others are
-named \code{new_1}, \code{new_2}, ... If the tree was made with \code{\link[=unit_tree]{unit_tree()}}, the
+Species are numbered in the order of the partition, which lists the
+species of the known species first by tip order. With \code{names = TRUE},
+species containing tips of a known species take its name and the others
+are named \code{new_1}, \code{new_2}, ... If the tree was made with \code{\link[=unit_tree]{unit_tree()}}, the
 tibble has one row per sample of the original tree (each taking the
 species of its group); otherwise one row per tip.
 }
@@ -36,7 +49,9 @@ species of its group); otherwise one row per tip.
 tr <- ape::read.tree(text = "((a:1,b:1):4,((c:2,d:2):1,(e:0.5,f:0.5):2.5):2);")
 known <- data.frame(labels = c("a", "b", "c", "d"),
                     species = c("sp1", "sp1", "sp2", "sp2"))
-delineate_tbl(delineate(tr, known))
+res <- delineate(tr, known)
+delineate_tbl(res)
+delineate_tbl(res, names = TRUE)
 
 }
 \seealso{
