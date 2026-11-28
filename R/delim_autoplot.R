@@ -8,9 +8,12 @@
 #' @param delim Output from [delim_join].
 #' @param tr A [treedata][tidytree::treedata-class] object. Both phylogram and
 #' ultrametric trees are supported.
-#' @param consensus Logical. Should the majority-vote consensus to be estimated?
-#' @param n_match An Integer. If `consensus = TRUE`, threshold for majority-vote
-#' calculations. See [delim_consensus] for details.
+#' @param consensus Logical. Should a consensus be estimated with
+#' [delim_consensus()]? By default it is the frequency-difference consensus;
+#' giving `n_match` selects the majority vote.
+#' @param n_match An Integer. If `consensus = TRUE`, threshold for a
+#' majority-vote consensus. If `NULL` (default), the frequency-difference
+#' consensus is used. See [delim_consensus] for details.
 #' @param delim_order A character vector of species delimitation names ordered by user.
 #' Default to NULL.
 #' @param tbl_labs A [tbl_df][tibble::tbl_df] of customized labels for tree plotting. The

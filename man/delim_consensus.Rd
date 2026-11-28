@@ -2,40 +2,160 @@
 % Please edit documentation in R/delim_consensus.R
 \name{delim_consensus}
 \alias{delim_consensus}
-\title{Estimate a Majority-Vote Consensus}
+\title{Consensus of Species Delimitations}
 \usage{
-delim_consensus(delim, n_match = NULL)
+delim_consensus(
+  delim,
+  n_match = NULL,
+  method = c("frequency", "majority", "loose", "greedy", "adams"),
+  level = c("support", "fine", "coarse")
+)
 }
 \arguments{
-\item{delim}{Output from \link{delim_join}.}
+\item{delim}{Output from \code{\link[=delim_join]{delim_join()}}: a first column \code{labels} and one
+column per delimitation.}
 
-\item{n_match}{An integer. Threshold for Majority-Vote calculations. If not specified,
-returns a warning and the threshold will be defined as \code{ceiling(ncol(delim[, -1])/2)}.}
+\item{n_match}{An integer. Threshold for \code{method = "majority"}. If not
+specified, returns a warning and the threshold will be defined as
+\code{ceiling(ncol(delim[, -1])/2)}. Giving \code{n_match} without \code{method}
+selects \code{method = "majority"} (the behaviour before 0.4.3.9014); the
+other methods ignore it, with a warning.}
+
+\item{method}{The consensus:
+\describe{
+\item{\code{"frequency"}}{(default) groups found in more delimitations
+than any group that conflicts with them (frequency-difference
+consensus).}
+\item{\code{"majority"}}{majority vote per sample (below); the default
+before 0.4.3.9014, and still used when \code{n_match} is given without
+\code{method}.}
+\item{\code{"loose"}}{groups that conflict with no delimitation (loose,
+or semi-strict, consensus; Bremer's combinable components).}
+\item{\code{"greedy"}}{groups added from the most to the least frequent
+while they do not conflict with those already accepted (greedy, or
+extended majority-rule, consensus).}
+\item{\code{"adams"}}{samples are together if and only if every
+delimitation puts them together: the finest partition that all the
+delimitations coarsen (what the Adams consensus reduces to for
+partitions).}
+}}
+
+\item{level}{For \code{"loose"}, \code{"frequency"} and \code{"greedy"}: how nested
+groups are resolved into one partition. \code{"support"} (default) keeps,
+within each group, either the group or the smaller groups that make it
+up, whichever is found in more delimitations per sample (ties go to the
+smaller groups); \code{"fine"} always keeps the smaller groups and
+\code{"coarse"} always the larger group.}
 }
 \value{
-an object of class \link[tibble:tbl_df]{tbl_df}.
+an object of class \link[tibble:tbl_df]{tbl_df}: \code{delim} with a column
+\code{consensus}. For \code{"loose"}, \code{"frequency"} and \code{"greedy"} it has the
+attribute \code{"clusters"}, a tibble of the candidate groups: \code{cluster}
+(name), \code{n} (samples), \code{support}, \code{methods} (the delimitations having
+it), \code{conflicts} (the delimitations it conflicts with), \code{kept} (kept by
+the method), \code{selected} (in the consensus partition) and \code{labels}.
 }
 \description{
-\code{delim_consensus()} estimates a majority-vote consensus over the output of
-\link{delim_join} in a row-wise manner.
+\code{delim_consensus()} summarises several species delimitations of the same
+samples (the output of \code{\link[=delim_join]{delim_join()}}) as one partition. By default it
+keeps the groups found more often than any group that conflicts with
+them (a frequency-difference consensus); other methods select groups in
+other ways, as consensus trees do with clades, or take a majority vote
+per sample.
 }
 \details{
-\code{delim_consensus()} iterates row-by-row, counting the number of matching species
-partition names across all species delimitations methods in \link{delim_join} output.
-If the sum of identical partition names is greater or equal \code{n_match},
-the consensus column will be filled with its partition name. Otherwise,
-consensus column will be filled with \link[base:NA]{NA}.
+\strong{Groups and conflict.} Each delimitation is a partition of the samples
+into groups. Two groups \emph{conflict} when they share samples but neither
+contains the other: the delimitations disagree about where the boundary
+lies. Nested groups do not conflict (one delimitation splits what another
+lumps), nor do disjoint ones. A group conflicts with a delimitation when
+it conflicts with one of its groups, i.e. when it is neither within one
+of its groups nor a union of its groups.
+
+\strong{Majority vote} (\code{"majority"}). \code{delim_consensus()} iterates
+row-by-row, counting the number of matching species partition names
+across all species delimitation methods in \link{delim_join} output. If the
+sum of identical partition names is greater or equal \code{n_match}, the
+consensus column will be filled with its partition name. Otherwise,
+consensus column will be filled with \link[base:NA]{NA}. As \code{\link[=delim_join]{delim_join()}}
+gives identical groups the same name, this keeps the groups found in at
+least \code{n_match} delimitations (a majority-rule consensus of groups); any
+disagreement among the others leaves their samples without a consensus.
+
+\strong{Non-conflicting groups} (\code{"loose"}, \code{"frequency"}, \code{"greedy"}).
+Every distinct group of every delimitation is a candidate, with its
+support (the number of delimitations having exactly that group).
+\code{"loose"} keeps the candidates that conflict with no delimitation; one
+dissenting delimitation is enough to exclude a group. \code{"frequency"}
+keeps a candidate when its support is greater than that of every
+candidate conflicting with it, so a well-supported group survives a
+minority that disagrees; it keeps every group kept by \code{"loose"}.
+\code{"greedy"} accepts candidates by decreasing support (ties in the order
+of the columns of \code{delim}, then of first appearance) when they conflict
+with no group already accepted, and so keeps the most groups. In all
+three the groups kept never conflict with each other: they are disjoint
+or nested, like the clades of a tree. \code{level} then chooses, wherever
+groups are nested, between the larger group and the smaller ones (which
+must then cover it, so that no sample loses its group). Every group of
+the result is a group of at least one delimitation, and keeps its name
+(that of the first column having it). Names that are not unique across
+the delimitations (when \code{delim} does not come from \code{\link[=delim_join]{delim_join()}}, which
+gives identical groups the same name and different groups different
+names) are replaced by \code{consensus_1}, \code{consensus_2}, ...
+Samples in no group kept get \code{NA} (no consensus); a message gives their
+number.
+
+\strong{Adams} (\code{"adams"}). Two samples are in the same group if and only if
+all delimitations put them together, so every sample gets a group, but
+groups may be new (intersections of groups of different delimitations);
+those are named \code{adams_1}, \code{adams_2}, ... For partitions, the Adams
+consensus (Adams 1972, 1986), whose root is the product of the input
+trees' root partitions, gives exactly this partition.
+
+The groups are compared as sets of samples, so the methods other than
+\code{"majority"} do not depend on the group names; the partition columns
+must have no missing values.
 }
 \examples{
 
-# estimate a majority vote consensus
-delim_consensus <- delim_consensus(geophagus_delims, n_match= 5)
+# groups found more often than any conflicting group (the default);
+# geophagus_delims includes the morphological species ("morph") as one
+# of the delimitations
+freq <- delim_consensus(geophagus_delims)
+freq
+table(is.na(freq$consensus))
+attr(freq, "clusters")
 
-# check
-delim_consensus
+# groups that no delimitation contradicts
+loose <- delim_consensus(geophagus_delims, method = "loose")
+table(is.na(loose$consensus))
 
+# majority vote: groups found in at least 5 of the 8 delimitations
+majority <- delim_consensus(geophagus_delims, n_match = 5)
+table(is.na(majority$consensus))
 
 }
+\references{
+Adams E. N. 1972. Consensus techniques and the comparison of taxonomic
+trees. \emph{Systematic Zoology} 21: 390-397.
+
+Adams E. N. 1986. N-trees as nestings: complexity, similarity, and
+consensus. \emph{Journal of Classification} 3: 299-317.
+
+Bremer K. 1990. Combinable component consensus. \emph{Cladistics} 6:
+369-372.
+
+Bryant D. 2003. A classification of consensus methods for
+phylogenetics. In: Janowitz M. et al. (eds.) \emph{Bioconsensus}. DIMACS
+Series in Discrete Mathematics and Theoretical Computer Science 61:
+163-184.
+
+Jansson J., Shen C., Sung W.-K. 2016. Improved algorithms for
+constructing consensus trees. \emph{Journal of the ACM} 63: 28.
+}
+\seealso{
+\code{\link[=delim_join]{delim_join()}}, \code{\link[=diagnostic_chars]{diagnostic_chars()}}, \code{\link[=delim_compare]{delim_compare()}}.
+}
 \author{
-Pedro S. Bittencourt
+Pedro S. Bittencourt, Tomas Hrbek
 }

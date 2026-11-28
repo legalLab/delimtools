@@ -22,10 +22,13 @@ delim_autoplot2(
 \item{tr}{A \link[tidytree:treedata-class]{treedata} object. Both phylogram and
 ultrametric trees are supported.}
 
-\item{consensus}{Logical. Should the majority-vote consensus to be estimated?}
+\item{consensus}{Logical. Should a consensus be estimated with
+\code{\link[=delim_consensus]{delim_consensus()}}? By default it is the frequency-difference consensus;
+giving \code{n_match} selects the majority vote.}
 
-\item{n_match}{An Integer. If \code{consensus = TRUE}, threshold for majority-vote
-calculations. See \link{delim_consensus} for details.}
+\item{n_match}{An Integer. If \code{consensus = TRUE}, threshold for a
+majority-vote consensus. If \code{NULL} (default), the frequency-difference
+consensus is used. See \link{delim_consensus} for details.}
 
 \item{delim_order}{A character vector of species delimitation names ordered by user.
 Default to NULL.}
