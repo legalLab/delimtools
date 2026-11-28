@@ -59,7 +59,11 @@ with a customized tile plot using \link[ggplot2:geom_tile]{geom_tile} combined b
 using \code{ggtree}, \code{ggplot2}, and \code{patchwork}. If \code{consensus = TRUE}, a consensus bar will be plotted next to the species delimitation plot,
 summarizing partitions across samples. If no consensus is reached, an "X" will be plotted instead.
 This function is a modified version of \link{delim_autoplot} which plots
-species partitions using a black and grey color scheme.
+species partitions using a black and grey color scheme: a species is drawn
+in black if its samples are monophyletic in \code{tr} and in grey if they are
+not. Single-sample species count as monophyletic. If \code{tr} is unrooted, a
+species is monophyletic if it is one side of a split of the tree (see
+\code{\link[ape:is.monophyletic]{ape::is.monophyletic()}}). Samples absent from \code{tr} are ignored in the test.
 }
 \examples{
 # create labels

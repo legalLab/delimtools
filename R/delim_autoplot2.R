@@ -13,7 +13,11 @@
 #' using `ggtree`, `ggplot2`, and `patchwork`. If `consensus = TRUE`, a consensus bar will be plotted next to the species delimitation plot,
 #' summarizing partitions across samples. If no consensus is reached, an "X" will be plotted instead.
 #' This function is a modified version of [delim_autoplot] which plots
-#' species partitions using a black and grey color scheme.
+#' species partitions using a black and grey color scheme: a species is drawn
+#' in black if its samples are monophyletic in `tr` and in grey if they are
+#' not. Single-sample species count as monophyletic. If `tr` is unrooted, a
+#' species is monophyletic if it is one side of a split of the tree (see
+#' [ape::is.monophyletic()]). Samples absent from `tr` are ignored in the test.
 #' 
 #' @return
 #' A `patchwork` object.
@@ -86,30 +90,6 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
     cli::cli_warn("Argument {.arg delim_order} not provided. Using default order from {.arg delim}.")
   }
 
-  # load rle function
-  rle_method <- function(x) {
-    # Compute the run-length encoding
-    rle_result <- rle(x)
-
-    # Create a logical vector initialized to FALSE
-    separate_runs_logical <- logical(length(x))
-
-    # Identify unique values
-    unique_values <- unique(x)
-
-    # Determine if each value appears in separate runs
-    runs_count <- sapply(unique_values, function(val) {
-      length(which(rle_result$values == val))
-    })
-
-    # Create a logical vector indicating if a value appears in separate runs
-    is_separate_run <- sapply(x, function(val) {
-      runs_count[val] > 1
-    })
-    # Print the logical vector
-    return(unname(is_separate_run))
-  }
-
   if (consensus == TRUE) {
     # reorder and turn into long format
     delim_long <- delim |>
@@ -134,7 +114,7 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
       dplyr::ungroup() |>
       dplyr::group_by(.data$method) |>
       dplyr::arrange(.data$labels, .by_group = TRUE) |>
-      dplyr::mutate(is_monophyletic = !rle_method(as.character(.data$spp))) |>
+      dplyr::mutate(is_monophyletic = .delim_is_monophyletic(tr@phylo, .data$label, .data$spp)) |>
       dplyr::ungroup()
 
     # delim plot
@@ -144,8 +124,8 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
       ggplot2::geom_point(data = ~ subset(., is.na(spp)), shape = 4, color = "black", show.legend = FALSE) +
       ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0.5, 0.5))) +
       ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0.5, 0.5))) +
-      ggplot2::scale_fill_manual(values = c("grey80", "black"), na.value = "transparent") +
-      ggplot2::scale_colour_manual(values = c("grey80", "black"), na.value = "transparent") +
+      ggplot2::scale_fill_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
+      ggplot2::scale_colour_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
       ggplot2::theme(
         axis.title = ggplot2::element_blank(),
         axis.text.y = ggplot2::element_blank(),
@@ -183,7 +163,7 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
       dplyr::ungroup() |>
       dplyr::group_by(.data$method) |>
       dplyr::arrange(.data$labels, .by_group = TRUE) |>
-      dplyr::mutate(is_monophyletic = !rle_method(as.character(.data$spp))) |>
+      dplyr::mutate(is_monophyletic = .delim_is_monophyletic(tr@phylo, .data$label, .data$spp)) |>
       dplyr::ungroup()
 
     # delim plot
@@ -192,8 +172,8 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
       ggplot2::geom_point(shape = 21, size = 4.2, show.legend = FALSE) +
       ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0.5, 0.5))) +
       ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0.5, 0.5))) +
-      ggplot2::scale_fill_manual(values = c("grey80", "black"), na.value = "transparent") +
-      ggplot2::scale_colour_manual(values = c("grey80", "black"), na.value = "transparent") +
+      ggplot2::scale_fill_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
+      ggplot2::scale_colour_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
       ggplot2::theme(
         axis.title = ggplot2::element_blank(),
         axis.text.y = ggplot2::element_blank(),
@@ -214,4 +194,21 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
   x <- patchwork::wrap_plots(pp2, delim_tile_bw, widths = widths)
 
   return(x)
+}
+
+# TRUE for the rows whose group (in `groups`) is monophyletic in `phy`, by
+# the topology rather than by the tip order of the plot; NA where the group is
+# NA or the label is not a tip of `phy`.
+.delim_is_monophyletic <- function(phy, labels, groups) {
+  labels <- as.character(labels)
+  groups <- as.character(groups)
+  out <- rep(NA, length(labels))
+  ok <- !is.na(groups) & labels %in% phy$tip.label
+  reroot <- !ape::is.rooted(phy)
+  for (g in unique(groups[ok])) {
+    i <- ok & groups == g
+    tips <- unique(labels[i])
+    out[i] <- length(tips) == 1L || ape::is.monophyletic(phy, tips, reroot = reroot)
+  }
+  out
 }
