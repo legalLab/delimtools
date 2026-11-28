@@ -2,9 +2,9 @@
  * delimtools_init.cpp -- registration of the .Call() entry points.
  *
  * Each delimitation engine is self-contained (abgd_*, asap_*, gmyc_*,
- * mptp_*); shared_*.h hold the only code they have in common.  dist_r.cpp and
- * graph_r.cpp are generic helpers (distances and counts, connected
- * components) for the methods implemented in R.
+ * mptp_*, delineate_*); shared_*.h hold the only code they have in common.
+ * dist_r.cpp and graph_r.cpp are generic helpers (distances and counts,
+ * connected components) for the methods implemented in R.
  */
 
 #define R_NO_REMAP
@@ -22,6 +22,11 @@ SEXP dist_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 
 /* graph_r.cpp */
 SEXP components_call(SEXP, SEXP, SEXP);
+
+/* delineate_r.cpp */
+SEXP delineate_loglik_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP delineate_marginal_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP delineate_enum_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 
 /* asap_r.cpp */
 SEXP asap_run_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -45,6 +50,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"abgd_run_call",         (DL_FUNC)&abgd_run_call,          7},
     {"dist_call",             (DL_FUNC)&dist_call,              5},
     {"components_call",       (DL_FUNC)&components_call,        3},
+    {"delineate_loglik_call",   (DL_FUNC)&delineate_loglik_call,   7},
+    {"delineate_marginal_call", (DL_FUNC)&delineate_marginal_call, 7},
+    {"delineate_enum_call",     (DL_FUNC)&delineate_enum_call,     9},
     {"asap_run_call",         (DL_FUNC)&asap_run_call,          7},
     {"asap_dist_call",        (DL_FUNC)&asap_dist_call,         3},
     {"C_gmyc",                (DL_FUNC)&C_gmyc,                 6},
