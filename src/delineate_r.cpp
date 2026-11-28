@@ -166,11 +166,6 @@ Model read_model(SEXP parent_r, SEXP child_r, SEXP len_r, SEXP n_tips_r, SEXP sp
 
 inline int tip_state(const Model& m, int t) { return m.sp[(size_t)t] < 0 ? 1 : 2 + m.sp[(size_t)t]; }
 
-void check_interrupt_cb(void*) { R_CheckUserInterrupt(); }
-void check_interrupt()
-{
-  if (!R_ToplevelExec(check_interrupt_cb, nullptr)) throw RError("interrupted");
-}
 
 /* ---- polynomial pass: inside probabilities -------------------------------- */
 
@@ -507,7 +502,7 @@ SEXP enumerate(SEXP parent_r, SEXP child_r, SEXP len_r, SEXP n_tips_r, SEXP sp_r
           }
         }
         add(M, key, ea.p * eb.p, z, ea.nclosed + eb.nclosed);
-        if (++work % 1000000 == 0) check_interrupt();
+        if (++work % 1000000 == 0) check_user_interrupt();
       }
       if (child_bytes + (double)M.size() * per_entry > max_bytes) { overflow = true; break; }
     }

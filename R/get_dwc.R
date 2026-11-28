@@ -40,7 +40,7 @@ get_dwc <- function(type){
   dist_file <- switch(type,
     simple = "simple_dwc_vertical.csv",
     all = "dwc_vertical.csv",
-    stop("`type` must be 'simple' or 'all'.")
+    cli::cli_abort("{.arg type} must be {.val simple} or {.val all}.")
   )
 
   # These distribution files are a bare list of term names with no header

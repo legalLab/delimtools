@@ -138,7 +138,7 @@ mptp_tbl <- function(infile, exe = NULL, outfolder = NULL, method = c("multi", "
   if (method == "multi") {
     string.mptp <- glue::glue("{exe} --tree_file {infile} --output_file {outfolder}/{basename(infile)}.mptp.{method} --ml --{method} --minbr {minbrlen}")
     res <- system(command = string.mptp, intern = TRUE)
-    writeLines(res)
+    cli::cat_line(res)
 
     lines <- readLines(glue::glue("{outfolder}/{basename(infile)}.mptp.{method}.txt"))[-c(1:8)] |> sub(":", "", x = _)
 
@@ -152,7 +152,7 @@ mptp_tbl <- function(infile, exe = NULL, outfolder = NULL, method = c("multi", "
   if (method == "single") {
     string.mptp <- glue::glue("{exe} --tree_file {infile} --output_file {outfolder}/{basename(infile)}.mptp.{method} --ml --{method} --minbr {minbrlen}")
     res <- system(command = string.mptp, intern = TRUE)
-    writeLines(res)
+    cli::cat_line(res)
 
     lines <- readLines(glue::glue("{outfolder}/{basename(infile)}.mptp.{method}.txt"))[-c(1:8)] |> sub(":", "", x = _)
 
@@ -167,33 +167,25 @@ mptp_tbl <- function(infile, exe = NULL, outfolder = NULL, method = c("multi", "
 
   minbrlen.est <- minbrlen.tab |>
     dplyr::pull(1) |>
-    min() |>
-    format(scientific = FALSE)
+    min()
 
-  if (minbrlen.est < format(minbrlen, scientific = FALSE)) {
-    writeLines("\n")
-
-    cli::cli_alert_info(
-      "Warning: there are tip-to-tip distances smaller than the specified minimum branch length ({format(minbrlen, scientific=FALSE)}).
-      Consider using `delimtools::min_brlen()` to explore branch lengths in your tree."
-    )
-
-    writeLines("\n")
+  if (minbrlen.est < minbrlen) {
+    cli::cli_warn(c(
+      "There are tip-to-tip distances smaller than the specified minimum branch length ({format(minbrlen, scientific = FALSE)}).",
+      "i" = "Consider using {.fn delimtools::min_brlen} to explore branch lengths in your tree."
+    ))
   }
 
   tr <- ape::read.tree(infile)
 
   if (!ape::is.rooted(tr)) {
-    cli::cli_alert_info(
-      "Warning: your tree is unrooted and has been subject to default rooting by mptp. Consider rooting your tree."
-    )
-
-    writeLines("\n")
+    cli::cli_warn(c(
+      "Your tree is unrooted and has been subject to default rooting by mPTP.",
+      "i" = "Consider rooting your tree."
+    ))
   }
 
-  cli::cli_alert_info("mPTP files are located in '{outfolder}'.")
-
-  writeLines("\n")
+  cli::cli_alert_info("mPTP files are located in {.file {outfolder}}.")
 
   return(mptp.df)
 }

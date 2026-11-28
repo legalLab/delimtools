@@ -8,9 +8,10 @@
  *
  * method: 0 = single, 1 = multi.  Results are read from the in-memory tree;
  * no files are written (`outfile` is accepted for compatibility only).
- * Progress messages that mPTP printed on stdout via printf() go to the R
- * console unless quiet; its fprintf(stdout/stderr) diagnostics are dropped,
- * as in the original R build.
+ * Progress messages that mPTP printed on stdout via printf() are reported
+ * as R messages (through cli, see r_printf() in shared_r.h) unless quiet;
+ * its fprintf(stdout/stderr) diagnostics are dropped, as in the original R
+ * build.
  */
 
 #include "mptp.h"

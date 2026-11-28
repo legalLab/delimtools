@@ -301,7 +301,7 @@ void dp_ptp(RNode* tree, long method, const Options& opt)
   const int best_index = best_root_entry(tree, method, &max);
   const DPVector* vec = tree->vector.data();
 
-  if (!opt.quiet) Rprintf("Score Null Model: %.6f\n", tree->coal_logl);
+  if (!opt.quiet) r_printf("Score Null Model: %.6f\n", tree->coal_logl);
 
   /* number of coalescent rate parameters along the best path */
   multi_getcoalparamscount(tree, best_index, &coal_param_count, opt.minbr);
@@ -318,7 +318,7 @@ void dp_ptp(RNode* tree, long method, const Options& opt)
     species_iter = 1; /* null model is preferred */
   }
 
-  if (!opt.quiet) Rprintf("Number of delimited species: %d\n", species_iter);
+  if (!opt.quiet) r_printf("Number of delimited species: %d\n", species_iter);
 }
 
 void dp_init(RNode* tree)

@@ -122,7 +122,7 @@ asap_tbl <- function(infile, exe = NULL, haps = NULL, model = 3, outfolder = NUL
   }
   
   if (!dir.exists(outfolder)){
-    cli::cli_abort("Error: Please provide a valid results directory.")
+    cli::cli_abort("Please provide a valid results directory.")
   }
   
   # ASAP has weird issues when full path for infile is not provided.

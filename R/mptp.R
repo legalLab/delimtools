@@ -3,20 +3,21 @@
 #' @keywords internal
 .mptp_validate_tree <- function(tree) {
   if (!inherits(tree, "phylo"))
-    stop("'tree' must be an object of class 'phylo' (ape package).")
+    cli::cli_abort(c("{.arg tree} must have class {.cls phylo}.",
+                     "x" = "You've supplied an input of class {.cls {class(tree)}}."), call = NULL)
   
   dupes <- tree$tip.label[duplicated(tree$tip.label)]
   if (length(dupes) > 0)
-    stop("Tree contains duplicate tip labels: ",
-         paste(unique(dupes), collapse = ", "))
+    cli::cli_abort(c("Tip labels of {.arg tree} must be unique.",
+                     "x" = "Duplicated: {.val {unique(dupes)}}"), call = NULL)
   
   if (length(tree$tip.label) < 3L)
-    stop("mPTP requires at least 3 taxa.")
+    cli::cli_abort("mPTP requires at least 3 taxa.", call = NULL)
   
   if (!ape::is.binary(tree))
-    stop("Tree is not fully binary (it contains polytomies), which mPTP's ",
-         "Newick parser cannot read. Resolve polytomies first, e.g. with ",
-         "ape::multi2di(tree).")
+    cli::cli_abort(c("{.arg tree} is not fully binary (it contains polytomies), which mPTP's Newick parser cannot read.",
+                     "i" = "Resolve polytomies first, e.g. with {.code ape::multi2di(tree)}."),
+                   call = NULL)
   
   invisible(TRUE)
 }
@@ -29,13 +30,10 @@
          else tryCatch(ape::read.tree(tree), error = function(e) NULL)
 
   if (!is.null(phy) && !ape::is.rooted(phy))
-    message(
-      "Note: tree is unrooted and no 'outgroup' was given -- mPTP will root ",
-      "it automatically, using the tip with the single longest terminal ",
-      "branch as outgroup. This is not midpoint rooting. Consider rooting ",
-      "the tree yourself beforehand, or passing 'outgroup' explicitly, for ",
-      "a reproducible result."
-    )
+    cli::cli_inform(c(
+      "!" = "{.arg tree} is unrooted and no {.arg outgroup} was given: mPTP will root it automatically, using the tip with the single longest terminal branch as outgroup. This is not midpoint rooting.",
+      "i" = "Consider rooting the tree yourself beforehand, or passing {.arg outgroup} explicitly, for a reproducible result."
+    ))
 
   invisible(NULL)
 }
@@ -47,14 +45,14 @@
   if (inherits(tree, "phylo")) {
     .mptp_validate_tree(tree)
     if (!requireNamespace("ape", quietly = TRUE))
-      stop("Package 'ape' is required to pass a phylo object.")
+      cli::cli_abort("Package {.pkg ape} is required to pass a {.cls phylo} object.", call = NULL)
     tmp <- tempfile(fileext = ".nwk")
     tmpfiles$path <- tmp
     ape::write.tree(tree, file = tmp)
     return(tmp)
   }
   if (!is.character(tree) || length(tree) != 1L)
-    stop("'tree' must be a file path (character) or a phylo object.")
+    cli::cli_abort("{.arg tree} must be a file path (character) or a {.cls phylo} object.", call = NULL)
   path <- normalizePath(tree, mustWork = TRUE)
   
   # Best-effort pre-check: a file ape can't parse is left to the C parser's
@@ -377,7 +375,8 @@ mptp_mcmc <- function(tree,
 #' @export
 mptp_support <- function(x) {
   if (!inherits(x, "mptp_mcmc"))
-    stop("x must be of class 'mptp_mcmc' (mptp_mcmc result).")
+    cli::cli_abort(c("Input data must have class {.cls mptp_mcmc}.",
+                     "i" = "You can create an {.cls mptp_mcmc} object by running {.fn mptp_mcmc}."))
   x$support
 }
 
@@ -386,35 +385,35 @@ mptp_support <- function(x) {
 
 #' @export
 summary.mptp_ml <- function(object, ...) {
-  cat("mPTP Maximum Likelihood Delimitation\n")
-  cat("--------------------------------------\n")
-  cat(sprintf("  Method        : %s coalescent rate\n", object$method))
-  cat(sprintf("  N species     : %d\n",      object$n_species))
-  cat(sprintf("  Null log-L    : %.6f\n",    object$null_logl))
-  cat(sprintf("  Best log-L    : %.6f\n",    object$best_logl))
-  cat(sprintf("  LRT p-value   : %.6f\n",    object$pvalue))
-  cat(sprintf("  LRT result    : %s\n",
-              if (isTRUE(object$lrt_passed)) "passed" else "failed"))
-  cat(sprintf("  Edges > minbr : %d / %d\n", object$edge_count, object$total_edges))
+  cli::cat_line("mPTP Maximum Likelihood Delimitation")
+  cli::cat_line("--------------------------------------")
+  cli::cat_line(sprintf("  Method        : %s coalescent rate", object$method))
+  cli::cat_line(sprintf("  N species     : %d",      object$n_species))
+  cli::cat_line(sprintf("  Null log-L    : %.6f",    object$null_logl))
+  cli::cat_line(sprintf("  Best log-L    : %.6f",    object$best_logl))
+  cli::cat_line(sprintf("  LRT p-value   : %.6f",    object$pvalue))
+  cli::cat_line(sprintf("  LRT result    : %s",
+                        if (isTRUE(object$lrt_passed)) "passed" else "failed"))
+  cli::cat_line(sprintf("  Edges > minbr : %d / %d", object$edge_count, object$total_edges))
   invisible(object)
 }
 
 #' @export
 summary.mptp_mcmc <- function(object, ...) {
-  cat("mPTP MCMC Delimitation\n")
-  cat("-----------------------\n")
-  cat(sprintf("  Method        : %s coalescent rate\n", object$method))
-  cat(sprintf("  MCMC steps    : %d\n",   object$mcmc_steps))
-  cat(sprintf("  Burn-in       : %d\n",   object$mcmc_burnin))
-  cat(sprintf("  Runs          : %d\n",   object$mcmc_runs))
-  cat(sprintf("  Seed          : %d\n",   object$seed))
-  cat(sprintf("  N species     : %d\n",   object$n_species))
-  cat(sprintf("  Null log-L    : %.6f\n", object$null_logl))
-  cat(sprintf("  Best log-L    : %.6f\n", object$best_logl))
-  cat(sprintf("  LRT p-value   : %.6f\n", object$pvalue))
-  cat(sprintf("  LRT result    : %s\n",
-              if (isTRUE(object$lrt_passed)) "passed" else "failed"))
-  cat(sprintf("  Edges > minbr : %d / %d\n", object$edge_count, object$total_edges))
-  cat(sprintf("  Support nodes : %d inner nodes\n", nrow(object$support)))
+  cli::cat_line("mPTP MCMC Delimitation")
+  cli::cat_line("-----------------------")
+  cli::cat_line(sprintf("  Method        : %s coalescent rate", object$method))
+  cli::cat_line(sprintf("  MCMC steps    : %d",   object$mcmc_steps))
+  cli::cat_line(sprintf("  Burn-in       : %d",   object$mcmc_burnin))
+  cli::cat_line(sprintf("  Runs          : %d",   object$mcmc_runs))
+  cli::cat_line(sprintf("  Seed          : %d",   object$seed))
+  cli::cat_line(sprintf("  N species     : %d",   object$n_species))
+  cli::cat_line(sprintf("  Null log-L    : %.6f", object$null_logl))
+  cli::cat_line(sprintf("  Best log-L    : %.6f", object$best_logl))
+  cli::cat_line(sprintf("  LRT p-value   : %.6f", object$pvalue))
+  cli::cat_line(sprintf("  LRT result    : %s",
+                        if (isTRUE(object$lrt_passed)) "passed" else "failed"))
+  cli::cat_line(sprintf("  Edges > minbr : %d / %d", object$edge_count, object$total_edges))
+  cli::cat_line(sprintf("  Support nodes : %d inner nodes", nrow(object$support)))
   invisible(object)
 }

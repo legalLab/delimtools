@@ -37,11 +37,11 @@ delim_tbl <- function(labels, sppVector, delimname = NULL) {
   }
   
   if (is.null(delimname)) {
-    cli::cli_alert_warning("Delimname is NULL. Consider using a name that reflects you taxonomic hypothesis, such as 'snapper'.")
+    cli::cli_alert_warning("{.arg delimname} is NULL. Consider using a name that reflects your taxonomic hypothesis, such as 'snapper'.")
   }
 
   if (length(labels) != length(sppVector)) {
-    cli::cli_abort("Error: Please ensure that your number of labels is the same as your number of delimitations.")
+    cli::cli_abort("{.arg labels} and {.arg sppVector} must have the same length.")
   }
 
   delim <- tibble::tibble(labels = as.character(labels), sppVector = as.character(sppVector)) |>

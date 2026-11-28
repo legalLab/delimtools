@@ -93,7 +93,7 @@ Peak find_first_peak(const double* Array, long N, int winsiz, short output_slope
 
   if (output_slope)
     for (i = 0; i <= N - winsiz; i++)
-      Rprintf("slope %ld %.10f ; dist %ld %f\n", i, Slope[i], i, Array[i]);
+      r_printf("slope %ld %.10f ; dist %ld %f\n", i, Slope[i], i, Array[i]);
 
   i = 0;
   top = 0;
@@ -197,7 +197,6 @@ void distance_jc69(const SeqBits& bits, DistanceMatrix& m)
       m.dist[a][b] = m.dist[b][a] = h;
     }
   }
-  Rprintf("doneJC\n");
 }
 
 double P_given_t_R(double t, double R)
@@ -389,14 +388,14 @@ DistanceMatrix get_dist_mat(const std::vector<FastaSeq>& seqs, int method, float
   void (*distance)(const SeqBits&, DistanceMatrix&) = nullptr;
 
   switch (method) {
-  case K80:    distance = distance_k80;    Rprintf("Kimura distance\n");       break;
+  case K80:    distance = distance_k80;    r_printf("Kimura distance\n");       break;
   case K80_FORMULA:
     distance = distance_k80_formula;
-    Rprintf("Kimura distance (closed form)\n");
+    r_printf("Kimura distance (closed form)\n");
     break;
-  case JC69:   distance = distance_jc69;   Rprintf("Jukes Cantor distance\n"); break;
-  case TN93:   distance = distance_tn93;   Rprintf("Tamura-Nei distance\n");  break;
-  case SIMPLE: distance = distance_simple; Rprintf("Simple distance\n");       break;
+  case JC69:   distance = distance_jc69;   r_printf("Jukes Cantor distance\n"); break;
+  case TN93:   distance = distance_tn93;   r_printf("Tamura-Nei distance\n");  break;
+  case SIMPLE: distance = distance_simple; r_printf("Simple distance\n");       break;
   default: throw RError("abgd: unknown distance model");
   }
 
@@ -439,13 +438,13 @@ bool check_names(const std::vector<FastaSeq>& seqs)
       const char* ni = seqs[i].name.c_str();
       const char* nj = seqs[j].name.c_str();
       if (std::strcmp(ni, nj) == 0) {
-        Rprintf("seq %d: %s and seq %d: %s have same name\n", i + 1, ni, j + 1, nj);
+        r_warnf("seq %d: %s and seq %d: %s have same name\n", i + 1, ni, j + 1, nj);
         return false;
       }
       if (std::strstr(ni, nj) != nullptr) { /* name j included in i */
         size_t c = std::strlen(nj);
         if (ni[c] == ' ') {
-          Rprintf("seq %d: %s has a name included in seq %d: %s . ABGD can't deal with "
+          r_warnf("seq %d: %s has a name included in seq %d: %s . ABGD can't deal with "
                   "that; change at least one of the names\n", i + 1, ni, j + 1, nj);
           return false;
         }
@@ -453,7 +452,7 @@ bool check_names(const std::vector<FastaSeq>& seqs)
       if (std::strstr(nj, ni) != nullptr) {
         size_t c = std::strlen(ni);
         if (nj[c] == ' ') {
-          Rprintf("seq %d: %s has a name included in seq %d: %s . ABGD can't deal with "
+          r_warnf("seq %d: %s has a name included in seq %d: %s . ABGD can't deal with "
                   "that; change at least one of the names\n\n", i + 1, ni, j + 1, nj);
           return false;
         }
@@ -563,7 +562,7 @@ void setcomp(int start, int compid, std::vector<int>& node_compid,
         node_compid[j] = compid;
         stack.push_back({(int)j, 0}); /* invalidates fr; not used afterwards */
       } else if (node_compid[j] != compid) {
-        Rprintf("setcomp: really strange ??? This should not happen %d in comp %d && %d in comp %d\n",
+        r_warnf("setcomp: really strange ??? This should not happen %d in comp %d && %d in comp %d\n",
                 node, compid, (int)j, node_compid[j]);
         fatal(1);
       }
@@ -633,7 +632,7 @@ Composante extract_composante(const DistanceMatrix& matrix, double max_dist,
 void update_composante(Composante& main_comp, int id, Composante& sub_comp)
 {
   if (main_comp.n_in_comp[id] != sub_comp.nn) {
-    REprintf("update_composante: make sure the size of the composante to split equals "
+    r_warnf("update_composante: make sure the size of the composante to split equals "
              "the number of nodes in the splitted one\n");
     fatal(1);
   }

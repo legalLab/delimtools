@@ -68,7 +68,7 @@ bool read_fasta_sequence(std::FILE* f, FastaSeq& laseq)
     }
     if (c != '\n' && c != '\r' && c != '\t' && c != ' ') {
       if (std::strchr(nucs, std::toupper(c)) == nullptr) {
-        Rprintf("Your data contains at least one other symbol than ATGC-+NMRWSYKVHDBNZ<BR>"
+        r_warnf("Your data contains at least one other symbol than ATGC-+NMRWSYKVHDBNZ<BR>"
                 "Please correct it\n");
         fatal(1);
       }
@@ -114,14 +114,14 @@ void read_matrix_mega(std::FILE* f_in, DistanceMatrix& my_mat)
   (void)lower;
 
   my_mat.n = 0;
-  Rprintf("Read Mega Format\n");
+  r_printf("Read Mega Format\n");
 
   /* header */
   for (;;) {
     scan_line(f_in, ligne);
     for (char& ch : ligne) ch = (char)std::toupper((unsigned char)ch);
 
-    if (std::feof(f_in)) { Rprintf("pb reading file...\n"); fatal(1); }
+    if (std::feof(f_in)) { r_warnf("pb reading file...\n"); fatal(1); }
 
     if (ligne.find(" OF TAXA :") != std::string::npos)
       my_mat.n = std::atoi(std::strchr(ligne.c_str(), ':') + 1);
@@ -133,15 +133,15 @@ void read_matrix_mega(std::FILE* f_in, DistanceMatrix& my_mat)
     if (ligne.find("DATAFORMAT=") != std::string::npos) {
       if (ligne.find("LOWERLEFT") != std::string::npos) lower = 1;
       else if (ligne.find("UPPERRIGHT") != std::string::npos) lower = 0;
-      else { Rprintf("Unknown data format\n"); fatal(1); }
+      else { r_warnf("Unknown data format\n"); fatal(1); }
     }
     if (!ligne.empty() && ligne[0] != '!' && ligne.find(';') != std::string::npos)
       break; /* reached the species description line */
   }
 
-  Rprintf("%ld data\n", my_mat.n);
+  r_printf("%ld data\n", my_mat.n);
   if (my_mat.n == 0) {
-    Rprintf("abgd was not able to read your MEGA file: [TAXA] number not in the header\n");
+    r_warnf("abgd was not able to read your MEGA file: [TAXA] number not in the header\n");
     fatal(1);
   }
 
@@ -175,7 +175,7 @@ void read_matrix_mega(std::FILE* f_in, DistanceMatrix& my_mat)
   int letter;
   do {
     letter = std::fgetc(f_in);
-    if (std::feof(f_in)) { Rprintf("error reading values\n"); fatal(1); }
+    if (std::feof(f_in)) { r_warnf("error reading values\n"); fatal(1); }
   } while (letter != ']'); /* last line read may be very long... */
 
   letter = std::fgetc(f_in); /* be sure we are on line 1 of matrix */
@@ -183,7 +183,7 @@ void read_matrix_mega(std::FILE* f_in, DistanceMatrix& my_mat)
     while (letter != ']' && !std::feof(f_in)) /* reading after the name */
       letter = std::fgetc(f_in);
 
-    if (std::feof(f_in)) { Rprintf("problem reading your file\n"); fatal(1); }
+    if (std::feof(f_in)) { r_warnf("problem reading your file\n"); fatal(1); }
 
     for (long b = 0; b <= a; b++) {
       char nombre[17];
@@ -193,13 +193,13 @@ void read_matrix_mega(std::FILE* f_in, DistanceMatrix& my_mat)
       while (letter != ' ' && letter != '\n' && letter != 10 && letter != 13 && letter != '[') {
         if (letter == ',') letter = '.';
         if (letter == '?') {
-          REprintf("**Warning distance between %s and %s is unknown,exiting<BR>\n",
+          r_warnf("**Warning distance between %s and %s is unknown,exiting<BR>\n",
                    my_mat.names[a].c_str(), my_mat.names[b].c_str());
           fatal(1);
         }
         nombre[c] = (char)letter;
         c++;
-        if (c > 15) { Rprintf("too much char %d \n", letter); break; }
+        if (c > 15) { r_warnf("too much char %d \n", letter); break; }
         letter = std::fgetc(f_in);
         if (std::feof(f_in)) break;
       }
@@ -210,7 +210,7 @@ void read_matrix_mega(std::FILE* f_in, DistanceMatrix& my_mat)
 
     while (letter != 10 && letter != ']' && letter != 13 && letter != '\n' && !std::feof(f_in))
       letter = std::fgetc(f_in); /* go to end of line */
-    if (a != n - 1 && std::feof(f_in)) { Rprintf("pb reading matrix CSV\n"); fatal(1); }
+    if (a != n - 1 && std::feof(f_in)) { r_warnf("pb reading matrix CSV\n"); fatal(1); }
   }
 }
 
@@ -227,7 +227,7 @@ DistanceMatrix compute_dis(std::FILE* f, int method, float ts_tv)
   }
 
   if (!check_names(seqs)) {
-    Rprintf("Two seqs found with same name. Exit\n");
+    r_warnf("Two seqs found with same name. Exit\n");
     fatal(1);
   }
   return get_dist_mat(seqs, method, ts_tv);
@@ -243,17 +243,17 @@ DistanceMatrix read_distmat(std::FILE* f_in, float ts_tv)
   if (first_c == '#') {
     read_matrix_mega(f_in, my_mat);
   } else {
-    Rprintf("Phylip distance file\n");
+    r_printf("Phylip distance file\n");
     long n = 0;
     int letter, kk = 0;
     if (std::fscanf(f_in, "%ld", &n) != 1) n = 0;
     while ((letter = std::fgetc(f_in)) != '\n' && !std::feof(f_in)) kk++;
 
-    if (std::feof(f_in)) { Rprintf("Pb with file\n"); fatal(1); }
+    if (std::feof(f_in)) { r_warnf("Pb with file\n"); fatal(1); }
 
     if (kk > 10) {
-      Rprintf("There might be a problem with your Phylip distance file\n");
-      Rprintf("If you have a MEGA file stop this by hitting ctrL C and check the help\n");
+      r_warnf("There might be a problem with your Phylip distance file\n");
+      r_warnf("If you have a MEGA file stop this by hitting ctrL C and check the help\n");
     }
 
     my_mat.resize(n);

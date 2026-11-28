@@ -33,11 +33,7 @@ min_brlen <- function(tree, n = 5, verbose = TRUE) {
   } else if (file.exists(tree)) {
     tr <- ape::read.tree(tree)
   } else {
-    writeLines("\n")
-
-    cli::cli_abort("Error. Please provide a phylogenetic tree object or a path to a Newick file that can be read by `ape`.")
-
-    writeLines("\n")
+    cli::cli_abort("Please provide a phylogenetic tree object or a path to a Newick file that can be read by {.pkg ape}.")
   }
 
   # fun
@@ -57,13 +53,9 @@ min_brlen <- function(tree, n = 5, verbose = TRUE) {
   # print
 
   if(verbose == TRUE) {
-    writeLines("\n")
-
     cli::cli_alert_info("Printing {n} smallest tip-to-tip distances in a tree with {length(tr$tip.label)} tips ...")
 
-    pairs.tab.cut |>
-      knitr::kable(align = "lr") |>
-      print()
+    cli::cat_line(knitr::kable(pairs.tab.cut, align = "lr"))
   }
 
   invisible(pairs.tab.cut)

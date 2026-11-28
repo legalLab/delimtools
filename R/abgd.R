@@ -123,12 +123,11 @@ abgd <- function(x,
     "JC69"   = 1L,
     "TN93"   = 2L,
     "simple" = 3L,
-    stop("model must be 'K80', 'JC69', 'TN93' or 'simple'.")
+    cli::cli_abort("{.arg model} must be {.val K80}, {.val JC69}, {.val TN93} or {.val simple}.")
   )
   if (model == "K80" && k80_method == "formula" && !missing(ts_tv))
-    warning("'ts_tv' is ignored when k80_method = \"formula\"; ",
-            "use k80_method = \"ml\" to fix the transition/transversion ratio.",
-            call. = FALSE)
+    cli::cli_warn(c("{.arg ts_tv} is ignored when {.code k80_method = \"formula\"}.",
+                    "i" = "Use {.code k80_method = \"ml\"} to fix the transition/transversion ratio."))
 
   # Validate input (aligned FASTA path or DNAbin); the C code reads FASTA
   dna <- .read_aligned_dna(x)
@@ -214,7 +213,7 @@ best_partition.abgd <- function(x, pass = c("recursive", "initial"), ...) {
 
   df_inf <- df[df$n_groups > 1L, ]
   if (nrow(df_inf) == 0L)
-    stop("No partition with more than 1 group was found.")
+    cli::cli_abort("No partition with more than 1 group was found.")
 
   rle_res <- rle(df_inf$n_groups)
   ends    <- cumsum(rle_res$lengths)

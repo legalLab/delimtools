@@ -396,16 +396,16 @@ double bgmyc_fast_loglik(const GMYCPrep* prep, int T_idx, double spe_p, double c
  *   start = c(start_py, start_pc, start_t)
  * Returns list(par = matrix(n_keep x 4: py, pc, t, loglik), accept = numeric(3)).
  *
- * Only R-managed memory is used inside the sampling loop, so the periodic
- * R_CheckUserInterrupt() can safely unwind.
+ * Progress goes through r_printf() (reported by cli); an interrupt during
+ * sampling becomes an "interrupted" error after the RNG state is saved.
  */
-extern "C" SEXP C_bgmyc_mcmc(SEXP r_setup, SEXP r_mcmc, SEXP r_burnin, SEXP r_thinning,
-                             SEXP r_prior, SEXP r_scale, SEXP r_start, SEXP r_quiet)
+static SEXP bgmyc_mcmc(SEXP r_setup, SEXP r_mcmc, SEXP r_burnin, SEXP r_thinning,
+                       SEXP r_prior, SEXP r_scale, SEXP r_start, SEXP r_quiet)
 {
   if (TYPEOF(r_setup) != EXTPTRSXP)
-    Rf_error("C_bgmyc_mcmc: expected external pointer from C_gmyc_setup.");
+    throw RError("C_bgmyc_mcmc: expected external pointer from C_gmyc_setup.");
   const GMYCPrep* prep = static_cast<const GMYCPrep*>(R_ExternalPtrAddr(r_setup));
-  if (!prep) Rf_error("C_bgmyc_mcmc: null pointer (already freed?).");
+  if (!prep) throw RError("C_bgmyc_mcmc: null pointer (already freed?).");
 
   const int mcmc = Rf_asInteger(r_mcmc);
   const int burnin = Rf_asInteger(r_burnin);
@@ -513,15 +513,23 @@ extern "C" SEXP C_bgmyc_mcmc(SEXP r_setup, SEXP r_mcmc, SEXP r_burnin, SEXP r_th
     }
 
     if ((i + 1) % pct_step == 0)
-      if (!quiet) Rprintf("%.0f%%\n", 100.0 * (i + 1) / mcmc);
-    if ((i + 1) % check_step == 0) R_CheckUserInterrupt();
+      if (!quiet) r_printf("%.0f%%\n", 100.0 * (i + 1) / mcmc);
+    if ((i + 1) % check_step == 0) {
+      try {
+        check_user_interrupt();
+      } catch (...) {
+        PutRNGstate();
+        UNPROTECT(1);
+        throw;
+      }
+    }
   }
 
   PutRNGstate();
 
   if (!quiet) {
-    Rprintf("Acceptance rates (py / pc / t):\n");
-    Rprintf("%.4f  %.4f  %.4f\n", (double)acc_py / mcmc, (double)acc_pc / mcmc,
+    r_printf("Acceptance rates (py / pc / t):\n");
+    r_printf("%.4f  %.4f  %.4f\n", (double)acc_py / mcmc, (double)acc_pc / mcmc,
             (double)acc_t / mcmc);
   }
 
@@ -544,4 +552,12 @@ extern "C" SEXP C_bgmyc_mcmc(SEXP r_setup, SEXP r_mcmc, SEXP r_burnin, SEXP r_th
 
   UNPROTECT(3);
   return r_res;
+}
+
+extern "C" SEXP C_bgmyc_mcmc(SEXP r_setup, SEXP r_mcmc, SEXP r_burnin, SEXP r_thinning,
+                             SEXP r_prior, SEXP r_scale, SEXP r_start, SEXP r_quiet)
+{
+  return guarded_call([&] {
+    return bgmyc_mcmc(r_setup, r_mcmc, r_burnin, r_thinning, r_prior, r_scale, r_start, r_quiet);
+  });
 }

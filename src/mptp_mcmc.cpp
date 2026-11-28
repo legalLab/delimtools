@@ -210,22 +210,22 @@ private:
       if (acc_sum / densities_sum >= opt_.mcmc_credible) break;
     }
 
-    if (!opt_.quiet) Rprintf("HPD ");
+    if (!opt_.quiet) r_printf("HPD ");
     for (long i = 1; i <= n + 1; ++i) {
       if (indices[i] == 1 && indices[i - 1] == 0)
-        if (!opt_.quiet) Rprintf("(%ld,", i);
+        if (!opt_.quiet) r_printf("(%ld,", i);
       if (indices[i] == 0 && indices[i - 1] == 1)
-        if (!opt_.quiet) Rprintf("%ld) ", i - 1);
+        if (!opt_.quiet) r_printf("%ld) ", i - 1);
     }
-    if (!opt_.quiet) Rprintf("\n");
+    if (!opt_.quiet) r_printf("\n");
   }
 
   void finalize(RNode* root, double mcmc_min_logl, double mcmc_max_logl,
                 double aic_weight_prefix_sum)
   {
     if (!opt_.quiet) {
-      Rprintf("Minimum log-likelihood observed in mcmc run: %f\n", mcmc_min_logl);
-      Rprintf("Maximum log-likelihood observed in mcmc run: %f\n", mcmc_max_logl);
+      r_printf("Minimum log-likelihood observed in mcmc run: %f\n", mcmc_min_logl);
+      r_printf("Maximum log-likelihood observed in mcmc run: %f\n", mcmc_max_logl);
     }
 
     /* support values of all inner nodes */
@@ -476,7 +476,7 @@ void AicMcmc::run(RNode* tree, long method, unsigned short* rstate, double* mcmc
     densities_[species_count_].logl += -aic(logl, species_count_, tree->leaves + 2);
 
   if (opt_.mcmc_sample == 1)
-    if (!opt_.quiet) Rprintf("1 Log-L: %f\n", logl);
+    if (!opt_.quiet) r_printf("1 Log-L: %f\n", logl);
 
   stats_init(tree);
 
@@ -540,7 +540,7 @@ void AicMcmc::run(RNode* tree, long method, unsigned short* rstate, double* mcmc
       rand_double = mptp_erand48(rstate);
       if (rand_double <= a) { /* accept */
         if ((i + 1) % opt_.mcmc_sample == 0)
-          if (!opt_.quiet) Rprintf("%ld Log-L: %f\n", i + 1, new_logl);
+          if (!opt_.quiet) r_printf("%ld Log-L: %f\n", i + 1, new_logl);
 
         if (i + 1 >= opt_.mcmc_burnin) {
           node->speciation_start = i;
@@ -560,7 +560,7 @@ void AicMcmc::run(RNode* tree, long method, unsigned short* rstate, double* mcmc
 
       /* reject */
       if ((i + 1) % opt_.mcmc_sample == 0)
-        if (!opt_.quiet) Rprintf("%ld Log-L: %f\n", i + 1, new_logl);
+        if (!opt_.quiet) r_printf("%ld Log-L: %f\n", i + 1, new_logl);
 
       if (i + 1 >= opt_.mcmc_burnin) node->speciation_count++;
 
@@ -624,7 +624,7 @@ void AicMcmc::run(RNode* tree, long method, unsigned short* rstate, double* mcmc
       rand_double = mptp_erand48(rstate);
       if (rand_double <= a) { /* accept */
         if ((i + 1) % opt_.mcmc_sample == 0)
-          if (!opt_.quiet) Rprintf("%ld Log-L: %f\n", i + 1, new_logl);
+          if (!opt_.quiet) r_printf("%ld Log-L: %f\n", i + 1, new_logl);
 
         if (i + 1 >= opt_.mcmc_burnin) {
           node->speciation_count = node->speciation_count + i - node->speciation_start;
@@ -643,7 +643,7 @@ void AicMcmc::run(RNode* tree, long method, unsigned short* rstate, double* mcmc
 
       /* reject */
       if ((i + 1) % opt_.mcmc_sample == 0)
-        if (!opt_.quiet) Rprintf("%ld Log-L: %f\n", i + 1, new_logl);
+        if (!opt_.quiet) r_printf("%ld Log-L: %f\n", i + 1, new_logl);
       if (method == PTP_METHOD_SINGLE) {
         coal_edgelen_sum -= edgelen_sum_diff;
         coal_edge_count -= edge_count_diff;
@@ -786,7 +786,7 @@ void multirun(RTree& tree, long method, Options& opt)
      null model and the average support value is not informative */
   if (croots_count != 0 && croots_count != -1) {
     for (long i = 0; i < runs; ++i)
-      Rprintf("ML average support based on run with seed %ld : %.17f\n", seeds[i],
+      r_printf("ML average support based on run with seed %ld : %.17f\n", seeds[i],
               asv(mlcroots, support[i], support_count));
   }
   mltree.reset();
@@ -805,7 +805,7 @@ void multirun(RTree& tree, long method, Options& opt)
   avg_stdev /= support_count;
 
   if (!opt.quiet)
-    Rprintf("Average standard deviation of support values among runs: %f\n", avg_stdev);
+    r_printf("Average standard deviation of support values among runs: %f\n", avg_stdev);
 
   /* combined support values written back to the caller's tree */
   for (long j = 0; j < root->leaves - 1; ++j) combined_val[j] /= runs;

@@ -614,7 +614,7 @@ void new_stat_coal(std::vector<Node>& zenodes, int lenSeq, Composante& comp,
           cn.replicates = (k + 1);
           cn.pval = (cn.pval + 1) / ((k + 1) + 1.0);
           if ((cn.pval + 1.0) > (k + 1) + 1.0) {
-            Rprintf("PB pval:%f k: %d curent_node:%d ", cn.pval, k, current_node);
+            r_warnf("PB pval:%f k: %d curent_node:%d ", cn.pval, k, current_node);
             internal_error(54);
           }
         }
@@ -645,7 +645,7 @@ void new_stat_coal(std::vector<Node>& zenodes, int lenSeq, Composante& comp,
 
   scores[part].proba = (scores[part].proba + 1) / (double)(part_replicates + 1);
   if (scores[part].proba > 1 || scores[part].proba < 0)
-    Rprintf("PB %d %f\n", part, scores[part].proba);
+    r_warnf("PB %d %f\n", part, scores[part].proba);
   scores[part].intra = pi_intra_obs;
   scores[part].inter = pi_inter_obs;
 }

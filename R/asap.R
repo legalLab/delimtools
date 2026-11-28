@@ -67,16 +67,16 @@
   for (i in seq_len(nseq - 1L)) {
     for (j in seq.int(i + 1L, nseq)) {
       if (!any(valid[i, ] & valid[j, ]))
-        bad <- c(bad, sprintf("'%s' and '%s'", taxa[i], taxa[j]))
+        bad <- c(bad, paste0(taxa[i], " and ", taxa[j]))
     }
   }
 
   if (length(bad) > 0)
-    stop(
-      "ASAP: the following sequence pairs share no non-gap/non-N site in ",
-      "common; distance can't be computed: ", paste(bad, collapse = ", "),
-      ". Check your alignment for sparse or disjoint regions."
-    )
+    cli::cli_abort(c(
+      "ASAP: {length(bad)} sequence pair{?s} share{?s/} no site without a gap or N, so {?its/their} distance can't be computed:",
+      "x" = "{.val {bad}}",
+      "i" = "Check your alignment for sparse or disjoint regions."
+    ), call = NULL)
 
   invisible(TRUE)
 }
@@ -111,20 +111,21 @@
 #' @keywords internal
 .read_aligned_dna <- function(x, arg = "x") {
   if (!requireNamespace("ape", quietly = TRUE))
-    stop("Package 'ape' is required.")
+    cli::cli_abort("Package {.pkg ape} is required.", call = NULL)
 
   if (is.character(x) && length(x) == 1L && !is.na(x)) {
     if (!file.exists(x))
-      stop("File not found: '", x, "'")
+      cli::cli_abort("File not found: {.file {x}}.", call = NULL)
     x <- tryCatch(
       ape::read.dna(x, format = "fasta"),
       error = function(e)
-        stop("'", arg, "' could not be read as a FASTA file: ",
-             conditionMessage(e), call. = FALSE)
+        cli::cli_abort(c("{.arg {arg}} could not be read as a FASTA file.",
+                         "x" = "{conditionMessage(e)}"), call = NULL)
     )
   } else if (!inherits(x, "DNAbin")) {
-    stop("'", arg, "' must be a path to an aligned FASTA file or a ",
-         "DNAbin object; distance matrices are not accepted.", call. = FALSE)
+    cli::cli_abort(c("{.arg {arg}} must be a path to an aligned FASTA file or a {.cls DNAbin} object.",
+                     "x" = "You've supplied an input of class {.cls {class(x)}}; distance matrices are not accepted."),
+                   call = NULL)
   }
 
   if (!is.matrix(x)) {
@@ -136,8 +137,8 @@
     x <- tryCatch(
       as.matrix(x),
       error = function(e)
-        stop("Sequences in '", arg, "' are not aligned (differing lengths).",
-             call. = FALSE)
+        cli::cli_abort("Sequences in {.arg {arg}} are not aligned (they differ in length).",
+                       call = NULL)
     )
   }
   if (is.null(rownames(x)))
@@ -233,7 +234,7 @@ asap <- function(x,
 
   mat[!is.finite(mat)] <- 0
   n <- nrow(mat)
-  if (n < 3L) stop("ASAP requires at least 3 sequences.")
+  if (n < 3L) cli::cli_abort("ASAP requires at least 3 sequences.")
 
   taxa <- rownames(mat)
   if (is.null(taxa)) taxa <- paste0("seq", seq_len(n))
@@ -254,7 +255,7 @@ asap <- function(x,
                as.double(score_weight))
 
   if (is.null(raw) || length(raw[[1L]]) == 0L) {
-    warning("ASAP found no partitions.")
+    cli::cli_warn("ASAP found no partitions.")
     return(structure(
       list(partitions = data.frame(), best = NULL,
            dist_matrix = mat, taxa = taxa),
@@ -353,34 +354,39 @@ asap <- function(x,
 
 #' @export
 print.asap <- function(x, n_best = 10L, ...) {
-  cat("=== ASAP -- Assemble Species by Automatic Partitions ===\n\n")
-  cat(sprintf("Sequences  : %d\n", nrow(x$dist_matrix)))
-  cat(sprintf("Partitions : %d (showing top %d by ASAP-score)\n\n",
-              nrow(x$partitions), min(n_best, nrow(x$partitions))))
+  cli::cat_line("=== ASAP -- Assemble Species by Automatic Partitions ===")
+  cli::cat_line()
+  cli::cat_line(sprintf("Sequences  : %d", nrow(x$dist_matrix)))
+  cli::cat_line(sprintf("Partitions : %d (showing top %d by ASAP-score)",
+                        nrow(x$partitions), min(n_best, nrow(x$partitions))))
+  cli::cat_line()
 
   if (nrow(x$partitions) == 0L) {
-    cat("No partitions found.\n")
+    cli::cat_line("No partitions found.")
     return(invisible(x))
   }
 
-  cat(sprintf("%-5s  %-8s  %-11s  %-10s  %-10s  %-10s  %s\n",
-              "Rank", "Groups", "Dist.", "p-value",
-              "pi_intra", "pi_inter", "ASAP-score"))
-  cat(strrep("-", 74), "\n")
+  cli::cat_line(sprintf("%-5s  %-8s  %-11s  %-10s  %-10s  %-10s  %s",
+                        "Rank", "Groups", "Dist.", "p-value",
+                        "pi_intra", "pi_inter", "ASAP-score"))
+  cli::cat_line(strrep("-", 74))
 
   nb <- min(nrow(x$partitions), as.integer(n_best))
   for (k in seq_len(nb)) {
     r  <- x$partitions[k, ]
     mk <- if (k == 1L) " *" else ""
-    cat(sprintf("%-5d  %-8d  %-11.6f  %-10.4e  %-10.6f  %-10.6f  %.1f%s\n",
-                r$rank, r$nbgroups, r$dist, r$proba,
-                r$intra, r$inter, r$asap_score, mk))
+    cli::cat_line(sprintf("%-5d  %-8d  %-11.6f  %-10.4e  %-10.6f  %-10.6f  %.1f%s",
+                          r$rank, r$nbgroups, r$dist, r$proba,
+                          r$intra, r$inter, r$asap_score, mk))
   }
 
-  cat("\n* = best partition (lowest ASAP-score)\n")
-  if (!is.null(x$best))
-    cat(sprintf("\nBest: %d groups  |  ASAP-score = %.1f  |  p = %.4e\n",
-                x$best$n_groups, x$best$asap_score, x$best$proba))
+  cli::cat_line()
+  cli::cat_line("* = best partition (lowest ASAP-score)")
+  if (!is.null(x$best)) {
+    cli::cat_line()
+    cli::cat_line(sprintf("Best: %d groups  |  ASAP-score = %.1f  |  p = %.4e",
+                          x$best$n_groups, x$best$asap_score, x$best$proba))
+  }
   invisible(x)
 }
 
@@ -398,15 +404,16 @@ summary.asap <- function(object, ...) print(object, ...)
 #' @export
 best_partition.asap <- function(x, rank = NULL, ...) {
   if (!inherits(x, "asap"))
-    stop("'x' must be an object returned by asap().")
+    cli::cli_abort(c("Input data must have class {.cls asap}.",
+                     "i" = "You can create an {.cls asap} object by running {.fn asap}."))
 
   parts <- x$partitions
-  if (nrow(parts) == 0L) stop("No partitions available.")
+  if (is.null(parts) || nrow(parts) == 0L) cli::cli_abort("No partitions available.")
 
   if (!is.null(rank)) {
     rank <- as.integer(rank)
     if (rank < 1L || rank > nrow(parts))
-      stop(sprintf("'rank' must be between 1 and %d.", nrow(parts)))
+      cli::cli_abort("{.arg rank} must be between 1 and {nrow(parts)}.")
     row <- parts[rank, ]
   } else {
     row <- parts[1L, ]

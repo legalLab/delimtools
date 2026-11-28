@@ -6,16 +6,20 @@
   if (inherits(tree, "treedata"))
     tree <- ape::as.phylo(tree)
   if (!inherits(tree, "phylo"))
-    stop("'tree' must be a 'phylo' object.")
+    cli::cli_abort(c("{.arg tree} must have class {.cls phylo}.",
+                     "x" = "You've supplied an input of class {.cls {class(tree)}}."),
+                   call = rlang::caller_env())
   if (!ape::is.ultrametric(tree))
-    stop("Tree must be ultrametric.")
+    cli::cli_abort("{.arg tree} must be ultrametric.", call = rlang::caller_env())
   if (!ape::is.binary(tree))
-    stop("Tree must be fully binary. Use ape::multi2di() to resolve polytomies.")
+    cli::cli_abort(c("{.arg tree} must be fully binary.",
+                     "i" = "Use {.fn ape::multi2di} to resolve polytomies."),
+                   call = rlang::caller_env())
 
   n_tips    <- length(tree$tip.label)
   tip_rows  <- which(tree$edge[, 2L] <= n_tips)
   if (any(tree$edge.length[tip_rows] == 0))
-    stop("Tree contains tip branches with zero length.")
+    cli::cli_abort("{.arg tree} contains tip branches with zero length.", call = rlang::caller_env())
 
   bt         <- -ape::branching.times(tree)
   bt[bt > -1e-6] <- -1e-6
@@ -39,8 +43,8 @@
   if (is.null(t2)) t2 <- n_internal - 1L
   t2 <- min(as.integer(t2), n_internal - 1L)
   if (start[3L] < t1 || start[3L] > t2)
-    stop(sprintf("start[3] = %g is outside [t1 = %d, t2 = %d].",
-                 start[3L], t1, t2))
+    cli::cli_abort("{.code start[3]} = {start[3L]} is outside [{.arg t1} = {t1}, {.arg t2} = {t2}].",
+                   call = rlang::caller_env())
   t2
 }
 
@@ -196,12 +200,15 @@ bgmyc <- function(tree,
   thinning <- as.integer(thinning)
   t1       <- as.integer(t1)
 
+  # a BEAST tree read with treeio::read.beast(): use its phylo
+  if (inherits(tree, "treedata"))
+    tree <- ape::as.phylo(tree)
+
   prep <- .bgmyc_prep(tree)
   t2   <- .bgmyc_resolve_t2(t2, prep$n_internal, t1, start)
 
   if (!quiet)
-    cat(sprintf("bGMYC (C engine): %d tips, %d MCMC steps, %d post-burnin samples\n",
-                prep$n_tips, mcmc, floor((mcmc - burnin) / thinning)))
+    cli::cli_alert_info("bGMYC (C engine): {prep$n_tips} tips, {mcmc} MCMC steps, {floor((mcmc - burnin) / thinning)} post-burnin samples")
 
   out <- .Call(C_bgmyc_mcmc,
                prep$setup,
@@ -248,22 +255,22 @@ bgmyc <- function(tree,
 summary.bgmyc_fit <- function(object, ...) {
   n_samp  <- nrow(object$par)
   n_sp    <- if (n_samp > 0L) max(object$assignments[[2L]]) else NA_integer_
-  cat("Bayesian GMYC (bGMYC) Delimitation\n")
-  cat("------------------------------------\n")
-  cat(sprintf("  Tips          : %d\n",         nrow(object$assignments)))
-  cat(sprintf("  MCMC steps    : %d\n",         object$mcmc))
-  cat(sprintf("  Burn-in       : %d\n",         object$burnin))
-  cat(sprintf("  Thinning      : %d\n",         object$thinning))
-  cat(sprintf("  Retained      : %d samples\n", n_samp))
-  cat(sprintf("  Accept (py)   : %.4f\n",       object$accept_rates[["py"]]))
-  cat(sprintf("  Accept (pc)   : %.4f\n",       object$accept_rates[["pc"]]))
-  cat(sprintf("  Accept (t)    : %.4f\n",       object$accept_rates[["t"]]))
+  cli::cat_line("Bayesian GMYC (bGMYC) Delimitation")
+  cli::cat_line("------------------------------------")
+  cli::cat_line(sprintf("  Tips          : %d",         nrow(object$assignments)))
+  cli::cat_line(sprintf("  MCMC steps    : %d",         object$mcmc))
+  cli::cat_line(sprintf("  Burn-in       : %d",         object$burnin))
+  cli::cat_line(sprintf("  Thinning      : %d",         object$thinning))
+  cli::cat_line(sprintf("  Retained      : %d samples", n_samp))
+  cli::cat_line(sprintf("  Accept (py)   : %.4f",       object$accept_rates[["py"]]))
+  cli::cat_line(sprintf("  Accept (pc)   : %.4f",       object$accept_rates[["pc"]]))
+  cli::cat_line(sprintf("  Accept (t)    : %.4f",       object$accept_rates[["t"]]))
   if (n_samp > 0L) {
     t_vals <- object$par[, "t"]
-    cat(sprintf("  N species (t) : mean %.1f  [%d - %d]\n",
-                mean(t_vals), as.integer(min(t_vals)), as.integer(max(t_vals))))
-    cat(sprintf("  Point est.    : %d species (ppcutoff = %g)\n", n_sp,
-                if (!is.null(object$call$ppcutoff)) object$call$ppcutoff else 0.05))
+    cli::cat_line(sprintf("  N species (t) : mean %.1f  [%d - %d]",
+                          mean(t_vals), as.integer(min(t_vals)), as.integer(max(t_vals))))
+    cli::cat_line(sprintf("  Point est.    : %d species (ppcutoff = %g)", n_sp,
+                          if (!is.null(object$call$ppcutoff)) object$call$ppcutoff else 0.05))
   }
   invisible(object)
 }

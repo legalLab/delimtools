@@ -39,13 +39,13 @@
     "JC69"   = 1L,
     "TN93"   = 2L,
     "simple" = 3L,
-    stop("model must be 'K80', 'JC69', 'TN93' or 'simple'.", call. = FALSE)
+    cli::cli_abort("{.arg model} must be {.val K80}, {.val JC69}, {.val TN93} or {.val simple}.", call = NULL)
   )
   dna <- .read_aligned_dna(x)
   labs <- rownames(dna)
   if (anyDuplicated(labs))
-    stop("Duplicated sequence names: ",
-         paste(unique(labs[duplicated(labs)]), collapse = ", "), call. = FALSE)
+    cli::cli_abort(c("Sequence names must be unique.",
+                     "x" = "Duplicated: {.val {unique(labs[duplicated(labs)])}}"), call = NULL)
 
   ch <- toupper(as.character(dna))
   ch[ch == "?"] <- "N"   # ape's unknown base
@@ -102,7 +102,7 @@
 #' @noRd
 .single_linkage <- function(d, threshold, strict = FALSE) {
   d <- as.matrix(d)
-  if (nrow(d) != ncol(d)) stop("'d' must be a square distance matrix.", call. = FALSE)
+  if (nrow(d) != ncol(d)) cli::cli_abort("{.arg d} must be a square distance matrix.", call = NULL)
   linked <- if (strict) d < threshold else d <= threshold
   linked[lower.tri(linked, diag = TRUE)] <- FALSE
   e <- which(linked, arr.ind = TRUE)
@@ -122,7 +122,21 @@
 #' @noRd
 .as_delim_tbl <- function(labels, groups, delimname) {
   if (length(labels) != length(groups))
-    stop("'labels' and 'groups' differ in length.", call. = FALSE)
+    cli::cli_abort("{.arg labels} and {.arg groups} differ in length.", call = NULL)
   dname <- rlang::sym(delimname)
   tibble::tibble(labels = as.character(labels), !!dname := unname(groups))
+}
+
+
+#' Report a line written by a C++ engine
+#'
+#' Called from C++ (shared_r.h: r_printf(), r_warnf()) for every line the
+#' engines write: type 0 is a message, shown as written
+#' (`cli::cli_verbatim()`, which keeps column spacing), 1 a warning. Braces
+#' in the text are never interpreted by cli.
+#' @keywords internal
+#' @noRd
+.cpp_message <- function(text, type = 0L) {
+  if (identical(type, 1L)) cli::cli_warn("{text}") else cli::cli_verbatim(text)
+  invisible(NULL)
 }

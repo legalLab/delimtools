@@ -33,7 +33,7 @@
   # --- N_spartitions = <n> : <label1> [,<score>] / <label2> / ... / <labelN>;
   spart_field <- get_field("N_spartitions")
   if (is.null(spart_field))
-    stop("SPART file is missing 'N_spartitions'.")
+    cli::cli_abort("SPART file {.file {path}} is missing {.field N_spartitions}.", call = NULL)
   spart_field <- sub(";\\s*$", "", trimws(spart_field))
   spart_parts <- strsplit(spart_field, ":", fixed = TRUE)[[1]]
   n_spart <- as.integer(trimws(spart_parts[1]))
@@ -48,7 +48,7 @@
   # whose last character is ';'.
   start <- grep("^\\s*individual_assignment\\s*=\\s*$", lines, ignore.case = TRUE)
   if (length(start) == 0)
-    stop("SPART file is missing an 'Individual_assignment' block.")
+    cli::cli_abort("SPART file {.file {path}} is missing an {.field Individual_assignment} block.", call = NULL)
 
   labels      <- character(0)
   assignments <- list()
@@ -63,13 +63,14 @@
 
     colon <- regexpr(":", raw, fixed = TRUE)[1]
     if (colon < 0)
-      stop("Malformed 'Individual_assignment' row (no ':'): ", raw)
+      cli::cli_abort(c("Malformed {.field Individual_assignment} row (no {.code :}) in {.file {path}}:",
+                       "x" = "{raw}"), call = NULL)
     label <- trimws(substr(raw, 1L, colon - 1L))
     vals <- trimws(strsplit(substr(raw, colon + 1L, nchar(raw)), "/", fixed = TRUE)[[1]])
 
     if (label %in% labels)
-      stop("SPART file lists individual '", label,
-           "' more than once in 'Individual_assignment'.", call. = FALSE)
+      cli::cli_abort("SPART file {.file {path}} lists individual {.val {label}} more than once in {.field Individual_assignment}.",
+                     call = NULL)
     labels <- c(labels, label)
     assignments[[label]] <- vals
 
@@ -78,7 +79,7 @@
   }
 
   if (length(labels) == 0)
-    stop("SPART file's 'Individual_assignment' block is empty.")
+    cli::cli_abort("The {.field Individual_assignment} block of SPART file {.file {path}} is empty.", call = NULL)
 
   mat <- do.call(rbind, assignments)
   colnames(mat) <- if (n_spart == 1L) delimname else paste0(delimname, "_", seq_len(n_spart))
@@ -137,10 +138,9 @@
 #' @export
 read_spart <- function(file, delimname = NULL) {
   if (!is.character(file) || length(file) != 1L || !file.exists(file))
-    stop("'file' must be the path to an existing SPART file.", call. = FALSE)
+    cli::cli_abort("{.arg file} must be the path to an existing SPART file.")
   if (!.is_spart_file(file))
-    stop("'", file, "' is not a matricial SPART file (no 'begin spart;').",
-         call. = FALSE)
+    cli::cli_abort("{.file {file}} is not a matricial SPART file (no {.code begin spart;}).")
   out <- .read_spart(file, delimname = if (is.null(delimname)) "delim" else delimname,
                      keep_labels = is.null(delimname))
   if (is.null(delimname)) {
@@ -189,20 +189,18 @@ read_spart <- function(file, delimname = NULL) {
 #' @export
 write_spart <- function(delim, file, project_name = "delimtools", date = Sys.time()) {
   if (!is.data.frame(delim) || ncol(delim) < 2L || names(delim)[1] != "labels")
-    stop("'delim' must be a data frame with a first column 'labels' and at ",
-         "least one partition column.", call. = FALSE)
+    cli::cli_abort("{.arg delim} must be a data frame with a first column {.field labels} and at least one partition column.")
   labels <- as.character(delim$labels)
   parts <- names(delim)[-1]
   if (anyNA(labels) || anyDuplicated(labels))
-    stop("'labels' must be unique and not missing.", call. = FALSE)
+    cli::cli_abort("{.field labels} must be unique and not missing.")
 
   bad_chars <- "[:/;,=\n\r]"
   check <- function(x, what) {
     bad <- x[grepl(bad_chars, x) | x != trimws(x) | !nzchar(x)]
     if (length(bad))
-      stop(what, " cannot be written to SPART (contain one of : / ; , = or ",
-           "leading/trailing spaces, or are empty): ",
-           paste(utils::head(bad, 5), collapse = ", "), call. = FALSE)
+      cli::cli_abort(c("{what} cannot be written to SPART: they contain one of {.code : / ; , =} or leading/trailing spaces, or are empty.",
+                       "x" = "{.val {utils::head(bad, 5)}}"), call = rlang::caller_env(2))
   }
   check(labels, "Some labels")
   check(parts, "Some partition names")

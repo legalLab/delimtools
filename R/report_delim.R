@@ -45,7 +45,7 @@ report_delim <- function(delim, verbose = TRUE) {
         dplyr::tally(sort = TRUE) |>
         dplyr::rename_with(~"partition", .cols = 1) |>
         knitr::kable(align = "lr") |>
-        print()
+        cli::cat_line()
     }
   }
 
@@ -69,7 +69,7 @@ report_delim <- function(delim, verbose = TRUE) {
       group.unique |>
         dplyr::arrange(dplyr::desc(.data$partitions)) |>
         knitr::kable(align = "lr") |>
-        print()
+        cli::cat_line()
     }
   }
 

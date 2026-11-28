@@ -18,15 +18,17 @@ gmyc <- function(tree, method = "single", interval = c(0, 5),
   if (inherits(tree, "treedata"))
     tree <- ape::as.phylo(tree)
   if (!inherits(tree, "phylo"))
-    stop("'tree' must be an object of class 'phylo' (ape package).")
+    cli::cli_abort(c("{.arg tree} must have class {.cls phylo}.",
+                     "x" = "You've supplied an input of class {.cls {class(tree)}}."))
   if (!ape::is.binary(tree))
-    stop("Tree must be fully binary. Use ape::multi2di() to resolve polytomies.")
+    cli::cli_abort(c("{.arg tree} must be fully binary.",
+                     "i" = "Use {.fn ape::multi2di} to resolve polytomies."))
   if (!ape::is.ultrametric(tree, tol = tol))
-    stop("Tree must be ultrametric.")
+    cli::cli_abort("{.arg tree} must be ultrametric.")
   if (is.null(tree$edge.length))
-    stop("Tree has no branch lengths.")
+    cli::cli_abort("{.arg tree} has no branch lengths.")
   n_tips <- length(tree$tip.label)
-  if (n_tips < 3) stop("GMYC requires at least 3 taxa.")
+  if (n_tips < 3) cli::cli_abort("GMYC requires at least 3 taxa.")
 
   bt <- -ape::branching.times(tree)
   bt[bt > -0.000001] <- -0.000001
@@ -130,11 +132,11 @@ print.gmyc <- function(x, ...) {
   best_j <- which.max(x$likelihood)
   LR     <- 2 * (x$likelihood[[best_j]] - x$likelihood[[1L]])
   pval   <- 1 - pchisq(LR, df = 2)
-  cat("GMYC species delimitation result\n")
-  cat("  Method:    ", x$method, "\n")
-  cat("  Threshold: ", format(x$threshold.time[[best_j]], digits = 6), "\n")
-  cat("  Clusters:  ", x$cluster[[best_j]], "\n")
-  cat("  p-value:   ", format(pval, digits = 4), sig_stars(pval), "\n")
+  cli::cat_line("GMYC species delimitation result")
+  cli::cat_line("  Method:     ", x$method)
+  cli::cat_line("  Threshold:  ", format(x$threshold.time[[best_j]], digits = 6))
+  cli::cat_line("  Clusters:   ", x$cluster[[best_j]])
+  cli::cat_line("  p-value:    ", format(pval, digits = 4), " ", sig_stars(pval))
   invisible(x)
 }
 
@@ -147,56 +149,47 @@ summary.gmyc <- function(object, second.peak = FALSE, ...) {
                          lik.peaks[(length(lik.peaks) - 1L)])
   }
 
-  cat("Result of GMYC species delimitation\n")
-  cat("\n\tmethod:\t",                    object[["method"]], sep = "")
-  cat("\n\tlikelihood of null model:\t",  object$likelihood[[1L]], sep = "")
-
-  if (!second.peak) {
-    cat("\n\tmaximum likelihood of GMYC model:\t", max(object$likelihood),
-        sep = "")
-  } else {
-    cat("\n\tmaximum likelihood of GMYC model:\t", object$likelihood[[peak]],
-        sep = "")
-  }
+  num <- function(v) format(v, digits = 7)   # as cat() prints numbers
+  cli::cat_line("Result of GMYC species delimitation")
+  cli::cat_line()
+  cli::cat_line("\tmethod:\t", object[["method"]])
+  cli::cat_line("\tlikelihood of null model:\t", num(object$likelihood[[1L]]))
+  cli::cat_line("\tmaximum likelihood of GMYC model:\t",
+                num(if (!second.peak) max(object$likelihood) else object$likelihood[[peak]]))
 
   LR <- if (!second.peak)
     2 * (max(object$likelihood) - object$likelihood[[1L]])
   else
     2 * (object$likelihood[[peak]] - object$likelihood[[1L]])
-
-  cat("\n\tlikelihood ratio:\t", LR, sep = "")
+  cli::cat_line("\tlikelihood ratio:\t", num(LR))
 
   pvalue <- 1 - pchisq(LR, df = 2)
-  cat("\n\tresult of LR test:\t", pvalue,
-      ifelse(pvalue < 0.001, "***",
-             ifelse(pvalue < 0.01,  "**",
-                    ifelse(pvalue < 0.05, "*", "n.s."))),
-      sep = "")
+  cli::cat_line("\tresult of LR test:\t", num(pvalue),
+                ifelse(pvalue < 0.001, "***",
+                       ifelse(pvalue < 0.01,  "**",
+                              ifelse(pvalue < 0.05, "*", "n.s."))))
 
+  cli::cat_line()
   if (!second.peak) {
     best_j <- which.max(object$likelihood)
-    cat("\n\n\tnumber of ML clusters:\t",
-        object$cluster[[best_j]], sep = "")
-    tmp_c <- object$cluster[object$likelihood >
-                              (max(object$likelihood) - 2)]
-    cat("\n\tconfidence interval:\t",
-        paste(min(tmp_c, na.rm = TRUE), max(tmp_c, na.rm = TRUE), sep = "-"),
-        sep = "")
-    cat("\n\n\tnumber of ML entities:\t",
-        object$entity[[best_j]], sep = "")
-    tmp_e <- object$entity[object$likelihood >
-                             (max(object$likelihood) - 2)]
-    cat("\n\tconfidence interval:\t",
-        paste(min(tmp_e, na.rm = TRUE), max(tmp_e, na.rm = TRUE), sep = "-"),
-        sep = "")
-    cat("\n\n\tthreshold time:\t",
-        object$threshold.time[[best_j]], "\n", sep = "")
+    near <- object$likelihood > (max(object$likelihood) - 2)
+    tmp_c <- object$cluster[near]
+    tmp_e <- object$entity[near]
+    cli::cat_line("\tnumber of ML clusters:\t", object$cluster[[best_j]])
+    cli::cat_line("\tconfidence interval:\t",
+                  min(tmp_c, na.rm = TRUE), "-", max(tmp_c, na.rm = TRUE))
+    cli::cat_line()
+    cli::cat_line("\tnumber of ML entities:\t", object$entity[[best_j]])
+    cli::cat_line("\tconfidence interval:\t",
+                  min(tmp_e, na.rm = TRUE), "-", max(tmp_e, na.rm = TRUE))
+    cli::cat_line()
+    cli::cat_line("\tthreshold time:\t", num(object$threshold.time[[best_j]]))
   } else {
-    cat("\n\n\tnumber of ML clusters:\t", object$cluster[[peak]], sep = "")
-    cat("\n\tnumber of ML entities:\t", object$entity[[peak]], sep = "")
-    cat("\n\tthreshold time:\t", object$threshold.time[[peak]], "\n", sep = "")
+    cli::cat_line("\tnumber of ML clusters:\t", object$cluster[[peak]])
+    cli::cat_line("\tnumber of ML entities:\t", object$entity[[peak]])
+    cli::cat_line("\tthreshold time:\t", num(object$threshold.time[[peak]]))
   }
-  cat("\n")
+  cli::cat_line()
   invisible(object)
 }
 

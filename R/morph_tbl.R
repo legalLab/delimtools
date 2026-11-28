@@ -36,7 +36,7 @@ morph_tbl <- function(labels, sppVector, delimname = "morph") {
   }
 
   if (length(labels) != length(sppVector)) {
-    cli::cli_abort("Error: Please ensure that your number of labels is the same as your number of delimitations.")
+    cli::cli_abort("{.arg labels} and {.arg sppVector} must have the same length.")
   }
 
   delim <- tibble::tibble(labels = as.character(labels), sppVector = as.character(sppVector)) |>
