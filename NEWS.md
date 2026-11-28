@@ -1,3 +1,550 @@
+# delimtools (development version 0.4.3.9016)
+
+## Bug fixes
+
+* `delim_autoplot2()` now breaks the line joining the samples of a species
+  wherever the name in `species` changes, with `consensus = FALSE` as well
+  as with `consensus = TRUE`. Previously it did so only with
+  `consensus = TRUE`, and `species` had no effect otherwise. A delimited
+  species that lumps several named species is drawn as several segments.
+* `delim_autoplot2()` gives its own error when `tbl_labs` or `species` is
+  missing, instead of R's "argument is missing, with no default". It also
+  checks that `tbl_labs` is a data frame with at least two columns and that
+  `species` selects exactly one of its columns.
+
+## Minor improvements
+
+* `delim_autoplot2()`'s `species` can be given as a quoted name, a bare name
+  or a column position.
+* `delim_autoplot2()`'s documentation now describes the plot as points
+  joined by lines rather than as `geom_tile()` tiles, and explains the line
+  breaks.
+
+# delimtools (development version 0.4.3.9015)
+
+## Bug fixes
+
+* `delim_autoplot2()` now draws a species in black only if its samples are
+  monophyletic in `tr`, tested with `ape::is.monophyletic()` (for an
+  unrooted tree, if they are one side of a split). Previously it drew in
+  black any species whose samples were adjacent in the plotted tip order,
+  which includes paraphyletic grades. The two example trees now show some
+  of the geophagus groups in grey. Single-sample species still count as
+  monophyletic, and samples absent from `tr` are ignored in the test.
+* `delim_autoplot2()` now ties black to monophyletic and grey to
+  non-monophyletic explicitly. Before, a plot in which every species was
+  monophyletic would have drawn them all in grey.
+
+# delimtools (development version 0.4.3.9014)
+
+## Breaking changes
+
+* `delim_consensus()` now computes, by default, a frequency-difference
+  consensus (`method = "frequency"`, below) instead of a majority vote.
+  Calls that give `n_match` without `method` still take the majority vote
+  and give the same result as before, so only calls with neither argument
+  change: they no longer warn about a missing `n_match`. This includes
+  `delim_autoplot()` and `delim_autoplot2()` with their default
+  `n_match = NULL`, whose consensus bar now shows the frequency-difference
+  consensus.
+
+## New features
+
+* `delim_consensus()` gains `method` and `level`, with four consensus
+  methods besides the majority vote (`method = "majority"`). They are
+  adapted from consensus trees, with the groups of a delimitation in the
+  role of clades. Two groups conflict when they share samples but neither
+  contains the other. Groups are compared as sets of samples, so these
+  methods do not depend on the names given by `delim_join()`.
+  * `"frequency"` (the new default) keeps the groups found in more
+    delimitations than any group that conflicts with them
+    (frequency-difference consensus).
+  * `"loose"` keeps the groups that conflict with no delimitation (loose,
+    or semi-strict, consensus; Bremer's combinable components).
+  * `"greedy"` adds groups by decreasing support while they conflict with
+    none already accepted (greedy, or extended majority-rule, consensus).
+  * `"adams"` puts samples together if and only if every delimitation
+    does: the common refinement of the delimitations, which is what the
+    Adams consensus reduces to for partitions. Groups that are not a group
+    of any delimitation are named `adams_1`, `adams_2`, ...
+  * The groups kept by `"frequency"`, `"loose"` and `"greedy"` never
+    conflict, but may be nested. `level` resolves them into one
+    partition: `"support"` (default) keeps a group or the smaller groups
+    that make it up, whichever is found in more delimitations per sample;
+    `"fine"` always splits and `"coarse"` always lumps. Each consensus
+    group is a group of some delimitation and keeps its name.
+  * The result carries the attribute `"clusters"`: every candidate group
+    with its support, the delimitations it conflicts with, and whether it
+    was kept and selected. It explains why a group has no consensus.
+  * The aim is fewer samples without a consensus. On `geophagus_delims`
+    (8 delimitations, including the morphological species as an example;
+    137 haplotypes), the majority vote leaves 94 without a consensus at
+    `n_match = 6` and 9 at `n_match = 4`; `"loose"` leaves 6, and
+    `"frequency"`, `"greedy"` and `"adams"` none. With 10 delimitations of
+    1,500 simulated samples, each moving 10% of the samples at random,
+    the numbers are 1,463 (majority, 6 of 10), 1,196 (`"loose"`), 198
+    (`"frequency"`) and 24 (`"greedy"`): one dissenting delimitation is
+    enough to exclude a group from `"loose"`.
+  * Checked against brute-force definitions on 400 random sets of
+    delimitations (4,000 checks): the candidate groups and their support,
+    the groups kept, their compatibility, the partition, the optimality
+    of `level = "support"`, and `"adams"`. 3,000 samples with 10
+    delimitations take under half a second.
+  * Background, other consensus methods that could be added, and the
+    comparisons: `benchmark/consensus_methods_report.md`.
+
+# delimtools (development version 0.4.3.9013)
+
+## Minor improvements
+
+* All errors, warnings and messages of the R functions now use cli
+  (`cli_abort()`, `cli_warn()`, `cli_inform()`, `cli_alert_*()`), and
+  print and summary methods write through `cli::cat_line()`. This
+  converted the remaining base-R `stop()`, `warning()`, `message()`,
+  `cat()` and `writeLines()` calls in `abgd()`, `asap()` (and its shared
+  FASTA reader), `bgmyc()`, `gmyc()`, `mptp()`, `mptp_support()`,
+  `get_dwc()`, `min_brlen()`, `report_delim()`, `mptp_tbl()`,
+  `read_spart()`, `write_spart()` and the shared distance helpers.
+  Printed results are unchanged, except that trailing spaces are gone.
+  * `bgmyc()`: its progress line (with `quiet = FALSE`) is now a message,
+    not printed output, so `suppressMessages()` silences it.
+  * `mptp_tbl()`: the notes that tip-to-tip distances are below `minbrlen`
+    and that mPTP rooted an unrooted tree are now warnings, no longer
+    framed by blank lines.
+  * Removed "Error:" prefixes from several `cli_abort()` messages
+    (`asap_tbl()`, `delim_tbl()`, `morph_tbl()`).
+* The output of the C++ engines (ABGD, ASAP, GMYC/bGMYC, mPTP) is now
+  reported through cli instead of being printed with `Rprintf()`:
+  progress and information lines (distance model, bGMYC progress and
+  acceptance rates, mPTP log-likelihoods and number of species) are
+  messages, shown as written with `cli::cli_verbatim()`; diagnostics that
+  the original tools printed before stopping are warnings
+  (`cli::cli_warn()`). `suppressMessages()` and other condition handlers
+  now work on them, and nothing goes to standard output.
+  * Lines are passed whole from `src/shared_r.h` (`r_printf()`,
+    `r_warnf()`) to the internal `.cpp_message()`. An R error while a line
+    is shown (e.g. from a calling handler, or a warning turned into an
+    error) unwinds through the C++ code safely with `R_UnwindProtect()`.
+  * `C_bgmyc_mcmc` is now wrapped like every other entry point: an
+    interrupt during sampling becomes an "interrupted" error after the RNG
+    state is saved, instead of jumping over C++ code.
+  * Dropped the `doneJC` debugging line that ABGD printed after JC69
+    distances.
+  * Results are unchanged: `abgd()` (simple and JC69), `asap()`, `gmyc()`,
+    `bgmyc()` and `mptp()` on `geophagus` are identical to those of
+    0.4.3.9012.
+
+## Bug fixes
+
+* `bgmyc()` now accepts a BEAST tree read with `treeio::read.beast()`
+  (class `treedata`), as documented. It converted the tree for the engine
+  but then read the tip labels from the original object, and failed with
+  "$ operator not defined for this S4 class".
+* `mptp_tbl()`: the check of tip-to-tip distances against `minbrlen`
+  compared the values as formatted strings (so that, e.g., "10" sorted
+  before "9"); it now compares numbers.
+* `best_partition()` on an `asap` object without partitions now gives its
+  intended error instead of "argument is of length zero".
+
+# delimtools (development version 0.4.3.9012)
+
+## Minor improvements and bug fixes
+
+* `unit_tree()` now checks that `tree` is rooted, binary and ultrametric,
+  with non-negative branch lengths and unique tip labels, as `delineate()`
+  does, instead of leaving it to `delineate()`.
+* `read_spart()` (and the `*_tbl()` functions reading SPART files) stops
+  with a clear message naming the individual when the
+  `Individual_assignment` block lists an individual twice; before, the
+  table could not be built and the error was obscure.
+* `abgd(k80_method = "ml")` (the likelihood K80 distance) no longer prints
+  a `seq:<i>` progress line for every sequence, inherited from the
+  original ABGD code.
+* `print.diagnostic_chars()`: removed an unused computation.
+
+# delimtools (development version 0.4.3.9011)
+
+## New features
+
+* `delineate()` delimits species with the speciation-completion model of
+  DELINEATE (Sukumaran, Holder & Knowles 2021), reimplemented in C++
+  (`src/delineate_r.cpp`) from the paper and the published code
+  (BSD-3-clause). It takes a rooted, ultrametric tree whose tips are lineages, 
+  and the known species of some of them.
+  * The model: speciation is completed along the branches at a rate σ.
+    Two lineages are the same species if and only if no completion event
+    lies on the path between them, so paraphyletic species are allowed.
+  * σ is estimated by maximum likelihood from the known species on the
+    tree pruned to them, with a confidence interval of 1.96
+    log-likelihood units, or it can be given (`sigma`). As in DELINEATE,
+    σ = 0 when all known lineages are one species and σ = ∞ when every
+    known species has a single lineage.
+  * The result lists every partition consistent with the known species,
+    with its probability, its probability given the known species, and
+    whether it is in the 95% credible set (`prob_set`). For each
+    unassigned lineage, it gives the probability of belonging to each
+    known species or to a new one.
+  * `delineate_tbl()` returns a partition (by rank) as the usual
+    `labels` + partition tibble, with integer species numbers so that
+    `delim_join()` can combine it with other methods; `names = TRUE`
+    gives the known species' names and `new_1`, `new_2`, ... instead.
+  * `unit_tree()` prepares single-locus data: it reduces an ultrametric
+    gene tree to one tip per group of a delimitation (e.g. GMYC or ASAP
+    groups), warning about groups that are not monophyletic. It remembers 
+    the samples, so `delineate_tbl()` returns species for every sample.
+  * The total probability of the known species (hence σ) and the
+    marginal probabilities of the unassigned lineages are computed
+    exactly without listing the partitions, in time that grows with the
+    numbers of lineages and known species, not exponentially: a tree of
+    1,000 lineages with 202 unassigned takes 0.2 s (σ recovered as 1.40
+    for a simulated 1.5; 99% of unassigned lineages get their true
+    species as the most probable).
+  * Listing the partitions, as DELINEATE does, still grows exponentially
+    with the number of unassigned lineages. On a 30-lineage tree with 16
+    known: 10 unassigned give 180,000 partitions in 0.5 s (74 s with a
+    pure-R version of the same algorithm), 12 give 1.8 million (4 s), 13
+    give 5.6 million (15 s). `max_memory` (GB, default 2) stops larger
+    runs with a warning; `sigma` and the marginals are still returned.
+    `max_partitions` (default 10,000) limits the partitions returned; the
+    credible set and cumulative probabilities use all of them.
+    Partitions tied with the last one of the credible set are included
+    in it.
+  * Checks:
+    * DELINEATE's own test values (probabilities that given sets of
+      lineages form one species, σ = 0.02) are reproduced to within 3e-11.
+    * All partition probabilities equal those of a brute-force sum over
+      every set of branches with completion events, on 200 random trees
+      with random known species (6,097 partitions).
+    * The σ estimate equals a grid search, and both ends of its
+      confidence interval lie 1.96 log-likelihood units below the
+      maximum.
+    * The C++ engine reproduces the pure-R version on 300 random trees
+      (38,121 partitions; probabilities, totals and marginals within
+      6e-15) and its σ estimates (within 4e-12).
+  * On `geophagus`, with the 21 GMYC groups of `geophagus_delims` as
+    lineages and the morphological species known for 15 of them, σ = 22
+    (10–43). The most probable partition has 17 species (probability
+    0.18, 277 partitions in the 95% set). With only 12 of the 21
+    groups known (9 unassigned), the 434,000 partitions take 3 s. With ASAP
+    groups as lineages, every known species covers a single lineage, so
+    σ = ∞ and every lineage is a species: the method needs known species
+    spanning several lineages.
+
+# delimtools (development version 0.4.3.9010)
+
+## Breaking changes
+
+* `resl()`: the refinement step is now aligned with `rdmpage/resl`
+  (R. Page, MIT licence, github.com/rdmpage/resl), an open
+  reimplementation of RESL tuned against BOLD's BINs. Results change
+  (e.g. `geophagus`: 15 clusters instead of 12). The changes are:
+  * MCL edges are weighted 1 − p/`threshold` instead of 1 − p.
+  * The default `inflation` is 1.2–2.4 instead of 1.0–2.4: at 1.0, MCL
+    does not cluster.
+  * Pruning keeps the largest entry of each column, MCL stops at a
+    change below 1e-6 (at most 100 rounds), and each sequence joins the
+    attractor that holds most of its flow.
+  * Identical sequences are collapsed into haplotypes before MCL (from
+    BOLD's patent US20160103958A1), and the silhouette is weighted by the
+    number of sequences per haplotype, skipping haplotypes alone in their
+    cluster.
+  * New argument `min_silhouette` (default 0.15): an MCL split is kept
+    only if its mean silhouette reaches it; otherwise the single-linkage
+    OTUs are kept.
+  * New argument `min_separation` (default 0.01): clusters split by MCL
+    whose nearest sequences are closer than 1% are merged back. No two
+    BINs in BOLD's published BIN registry are closer than 0.965%, which
+    suggests a similar rule in BOLD. `NULL` switches it off.
+
+  As before, and unlike `rdmpage/resl`, OTUs within 4.4% of each other are
+  combined into units before MCL, as the paper describes. There is no
+  minimum overlap between sequences, so short alignments can be used.
+  The `refinement` table gains the columns `n_haplotypes` and `merged`.
+* Validation against BOLD's BINs, on seven of the eight benchmark
+  datasets of Ratnasingham & Hebert (2013): BOLD public data from
+  `rdmpage/resl`, CC BY-SA 4.0, aligned to a full-length reference
+  sequence; DS-LEPNA1 (11,144 sequences) was left out for size. The
+  score is the pair F1 against BOLD's BINs:
+
+  | | mean F1 | clusters identical to a BOLD BIN |
+  |---|---|---|
+  | single linkage only | 0.918 | 1,679 |
+  | `resl()` of 0.4.3.9007 | fails on 2 of 7 datasets | – |
+  | new `resl()`, `min_separation = NULL` | 0.9783 | 1,763 |
+  | new `resl()`, `min_separation = 0.01` (default) | 0.9785 | 1,766 |
+  | new `resl()`, `min_separation = 0.015` | 0.9736 | 1,766 |
+
+  Per dataset, the scores are close to those reported by `rdmpage/resl`
+  (e.g. DS-FISHAUS1 0.996, DS-BEEIRE1 0.972). The silhouette floor of
+  0.15 made no difference on these data.
+
+## Bug fixes
+
+* `resl()` of 0.4.3.9007 stopped with "missing value where TRUE/FALSE
+  needed" on some data (2 of the 7 BOLD benchmark datasets). Its MCL
+  pruning could empty a whole column of the matrix, which then became
+  NaN when normalised. Pruning now keeps each column's largest entry and
+  empty columns are guarded.
+
+# delimtools (development version 0.4.3.9009)
+
+## Internals
+
+* The code that the newer methods borrow from the ABGD engine now lives
+  in shared files, so the ABGD files hold ABGD only. `src/abgd_r.cpp`,
+  `src/abgd_io.cpp`, `src/abgd.h` and `R/abgd.R` are again identical to
+  0.4.3.9002; `src/abgd_core.cpp` differs only in the name of the header
+  it includes.
+  * `src/abgd_seqbits.h` (bit-parallel site counting) is now
+    `src/shared_seqbits.h`, outside the `abgd` namespace. The
+    gap-against-base count used by `tcs(gaps = "fifth")` is a separate
+    method, so the counting done for `abgd()` is exactly that of
+    0.4.3.9002.
+  * The distance call used by `.dna_dist()` (and thus `tcs()`, `kot()`,
+    `resl()`) moved from `src/abgd_r.cpp` to `src/dist_r.cpp` and is
+    renamed `dist_call`. It still uses the distance models of the ABGD
+    engine, unchanged.
+  * Results are unchanged: the ABGD/ASAP regression suites (135 and 277
+    analyses) give identical results and console output, and the checks
+    of `tcs()`, `kot()`, `resl()`, `diagnostic_chars()`, `delim_compare()`,
+    `delim_summary()` and the SPART functions all pass as before.
+
+# delimtools (development version 0.4.3.9008)
+
+## New features
+
+* `diagnostic_chars()` finds the diagnostic characters of each group
+  (species, cluster) of a delimitation. A diagnostic character is an
+  alignment position at which the group's character states never occur
+  in any sequence outside the group. The delimitation is given as a
+  `labels` + partition data frame: the output of a `*_tbl()` function, of
+  `delim_join()` or of `delim_consensus()`. `group` chooses the column
+  (default: the only one, or `"consensus"`). The result is a named list
+  with one tibble per group, giving `position`, `state`, `other_states`
+  (states found outside the group), `fixed` (one state in the group), `n`
+  and `n_missing` (members with no data there). It has a `print` method
+  summarising the number of characters per group.
+  * Gaps are informative by default: a gap is a fifth character state,
+    so indels can be diagnostic, which matters for rDNA and other
+    non-coding markers. Gaps at the start and end of a sequence
+    (unsequenced ends) are always missing data. `gaps = "missing"`
+    treats all gaps as missing.
+  * IUPAC ambiguity codes stand for any of their bases, conservatively:
+    a group state that an outside ambiguity code could represent is not
+    diagnostic, and a member's ambiguity code must fit the group's
+    states. N and `?` are missing.
+  * `polymorphic = FALSE` keeps only positions where the group is fixed
+    for one state (CAOS "pure" characters). By default, a position where
+    the group has several states, none of which occurs outside it, is
+    also diagnostic.
+  * Sequences without a group (`NA`, e.g. no consensus in
+    `delim_consensus()`) get no diagnostic characters. A message lists
+    them, and they are returned in the attribute `"no_consensus"`. By
+    default they still count as sequences outside every group, so a
+    character shared with an unresolved sequence is not diagnostic;
+    `unassigned = "ignore"` leaves them out. Sequences of the alignment
+    that are not in the delimitation (e.g. when it lists one sequence per
+    haplotype) are left out, with a message.
+  * Only single positions are searched. Combinations of positions that
+    are jointly diagnostic (as in MolD or DeSignate) are not.
+  * Checks: identical to a separate site-by-site reference on a hand-made
+    example and on 60 random alignments with ambiguity codes, gaps and
+    missing data, under every combination of `gaps` and `polymorphic`.
+    On the `geophagus` consensus delimitation (9 groups, 94 sequences
+    without consensus), each group has 1 to 18 diagnostic characters; the
+    run takes 0.1 s.
+
+# delimtools (development version 0.4.3.9007)
+
+## New features
+
+* `resl()` clusters sequences with a reimplementation of RESL (Refined
+  Single Linkage; Ratnasingham & Hebert 2013), the algorithm behind
+  BOLD's Barcode Index Numbers (BINs). `resl_tbl()` returns the usual
+  `labels` + partition tibble, either of the final clusters or of the
+  single-linkage OTUs (`type = "single_linkage"`). The steps are:
+  1. uncorrected p-distances over sites where both sequences have A, C,
+     G or T;
+  2. single linkage at 2.2% (strictly below), as in BOLD;
+  3. OTUs within 4.4% of each other combined into units;
+  4. each unit of at least 3 sequences with some variation re-clustered
+     by Markov clustering (MCL) at inflation values 1.0 to 2.4 in steps
+     of 0.2, as in BOLD;
+  5. the partition with the highest mean silhouette width kept, among
+     the MCL partitions and the unit's single-linkage OTUs.
+
+  BOLD's code is not public and parts of the method are not published, so
+  the results approximate BINs but will not reproduce them. The choices
+  made where the paper is silent are listed in `?resl`:
+  * the MCL graph links sequences closer than the single-linkage
+    threshold, weighted by similarity, with self-loops;
+  * MCL stops when the matrix no longer changes, after at most 200
+    rounds;
+  * each sequence joins the attractor it flows to most;
+  * the silhouette is computed on the p-distances, with one group scoring
+    0.
+
+  `resl()` does not apply BOLD's eligibility filters (at least 500 bp,
+  under 1% ambiguous bases, no stop codons) and does not align sequences.
+  Units larger than `max_unit` (default 2,000 sequences) keep their
+  single-linkage OTUs, with a warning, because the cost of MCL grows with
+  the cube of the unit size.
+  * Checks: the single-linkage OTUs equal `hclust(method = "single")`;
+    the silhouette equals `cluster::silhouette()`; MCL splits two
+    cliques joined by one edge, and a chain of two groups 5% apart joined
+    through intermediate sequences, which single linkage lumps into one
+    OTU.
+  * On `geophagus` (354 sequences, 3.4 s), single linkage gives 9 OTUs.
+    MCL splits the largest unit (336 sequences, 7 OTUs) into 10
+    clusters, raising its silhouette from 0.70 to 0.72, for 12 clusters
+    in all. 3,000 sequences take about 5 s.
+
+# delimtools (development version 0.4.3.9006)
+
+## New features
+
+* `delim_compare()` gains the Ctax index (taxonomic index of
+  congruence; Miralles & Vences 2013), computed as LIMES does (Ducasse et
+  al. 2020; code at github.com/iTaxoTools/LIMES, v2.0.1). A partition
+  into k groups proposes k − 1 species boundaries. Ctax is the number of
+  boundaries shared by two partitions (those of the finest partition
+  coarser than both, i.e. groups linked through shared samples) divided
+  by the number proposed by either (those of their common refinement, the
+  non-empty intersections of their groups). It is `NA` when both
+  partitions are a single group. `"ctax"` is now part of the default
+  `index`. A new argument `common = TRUE` removes samples without a group
+  in every partition before comparing, as LIMES does; by default samples
+  are still skipped pair by pair.
+* `delim_summary()` gives one row per partition: the number of samples
+  used, the number of groups, and the two per-partition indices of LIMES:
+  * Rtax (relative taxonomic resolving power): the partition's k − 1
+    boundaries divided by the number of boundaries proposed by any
+    partition in the table (the number of groups of their common
+    refinement, minus one). It therefore depends on the other partitions
+    compared.
+  * mCtax: the mean Ctax of the partition with every other one, skipping
+    undefined values.
+
+  As in LIMES, samples without a group in every partition are removed
+  first, with a message.
+* Validation: on the LIMES example SPART files (Mantella files 4, 5 and
+  6 combined: 10 partitions, 62 samples; mtDNA files 1 and 2 combined: 12
+  partitions, 160 samples), the numbers of groups, Rtax and mCtax of
+  every partition and the Ctax and match ratio of all 111 pairs equal
+  the values of the LIMES code. They also agree on small examples with
+  singletons, crossing partitions, single-group partitions and samples
+  missing from a partition. The reference values come from a
+  reimplementation of the LIMES functions, not from running LIMES.
+
+# delimtools (development version 0.4.3.9005)
+
+## New features
+
+* `kot()` delimits species with the K/θ method of Birky (2013) ("4×
+  rule"), following KoT (Spöri et al. 2021). Distances are raw
+  p-distances over sites where both sequences have A, C, G or T. The tree
+  is a neighbour-joining tree of the unique haplotypes, rooted at its
+  midpoint, or a binary tree given by the user. From the tips to the
+  root, the two sides of each node are compared through their closest
+  pair of groups. Within a group θ = π/(1 − 4π/3), with a group of one
+  sequence counted as n = 2 and π = 0 replaced by 2/(L·n(n − 1)).
+  Between groups, K is the Jukes–Cantor distance of the mean p. When
+  K / max(θ) ≥ `threshold` (default 4, probability ≥ 0.95), the groups
+  are separate species; otherwise they are merged. A `transitive` option
+  reproduces KoT's transitivity. All tested nodes, with K, both θ and the
+  ratio, are returned in `comparisons`. `kot_tbl()` returns the usual
+  tibble. The `geophagus` example (354 sequences, 246 haplotypes) gives
+  28 species in 0.15 s, identical to a separate per-individual
+  reference implementation using `ape::dist.dna()` distances.
+  * KoT itself compares the first group listed on each side of a node,
+    not the closest one. KoT's documentation and Birky (2013) describe
+    the closest one, so `kot()` uses that. Results can therefore differ
+    from KoT when a side already holds several species. Bootstrap
+    support of clades (Birky's 70% criterion) is not used.
+
+# delimtools (development version 0.4.3.9004)
+
+## New features
+
+* `tcs()` delimits species as statistical parsimony networks (TCS;
+  Templeton et al. 1992, Clement et al. 2000). Sequences differing at no
+  more sites than the 95% connection limit are joined, and each group of
+  sequences joined directly or through others is one network. Only the
+  partition is computed: intermediate haplotypes and loops are not
+  reconstructed, as they do not change it. The connection limit comes
+  from the probability of parsimony of Templeton et al. (1992), with the
+  integrals taken on a log scale; it can also be given directly
+  (`conlimit`). Gaps are treated as missing data, or as a fifth state
+  (`gaps = "fifth"`, with the gaps of unsequenced ends still missing).
+  IUPAC codes count as a difference only when they share no base with
+  the other sequence. `tcs_tbl()` turns the result into the usual
+  `labels` + partition tibble. Errors and warnings use `cli`; `tcs()`
+  warns when `prob` is given together with `conlimit` (it is then
+  ignored), and `tcs_tbl()` warns about labels in `haps` that are not in
+  the result. 354 `geophagus` sequences take 0.08 s and
+  3,000 sequences 3 s.
+  * Compared with `haplotypes::parsimnet()`: with gaps as missing, the
+    numbers of differences and the networks are identical on
+    `geophagus`. Its probabilities of parsimony are inaccurate (it
+    integrates over [0, 1] and misses the narrow peak of the
+    likelihood), so its connection limit differs for some alignment
+    lengths, e.g. 8 instead of 7 for 345 sites and from 1,000 sites on.
+    Its fifth-state mode counts unsequenced ends as differences. It also
+    fails to build the networks of the gapped `geophagus` alignment.
+* `parsimnet_tbl()`, which turns `haplotypes::parsimnet()` results into
+  the same tibble, is now documented and exported (`haplotypes` is
+  suggested, not required). Its error message for a non-`DNAbin` input
+  no longer fails itself, and it also accepts `DNAbin` matrices.
+
+## Internals
+
+* `.dna_dist(counts = TRUE)` also returns `gap_base`, the number of sites
+  where one sequence has a gap and the other a base, and with
+  `acgt = TRUE` `acgt_sites` / `acgt_diff`, the counts of a raw p-distance
+  with pairwise deletion of everything but A, C, G and T. All are counted
+  in the bit-parallel engine.
+
+# delimtools (development version 0.4.3.9003)
+
+## New features
+
+* `read_spart()` and `write_spart()` read and write species partitions in
+  the matricial (text) SPART format (Miralles et al. 2022), used by
+  iTaxoTools, LIMES, ABGD and ASAP. `read_spart()` returns the tibble
+  used by `delim_join()`, one column per spartition, named after the
+  spartition labels. `write_spart()` takes any such table (for example
+  the output of `delim_join()` or a `*_tbl()` function). Groups are
+  renumbered 1, 2, ... in each spartition, because SPART requires integer
+  subsets, and `NA` is written as `?`. A write/read round trip keeps
+  every partition of `geophagus_delims` and the labels. SPART-XML and
+  scores are not supported yet.
+* `delim_compare()` computes agreement indices between every pair of
+  partitions in a table: match ratio (Ahrens et al. 2016), Rand index,
+  adjusted Rand index (Hubert & Arabie 1985) and the Jaccard index on
+  pairs of samples placed together. Group names do not need to be
+  consistent across columns, and samples missing from either partition
+  are skipped pair by pair. The match ratio equals `match_ratio()`
+  without its rounding to two decimals. All indices come from one
+  cross-tabulation, so the cost is linear in the number of samples. The
+  Ctax, mCtax and Rtax indices of LIMES are not implemented: their
+  published definitions count "speciation events" without saying how
+  these are derived from a partition.
+
+## Internals
+
+* New internal building blocks for upcoming delimitation methods:
+  * `.dna_dist()`: pairwise distances of an alignment from the C++ ABGD
+    engine (any `abgd()` model), optionally with the raw counts
+    (differences and compared sites). Its distances are identical to
+    `abgd()$dist_matrix` for every model.
+  * `.components()`: connected components of a graph given as an edge
+    list, by union-find in C++ (`src/graph_r.cpp`), and
+    `.single_linkage()`, groups of a distance matrix linked at a
+    threshold. These give the same partitions as
+    `cutree(hclust(method = "single"))`.
+  * `.as_delim_tbl()`: the standard `labels` + partition tibble of the
+    `*_tbl()` functions.
+
 # delimtools (development version 0.4.3.9002)
 
 ## Breaking changes

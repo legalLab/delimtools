@@ -3,7 +3,12 @@
 S3method(best_partition,abgd)
 S3method(best_partition,asap)
 S3method(print,asap)
+S3method(print,delineate)
+S3method(print,diagnostic_chars)
 S3method(print,gmyc)
+S3method(print,kot)
+S3method(print,resl)
+S3method(print,tcs)
 S3method(spec.list,gmyc)
 S3method(summary,asap)
 S3method(summary,bgmyc_fit)
@@ -27,9 +32,14 @@ export(collapse_others)
 export(delim_autoplot)
 export(delim_autoplot2)
 export(delim_brewer)
+export(delim_compare)
 export(delim_consensus)
 export(delim_join)
+export(delim_summary)
 export(delim_tbl)
+export(delineate)
+export(delineate_tbl)
+export(diagnostic_chars)
 export(drop_sequences)
 export(dwc_terms)
 export(get_delim_cols)
@@ -40,6 +50,8 @@ export(gmyc_tbl)
 export(hap_collapse)
 export(hap_unite)
 export(haplotype_tbl)
+export(kot)
+export(kot_tbl)
 export(locmin_ci)
 export(locmin_tbl)
 export(match_ratio)
@@ -50,23 +62,39 @@ export(mptp_ci)
 export(mptp_mcmc)
 export(mptp_support)
 export(mptp_tbl)
+export(parsimnet_tbl)
 export(ptp)
 export(ptp_tbl)
+export(read_spart)
 export(report_delim)
+export(resl)
+export(resl_tbl)
 export(spec.list)
-importFrom(ape,branching.times)
-importFrom(ape,dist.dna)
-importFrom(ape,is.binary)
-importFrom(ape,is.ultrametric)
-importFrom(ape,read.dna)
+export(tcs)
+export(tcs_tbl)
+export(unit_tree)
+export(write_spart)
+importFrom(ape,
+  branching.times,
+  dist.dna,
+  is.binary,
+  is.ultrametric,
+  read.dna
+)
 importFrom(ggtree,"%<+%")
 importFrom(methods,is)
-importFrom(rlang,":=")
-importFrom(rlang,.data)
-importFrom(stats,optim)
-importFrom(stats,pchisq)
-importFrom(stats,rpois)
-importFrom(stats,setNames)
-importFrom(tools,file_path_as_absolute)
-importFrom(tools,file_path_sans_ext)
+importFrom(rlang,
+  ":=",
+  .data
+)
+importFrom(stats,
+  optim,
+  pchisq,
+  rpois,
+  setNames
+)
+importFrom(tools,
+  file_path_as_absolute,
+  file_path_sans_ext
+)
 useDynLib(delimtools, .registration = TRUE)

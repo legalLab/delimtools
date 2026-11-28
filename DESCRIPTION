@@ -1,7 +1,7 @@
 Type: Package
 Package: delimtools
 Title: Helper Functions for Species Delimitation Analysis
-Version: 0.4.3
+Version: 0.4.3.9016
 Authors@R: c(
     person("Pedro", "Bittencourt", , "pedro.sennabittencourt@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-4074-3541")),
@@ -43,6 +43,7 @@ Suggests:
     ggfun,
     ggplot2,
     gtools,
+    haplotypes,
     here,
     knitr,
     patchwork,
@@ -59,7 +60,7 @@ Suggests:
     withr
 Encoding: UTF-8
 LazyData: true
-RoxygenNote: 8.0.0
+RoxygenNote: 8.1.1
 Roxygen: list(markdown = TRUE)
 NeedsCompilation: yes
 Packaged: 2025-03-05 21:16:14 UTC; pedro
