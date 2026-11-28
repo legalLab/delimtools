@@ -1,12 +1,15 @@
 #' Plot Phylogenetic Trees With Species Delimitation Partitions
 #'
 #' @description
-#' `delim_autoplot2()` returns a phylogenetic tree plotted using `ggtree` alongside
-#' with a customized tile plot using [geom_tile][ggplot2::geom_tile] combined by
-#' [wrap_plots][patchwork::wrap_plots].
+#' `delim_autoplot2()` returns a phylogenetic tree plotted using `ggtree`
+#' alongside the species delimitations, drawn as points joined by lines
+#' ([geom_point][ggplot2::geom_point], [geom_line][ggplot2::geom_line]), and
+#' combined by [wrap_plots][patchwork::wrap_plots].
 #'
 #' @inheritParams delim_autoplot
-#' @param species column name in `tbl_labs` which contains species names for each tip of the tree.
+#' @param species Column of `tbl_labs` holding the species name of each
+#'   sample, given as a name (`"scientificName"` or `scientificName`) or a
+#'   position.
 #'
 #' @details
 #' `delim_autoplot2()` is a wrapper for tree plotting with associated data implemented
@@ -18,6 +21,10 @@
 #' not. Single-sample species count as monophyletic. If `tr` is unrooted, a
 #' species is monophyletic if it is one side of a split of the tree (see
 #' [ape::is.monophyletic()]). Samples absent from `tr` are ignored in the test.
+#'
+#' In each column, the samples of a species are joined by a line, which is
+#' broken where the species name in `species` changes: a delimited species
+#' that lumps several named species is drawn as several segments.
 #' 
 #' @return
 #' A `patchwork` object.
@@ -60,13 +67,23 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
     ))
   }
 
-  if (is.null(tbl_labs)) {
+  if (missing(tbl_labs) || is.null(tbl_labs)) {
     cli::cli_abort("Argument {.arg tbl_labs} not provided. Please provide one or use {.fn delim_autoplot} instead.")
   }
+  if (!is.data.frame(tbl_labs) || ncol(tbl_labs) < 2L) {
+    cli::cli_abort(c("{.arg tbl_labs} must be a data frame with at least two columns.",
+      "i" = "The first holds the tip labels of {.arg tr}, the second the labels to plot."
+    ))
+  }
 
-  if (is.null(species)) {
+  if (missing(species) || rlang::quo_is_null(rlang::enquo(species))) {
     cli::cli_abort("Argument {.arg species} not provided. Please provide one or use {.fn delim_autoplot} instead.")
   }
+  species_col <- tidyselect::eval_select(rlang::enquo(species), tbl_labs, allow_rename = FALSE)
+  if (length(species_col) != 1L) {
+    cli::cli_abort("{.arg species} must select one column of {.arg tbl_labs}, not {length(species_col)}.")
+  }
+  species_of <- tbl_labs[[species_col]][match(delim$labels, tbl_labs[[1]])]
 
   if (ape::is.ultrametric(tr@phylo)) {
     p <- ggtree::ggtree(tr, ladderize = TRUE, color = "grey50", size = 1) %<+% tbl_labs
@@ -93,7 +110,7 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
   if (consensus == TRUE) {
     # reorder and turn into long format
     delim_long <- delim |>
-      dplyr::mutate(species = dplyr::pull(tbl_labs, {{ species }})[match(.data$labels, dplyr::pull(tbl_labs, 1))]) |>
+      dplyr::mutate(species = species_of) |>
       dplyr::arrange(match(.data$labels, ggtree::get_taxa_name(pp))) |>
       delimtools::delim_consensus(n_match = n_match) |>
       dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>
@@ -143,7 +160,7 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
       ggtree::geom_treescale(color = "grey50", linesize = 1, fontsize = 3, y = ggfun::yrange(delim_tile_bw)[1])
   } else {
     delim_long <- delim |>
-      dplyr::mutate(species = dplyr::pull(tbl_labs, {{ species }})[match(labels, dplyr::pull(tbl_labs, 1))]) |>
+      dplyr::mutate(species = species_of) |>
       dplyr::arrange(match(.data$labels, ggtree::get_taxa_name(pp))) |>
       dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>
       tidyr::pivot_longer(
@@ -159,7 +176,7 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
         labels = as.factor(.data$labels) |> forcats::fct_inorder() |> forcats::fct_rev()
       ) |>
       dplyr::group_by(.data$spp) |>
-      dplyr::mutate(interaction = interaction(.data$method, .data$spp)) |>
+      dplyr::mutate(interaction = interaction(.data$method, .data$species, .data$spp)) |>
       dplyr::ungroup() |>
       dplyr::group_by(.data$method) |>
       dplyr::arrange(.data$labels, .by_group = TRUE) |>

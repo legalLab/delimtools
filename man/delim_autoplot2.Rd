@@ -37,7 +37,9 @@ Default to NULL.}
 first column must match tip labels of the \code{tr} object, while the second column
 should have customized labels.}
 
-\item{species}{column name in \code{tbl_labs} which contains species names for each tip of the tree.}
+\item{species}{Column of \code{tbl_labs} holding the species name of each
+sample, given as a name (\code{"scientificName"} or \code{scientificName}) or a
+position.}
 
 \item{hexpand}{Numeric. Expand xlim of tree by a ratio of x axis range. Useful if
 tiplabels become truncated when plotting. Default to \code{0.1}.}
@@ -50,9 +52,10 @@ Defaults to \code{c(0.5, 0.2)}.}
 A \code{patchwork} object.
 }
 \description{
-\code{delim_autoplot2()} returns a phylogenetic tree plotted using \code{ggtree} alongside
-with a customized tile plot using \link[ggplot2:geom_tile]{geom_tile} combined by
-\link[patchwork:wrap_plots]{wrap_plots}.
+\code{delim_autoplot2()} returns a phylogenetic tree plotted using \code{ggtree}
+alongside the species delimitations, drawn as points joined by lines
+(\link[ggplot2:geom_point]{geom_point}, \link[ggplot2:geom_line]{geom_line}), and
+combined by \link[patchwork:wrap_plots]{wrap_plots}.
 }
 \details{
 \code{delim_autoplot2()} is a wrapper for tree plotting with associated data implemented
@@ -64,6 +67,10 @@ in black if its samples are monophyletic in \code{tr} and in grey if they are
 not. Single-sample species count as monophyletic. If \code{tr} is unrooted, a
 species is monophyletic if it is one side of a split of the tree (see
 \code{\link[ape:is.monophyletic]{ape::is.monophyletic()}}). Samples absent from \code{tr} are ignored in the test.
+
+In each column, the samples of a species are joined by a line, which is
+broken where the species name in \code{species} changes: a delimited species
+that lumps several named species is drawn as several segments.
 }
 \examples{
 # create labels
