@@ -1,3 +1,213 @@
+# delimtools (development version 0.4.3.9025)
+
+## New features
+
+* `delim_compare()` gains information-theoretic indices, computed from the
+  entropies (in bits) of the two partitions and of their cross-tabulation:
+  * `"vi"`: the variation of information (Meila 2007), the information
+    lost and gained in going from one partition to the other. A distance
+    (it obeys the triangle inequality), from 0 for identical partitions to
+    at most log2 of the number of samples.
+  * `"nvi"`: the variation of information divided by the joint entropy,
+    a distance between 0 and 1, as in Piikun (Sukumaran & Meila 2024).
+  * `"ami"`: the adjusted mutual information (Vinh et al. 2010), corrected
+    for chance with the expected mutual information under random
+    assignment: 1 for identical partitions, about 0 for unrelated ones (a
+    mean of -0.002 over 200 random pairs).
+  * `"cond_entropy"`: the two conditional entropies, in the columns
+    `h_1_given_2` and `h_2_given_1`, whose sum is the variation of
+    information. They show the direction of a disagreement, which no other
+    index does: `h_1_given_2` is 0 when the second partition only splits
+    groups of the first. In `geophagus_delims`, ptp only splits groups of
+    asap (`h_1_given_2` = 0, `h_2_given_1` = 0.10), and mptp is almost a
+    pure lumping of gmyc (1.24 against 0.04 bits).
+
+  They are included in the default `index` (all), so the output of
+  `delim_compare()` has five more columns; the existing columns are
+  unchanged.
+* `delim_summary()` gains the column `entropy`: the entropy of each
+  partition in bits, which grows with the number of groups and the evenness
+  of their sizes and, unlike Rtax, does not depend on the other partitions.
+
+## Documentation
+
+* The vignette describes the new indices of `delim_compare()` and
+  `delim_summary()`.
+* New vignette section "Misidentified sequences" on `delim_misid()`: the
+  two kinds of case, the four terms and the scoring of each study as one
+  event, applied to the frequency-difference consensus with the bootstrap
+  trees (`geophagus_bootstraps`). It lists the displaced sequences per
+  study (*G. proximus* in *G. sveni*, and *G. surinamensis* in
+  *G. altifrons* in two studies, with probabilities near 1) and the four
+  terms of each case, explains why *G. neambi* comes out near 0, and
+  states the limitations.
+* The vignette subtitle gives the version as 0.4.3.9025.
+
+# delimtools (development version 0.4.3.9024)
+
+## New features
+
+* New function `delim_misid()`: the probability that the sequences of a
+  named species found in the lineage of another species are misidentified
+  samples of that species, rather than biological or taxonomic
+  non-monophyly (incomplete lineage sorting, introgression, or a species
+  not distinct in the marker). It takes a delimitation or consensus as the
+  lineages (`delim`, `partition`), the aligned sequences (`dna`), their
+  names (`labels`, `sppVector`), and optionally bootstrap or posterior
+  trees on the haplotypes (`trees`) and the source of each sequence
+  (`event`, such as the study). The sequences are collapsed into
+  haplotypes with `haplotype_tbl()` (or `hap_tbl`).
+  * Two kinds of case: *displaced* (sequences of a species in a lineage
+    that is not its home lineage, the one holding most of its sequences)
+    and *shared lineage* (a species without a lineage of its own, sharing
+    the home lineage of a larger species). Each case is split by `event`,
+    since the sequences of one source are not independent errors.
+  * The evidence is a log-likelihood ratio, the sum of four terms, each
+    bounded by `clamp`: a *distinct main lineage* (is the rest of the
+    species a separate lineage from the host? from a logistic regression of
+    between- against within-lineage distances, which rises with distance),
+    *one-way mixing* (does the host also mix into the species?), *placement
+    support* (share of `trees` placing the sequences with the host) and
+    *haplotype sharing* (a misidentified sample usually carries a host
+    haplotype already sampled, with the Good-Turing probability of the
+    host's haplotypes, against `p_share` for a separate lineage). Two
+    sequences count as the same haplotype when they do not differ at any
+    site where both have A, C, G or T (`match = "compatible"`, default) or
+    when `haplotype_tbl()` collapses them (`match = "exact"`); no
+    difference is tolerated. The posterior uses `prior`.
+  * The result is a tibble with one row per case and event, listing its
+    sequences (`sequences`: for a displaced case, the displaced sequences),
+    the host, the distances, each term, `log_lr` and `p_misid`.
+  * On `geophagus`, with the consensus of `geophagus_delims` and one event
+    per study, the *G. proximus* sequences of the Upper Paraná (in
+    *G. sveni*) and the *G. surinamensis* sequences of two studies (in
+    *G. altifrons*) get `p_misid` near 1, and *G. neambi* (sharing its
+    lineage with *G. altifrons*) and *G. megasema* (with *Geophagus* sp.1)
+    near 0.
+  * The probabilities are not calibrated (in clear cases the terms reach
+    their bounds, and they are not independent): read them as a ranking.
+    A misidentified sample and a recently introgressed individual give the
+    same evidence in a single marker, and the result depends on the
+    delimitation used as lineages.
+
+# delimtools (development version 0.4.3.9023)
+
+## Bug fixes
+
+* `morph_tbl()` reads the names of all the sequences of each haplotype
+  directly. Through `collapse_others()`, it missed the names of a
+  haplotype when its first collapsed sequence was not in `labels`, and
+  gave no group to a haplotype whose own sequence was not in `labels`. With
+  a subset of 250 of the `geophagus` sequences, MZ504488.1
+  (*G. altifrons*, *G. surinamensis*) was taken as unambiguous, and
+  MH780911.1 and MZ504358.1 had no group although the sequences collapsed
+  into them were named. Results with every sequence named are unchanged.
+* `collapse_others()` works with numeric metadata columns (such as
+  coordinates), whose values are now pasted as text like the others; it
+  failed in `if_else()` whenever a haplotype had collapsed sequences.
+
+## Internal
+
+* The `collapsed` column of `haplotype_tbl()` is parsed by one internal
+  helper, which gives one row per sequence with its haplotype and status
+  (haplotype or collapsed). `collapse_others()`, `hap_unite()`,
+  `get_delim_cols()`, `morph_tbl()` and the haplotype tip labels of
+  `delim_autoplot()` and `delim_autoplot2()` use it; each of them used to
+  split the column on its own. The outputs of `collapse_others()`,
+  `hap_unite()`, `get_delim_cols()` and the tip labels are unchanged
+  (checked on `geophagus`, with all and with a subset of the metadata).
+  `collapse_others()` keeps its earlier behaviour of returning only the
+  haplotype's own value when its first collapsed sequence has none.
+
+# delimtools (development version 0.4.3.9022)
+
+## New features
+
+* `morph_tbl()` collapses the sequences into haplotypes by default and
+  flags the haplotypes whose name is ambiguous. Delimitations are usually
+  run on the haplotypes, and the sequences collapsed into one haplotype may
+  carry different names. New arguments:
+  * `collapse` (default `TRUE`): collapse the sequences with
+    `haplotype_tbl()` and gather the names of each haplotype with
+    `collapse_others()`. The table then has one row per haplotype, with the
+    group of its name; a haplotype with more than one name gets no group
+    (`NA`), and a message lists these haplotypes with their names.
+    `delim_autoplot()` and `delim_autoplot2()` draw them as an "X" in the
+    morphological column. Groups are numbered as before, by the sorted
+    names of all sequences. With `collapse = FALSE`, the table has one row
+    per sequence, as in earlier versions.
+  * `dna`: the sequences to collapse, or `hap_tbl`: the output of
+    `haplotype_tbl()` (or `collapse_others()`) when the haplotypes are
+    already computed. One of them is needed with `collapse = TRUE`; without
+    them `morph_tbl()` stops, pointing to `collapse = FALSE`. Calls of the
+    form `morph_tbl(labels, sppVector)` therefore need `dna`, `hap_tbl` or
+    `collapse = FALSE`.
+
+  In `geophagus`, 4 of the 137 haplotypes (42 sequences) are ambiguous:
+  MH780911.1 (*G. proximus*, *G. sveni*), MZ504488.1 (*G. altifrons*,
+  *G. surinamensis*), and MZ504540.1 and MZ504516.1 (*G. altifrons*,
+  *G. neambi*).
+
+# delimtools (development version 0.4.3.9021)
+
+## Changes
+
+* `delim_join()` with a list keeps samples that are present in a table
+  with no group (`NA`), with `NA` in that column and a message, instead of
+  dropping them from every partition. Only samples absent from a table are
+  dropped (and logged in `removed`), as before. Results without such `NA`
+  values are unchanged (checked on 50 random tables). A data frame is
+  handled as before: rows with missing values are dropped.
+* `delim_consensus()` with `method = "frequency"`, `"loose"`, `"greedy"`
+  or `"adams"` leaves out the partition columns that have samples without
+  a group (`NA`), with a message, instead of stopping; it stops only if
+  every column has one. A table with the morphological species of
+  `morph_tbl()` can therefore be plotted with
+  `delim_autoplot(consensus = TRUE)`. In `"majority"`, an `NA` counts as a
+  vote for no group, as before.
+* As a consequence, a joined table can now hold `NA` values. `delim_compare()`
+  and `delim_summary()` already drop the samples without a group in some
+  partition (as in LIMES), so with such a morphological column their
+  indices are computed on fewer samples (133 of the 137 haplotypes in
+  `geophagus`).q
+
+# delimtools (development version 0.4.3.9020)
+
+## New features
+
+* `delim_autoplot()` and `delim_autoplot2()` can show every taxonomic
+  epithet of the sequences collapsed into each haplotype. Trees are often
+  built from unique haplotypes (`haplotype_tbl()`), so one tip can stand for
+  sequences that carry different names, and those names were hidden. Give
+  the new argument `hap_tbl` (the output of `haplotype_tbl()` or
+  `collapse_others()`) together with `species` (the column of `tbl_labs`
+  holding the epithets), and the tip label lists each epithet of the
+  haplotype with its number of sequences, also when it is 1: for example
+  `MH780911.1 | Geophagus_sveni (2), Geophagus_proximus (2)`. The tip's own
+  epithet in its label (column 2 of `tbl_labs`) is replaced by this list,
+  which is appended if the label does not contain the epithet. `tbl_labs`
+  must then hold every sequence, not only the tips; sequences of `hap_tbl`
+  missing from it are left out with a warning.
+  * `delim_autoplot()` gains the arguments `species` and `hap_tbl`, added
+    at the end of its signature, so existing calls are unaffected.
+  * `delim_autoplot2()` gains `hap_tbl`; with it, the lines joining the
+    samples of a species are broken where the set of epithets of a
+    haplotype changes, so a haplotype with mixed names is drawn as its own
+    segment.
+  * Without `hap_tbl`, both functions plot as before.
+
+# delimtools (development version 0.4.3.9019)
+
+## Bug fixes
+
+* `delim_autoplot()` and `delim_autoplot2()` mark with an "X" every sample
+  without a group (`NA`) in a column of `delim`, with `consensus = FALSE`
+  as well. The X was drawn only with `consensus = TRUE`; with
+  `consensus = FALSE` an `NA` cell was left blank in `delim_autoplot()` and
+  drawn as an invisible point in `delim_autoplot2()`. Samples that
+  `delim_consensus()` could not place, in a consensus column added to
+  `delim`, are therefore now shown as an X.
+
 # delimtools (development version 0.4.3.9018)
 
 ## Bug fixes
@@ -313,7 +523,9 @@
   * Identical sequences are collapsed into haplotypes before MCL (from
     BOLD's patent US20160103958A1), and the silhouette is weighted by the
     number of sequences per haplotype, skipping haplotypes alone in their
-    cluster.
+    cluster. `max_unit` therefore counts haplotypes, not sequences: a unit
+    keeps its single-linkage OTUs when it has more than `max_unit`
+    haplotypes.
   * New argument `min_silhouette` (default 0.15): an MCL split is kept
     only if its mean silhouette reaches it; otherwise the single-linkage
     OTUs are kept.
@@ -452,9 +664,9 @@
 
   `resl()` does not apply BOLD's eligibility filters (at least 500 bp,
   under 1% ambiguous bases, no stop codons) and does not align sequences.
-  Units larger than `max_unit` (default 2,000 sequences) keep their
-  single-linkage OTUs, with a warning, because the cost of MCL grows with
-  the cube of the unit size.
+  Units larger than `max_unit` (default 2,000 sequences; haplotypes since
+  0.4.3.9010) keep their single-linkage OTUs, with a warning, because the
+  cost of MCL grows with the cube of the unit size.
   * Checks: the single-linkage OTUs equal `hclust(method = "single")`;
     the silhouette equals `cluster::silhouette()`; MCL splits two
     cliques joined by one edge, and a chain of two groups 5% apart joined
