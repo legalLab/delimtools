@@ -14,12 +14,13 @@ consistent across columns.}
 }
 \value{
 A \link[tibble:tbl_df]{tbl_df} with one row per partition and the
-columns \code{delim}, \code{n} (samples used), \code{n_groups}, \code{rtax} and \code{mctax}.
+columns \code{delim}, \code{n} (samples used), \code{n_groups}, \code{rtax}, \code{mctax} and
+\code{entropy}.
 }
 \description{
 \code{delim_summary()} gives, for each partition in a table of species
-delimitations, its number of groups and the per-partition indices of
-LIMES (Ducasse et al. 2020): Rtax and mCtax.
+delimitations, its number of groups, its entropy and the per-partition
+indices of LIMES (Ducasse et al. 2020): Rtax and mCtax.
 }
 \details{
 As in LIMES, samples without a group in every partition are removed
@@ -35,6 +36,13 @@ group.}
 \item{\code{mctax}}{Mean Ctax of the partition with every other partition
 (see \code{\link[=delim_compare]{delim_compare()}}), skipping undefined values; \code{NA} when there is
 none.}
+\item{\code{entropy}}{Entropy of the partition in bits,
+\eqn{-\sum_i (a_i/n) \log_2 (a_i/n)}{-sum(a_i/n log2(a_i/n))} for groups
+of \eqn{a_i} of the \eqn{n} samples: 0 for a single group,
+\eqn{\log_2 k}{log2(k)} for \eqn{k} groups of equal size, and
+\eqn{\log_2 n}{log2(n)} when every sample is its own group. Unlike
+Rtax, it does not depend on the other partitions, and it grows with
+the number of groups and with the evenness of their sizes.}
 }
 }
 \examples{
@@ -61,6 +69,19 @@ Classification} 2: 193-218. \doi{10.1007/BF01908075}
 Rand W. M. 1971. Objective criteria for the evaluation of clustering
 methods. \emph{Journal of the American Statistical Association} 66:
 846-850. \doi{10.1080/01621459.1971.10482356}
+
+Meila M. 2007. Comparing clusterings - an information based distance.
+\emph{Journal of Multivariate Analysis} 98: 873-895.
+\doi{10.1016/j.jmva.2006.11.013}
+
+Vinh N. X., Epps J., Bailey J. 2010. Information theoretic measures for
+clusterings comparison: variants, properties, normalization and
+correction for chance. \emph{Journal of Machine Learning Research} 11:
+2837-2854.
+
+Sukumaran J., Meila M. 2024. Piikun: an information theoretic toolkit for
+analysis and visualization of species delimitation metric space.
+\emph{BMC Bioinformatics} 25: 385. \doi{10.1186/s12859-024-05997-y}
 }
 \seealso{
 \code{\link[=delim_compare]{delim_compare()}}.

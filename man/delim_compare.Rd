@@ -6,7 +6,8 @@
 \usage{
 delim_compare(
   delim,
-  index = c("match_ratio", "ctax", "rand", "adj_rand", "jaccard"),
+  index = c("match_ratio", "ctax", "rand", "adj_rand", "jaccard", "vi", "nvi", "ami",
+    "cond_entropy"),
   common = FALSE
 )
 }
@@ -17,7 +18,8 @@ columns are partitions, such as the output of \code{\link[=delim_join]{delim_joi
 consistent across columns.}
 
 \item{index}{Indices to compute; any of \code{"match_ratio"}, \code{"ctax"},
-\code{"rand"}, \code{"adj_rand"} and \code{"jaccard"}. Default: all.}
+\code{"rand"}, \code{"adj_rand"}, \code{"jaccard"}, \code{"vi"}, \code{"nvi"}, \code{"ami"} and
+\code{"cond_entropy"}. Default: all.}
 
 \item{common}{If \code{TRUE}, samples without a group in every partition are
 removed before any comparison, as LIMES does, so that all pairs are
@@ -27,7 +29,8 @@ by pair).}
 \value{
 A \link[tibble:tbl_df]{tbl_df} with one row per pair of partitions and
 columns \code{delim_1}, \code{delim_2}, \code{n}, \code{n_groups_1}, \code{n_groups_2} and one
-column per index.
+column per index (two, \code{h_1_given_2} and \code{h_2_given_1}, for
+\code{"cond_entropy"}).
 }
 \description{
 \code{delim_compare()} computes agreement indices between every pair of
@@ -65,6 +68,39 @@ both partitions are identical and the index is otherwise undefined
 divided by pairs placed together by at least one; 1 when neither
 places any pair together.}
 }
+The information-theoretic indices use the entropies, in bits, of the
+partitions, \eqn{H_1 = -\sum_i (a_i/n) \log_2 (a_i/n)}{H1 = -sum(a_i/n log2(a_i/n))}
+and \eqn{H_2}{H2}, and of their cross-tabulation,
+\eqn{H_{12} = -\sum_{ij} (n_{ij}/n) \log_2 (n_{ij}/n)}{H12 = -sum(n_ij/n log2(n_ij/n))},
+where \eqn{n} is the number of samples. The mutual information is
+\eqn{I = H_1 + H_2 - H_{12}}{I = H1 + H2 - H12}.
+\describe{
+\item{\code{vi}}{Variation of information (Meila 2007),
+\eqn{2 H_{12} - H_1 - H_2}{2 H12 - H1 - H2}: the information, in bits,
+lost and gained in going from one partition to the other. A distance
+(it obeys the triangle inequality); 0 for identical partitions, at
+most \eqn{\log_2 n}{log2(n)}.}
+\item{\code{nvi}}{Normalised joint variation of information (Sukumaran &
+Meila 2024), \eqn{VI / H_{12}}{VI / H12}: a distance between 0
+(identical partitions) and 1 (no shared information); 0 when both
+partitions are a single group.}
+\item{\code{ami}}{Adjusted mutual information (Vinh et al. 2010),
+\eqn{(I - E[I]) / (\max(H_1, H_2) - E[I])}{(I - E[I]) / (max(H1, H2) - E[I])},
+where \eqn{E[I]}{E[I]} is the expected mutual information of two
+partitions with the same group sizes under random assignment
+(hypergeometric model): 1 for identical partitions, about 0 for
+unrelated ones, and possibly negative. Defined as 1 when both
+partitions are identical and the index is otherwise undefined, and
+\code{NA} when it is undefined for different partitions.}
+\item{\code{cond_entropy}}{The two conditional entropies, in bits:
+\code{h_1_given_2} \eqn{= H_{12} - H_2}{= H12 - H2}, the information needed
+to know the group of a sample in the first partition once its group in
+the second is known, and \code{h_2_given_1} \eqn{= H_{12} - H_1}{= H12 - H1}.
+Their sum is \code{vi}. They show the direction of the disagreement:
+\code{h_1_given_2} is 0 when every group of the second partition lies
+within a group of the first, so that the second only splits groups of
+the first, and large when the first splits the groups of the second.}
+}
 All indices are computed from the cross-tabulation of the two partitions,
 so the cost grows linearly with the number of samples.
 
@@ -95,6 +131,19 @@ Classification} 2: 193-218. \doi{10.1007/BF01908075}
 Rand W. M. 1971. Objective criteria for the evaluation of clustering
 methods. \emph{Journal of the American Statistical Association} 66:
 846-850. \doi{10.1080/01621459.1971.10482356}
+
+Meila M. 2007. Comparing clusterings - an information based distance.
+\emph{Journal of Multivariate Analysis} 98: 873-895.
+\doi{10.1016/j.jmva.2006.11.013}
+
+Vinh N. X., Epps J., Bailey J. 2010. Information theoretic measures for
+clusterings comparison: variants, properties, normalization and
+correction for chance. \emph{Journal of Machine Learning Research} 11:
+2837-2854.
+
+Sukumaran J., Meila M. 2024. Piikun: an information theoretic toolkit for
+analysis and visualization of species delimitation metric space.
+\emph{BMC Bioinformatics} 25: 385. \doi{10.1186/s12859-024-05997-y}
 }
 \seealso{
 \code{\link[=delim_summary]{delim_summary()}}, \code{\link[=match_ratio]{match_ratio()}}, \code{\link[=delim_consensus]{delim_consensus()}},
