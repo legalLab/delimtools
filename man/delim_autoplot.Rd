@@ -13,7 +13,9 @@ delim_autoplot(
   tbl_labs = NULL,
   col_vec = NULL,
   hexpand = 0.1,
-  widths = c(0.5, 0.2)
+  widths = c(0.5, 0.2),
+  species = NULL,
+  hap_tbl = NULL
 )
 }
 \arguments{
@@ -46,6 +48,19 @@ tiplabels become truncated when plotting. Default to \code{0.1}.}
 \item{widths}{A numeric vector containing the relative widths of the tree and
 species delimitation bars. See \link[patchwork:wrap_plots]{wrap_plots} for details.
 Defaults to \code{c(0.5, 0.2)}.}
+
+\item{species}{Column of \code{tbl_labs} holding the taxonomic epithet of each
+sequence, given as a name (\code{"scientificName"} or \code{scientificName}) or a
+position. Needed with \code{hap_tbl}.}
+
+\item{hap_tbl}{Output from \code{\link[=haplotype_tbl]{haplotype_tbl()}} or \code{\link[=collapse_others]{collapse_others()}}
+(optional). If given, the tip label of each haplotype lists every epithet
+(\code{species}) of the sequences collapsed into it, with the number of
+sequences of each (also when it is 1), for example
+\verb{Geophagus_sveni (2), Geophagus_proximus (2)} or \code{Geophagus_neambi (1)}.
+The epithet of the tip in its label (column 2 of \code{tbl_labs}) is replaced by
+this list, which is appended if the label does not contain the epithet.
+\code{tbl_labs} must then hold every sequence, not only the tips.}
 }
 \value{
 A \code{patchwork} object.
@@ -63,6 +78,10 @@ summarizing partitions across samples. If no consensus is reached, an "X" will b
 An "X" also marks every sample without a group (\code{NA}) in a column of \code{delim}, with or
 without \code{consensus}: for example, the samples left without a consensus in a column added
 from \code{\link[=delim_consensus]{delim_consensus()}}.
+
+Trees are often built from unique haplotypes (\code{\link[=haplotype_tbl]{haplotype_tbl()}}), so a tip
+can stand for sequences that carry different names. Give \code{hap_tbl} and
+\code{species} to show all of them in the tip labels.
 }
 \examples{
 # view partitions using an ultrametric tree
@@ -71,6 +90,15 @@ p
 
 # view partitions using a phylogram
 p1 <- delim_autoplot(geophagus_delims, geophagus_raxml)
+
+# show every epithet of the sequences collapsed into each haplotype
+labs <- geophagus_info |>
+  dplyr::mutate(labs = paste(gbAccession, "|", scientificName)) |>
+  dplyr::select(gbAccession, labs, scientificName)
+p2 <- delim_autoplot(geophagus_delims, geophagus_beast,
+  tbl_labs = labs, species = "scientificName",
+  hap_tbl = haplotype_tbl(geophagus, verbose = FALSE), hexpand = 0.5
+)
 
 }
 \author{

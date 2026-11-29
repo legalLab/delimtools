@@ -10,6 +10,11 @@
 #' @param species Column of `tbl_labs` holding the species name of each
 #'   sample, given as a name (`"scientificName"` or `scientificName`) or a
 #'   position.
+#' @param hap_tbl Output from [haplotype_tbl()] or [collapse_others()]
+#'   (optional). If given, the tip label of each haplotype lists every
+#'   epithet (`species`) of the sequences collapsed into it, as in
+#'   [delim_autoplot()], and the lines are broken where this set of epithets
+#'   changes. `tbl_labs` must then hold every sequence, not only the tips.
 #'
 #' @details
 #' `delim_autoplot2()` is a wrapper for tree plotting with associated data implemented
@@ -54,11 +59,20 @@
 #'   species = "scientificName"
 #' )
 #'
+#' # show every epithet of the sequences collapsed into each haplotype
+#' p2 <- delim_autoplot2(geophagus_delims,
+#'   geophagus_beast,
+#'   tbl_labs = labs,
+#'   species = "scientificName",
+#'   hap_tbl = haplotype_tbl(geophagus, verbose = FALSE),
+#'   hexpand = 0.5
+#' )
+#'
 #' @export
 #'
 delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
                             delim_order = NULL, tbl_labs, species,
-                            hexpand = 0.1, widths = c(0.5, 0.2)) {
+                            hexpand = 0.1, widths = c(0.5, 0.2), hap_tbl = NULL) {
   
   # check if `patchwork` is installed
   rlang::check_installed("patchwork", reason = "to run `delim_autoplot` properly.")
@@ -86,7 +100,13 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
   if (length(species_col) != 1L) {
     cli::cli_abort("{.arg species} must select one column of {.arg tbl_labs}, not {length(species_col)}.")
   }
-  species_of <- tbl_labs[[species_col]][match(delim$labels, tbl_labs[[1]])]
+  if (!is.null(hap_tbl)) {
+    hl <- .delim_hap_labels(tbl_labs, species_col, hap_tbl, tidytree::tip.label(tr))
+    tbl_labs <- hl$labs
+    species_of <- unname(hl$set[match(delim$labels, names(hl$set))])
+  } else {
+    species_of <- tbl_labs[[species_col]][match(delim$labels, tbl_labs[[1]])]
+  }
 
   if (ape::is.ultrametric(tr@phylo)) {
     p <- ggtree::ggtree(tr, ladderize = TRUE, color = "grey50", size = 1) %<+% tbl_labs

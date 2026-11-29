@@ -26,6 +26,17 @@
 #' Defaults to `c(0.5, 0.2)`.
 #' @param hexpand Numeric. Expand xlim of tree by a ratio of x axis range. Useful if
 #' tiplabels become truncated when plotting. Default to `0.1`.
+#' @param species Column of `tbl_labs` holding the taxonomic epithet of each
+#' sequence, given as a name (`"scientificName"` or `scientificName`) or a
+#' position. Needed with `hap_tbl`.
+#' @param hap_tbl Output from [haplotype_tbl()] or [collapse_others()]
+#' (optional). If given, the tip label of each haplotype lists every epithet
+#' (`species`) of the sequences collapsed into it, with the number of
+#' sequences of each (also when it is 1), for example
+#' `Geophagus_sveni (2), Geophagus_proximus (2)` or `Geophagus_neambi (1)`.
+#' The epithet of the tip in its label (column 2 of `tbl_labs`) is replaced by
+#' this list, which is appended if the label does not contain the epithet.
+#' `tbl_labs` must then hold every sequence, not only the tips.
 #'
 #' @details
 #' `delim_autoplot()` is a wrapper for tree plotting with associated data implemented
@@ -35,6 +46,10 @@
 #' An "X" also marks every sample without a group (`NA`) in a column of `delim`, with or
 #' without `consensus`: for example, the samples left without a consensus in a column added
 #' from [delim_consensus()].
+#'
+#' Trees are often built from unique haplotypes ([haplotype_tbl()]), so a tip
+#' can stand for sequences that carry different names. Give `hap_tbl` and
+#' `species` to show all of them in the tip labels.
 #'
 #' @return
 #' A `patchwork` object.
@@ -50,10 +65,20 @@
 #' # view partitions using a phylogram
 #' p1 <- delim_autoplot(geophagus_delims, geophagus_raxml)
 #'
+#' # show every epithet of the sequences collapsed into each haplotype
+#' labs <- geophagus_info |>
+#'   dplyr::mutate(labs = paste(gbAccession, "|", scientificName)) |>
+#'   dplyr::select(gbAccession, labs, scientificName)
+#' p2 <- delim_autoplot(geophagus_delims, geophagus_beast,
+#'   tbl_labs = labs, species = "scientificName",
+#'   hap_tbl = haplotype_tbl(geophagus, verbose = FALSE), hexpand = 0.5
+#' )
+#'
 #' @export
 delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
                            delim_order = NULL, tbl_labs = NULL, col_vec = NULL,
-                           hexpand = 0.1, widths = c(0.5, 0.2)) {
+                           hexpand = 0.1, widths = c(0.5, 0.2),
+                           species = NULL, hap_tbl = NULL) {
   
   # check if `patchwork` is installed
   rlang::check_installed("patchwork", reason = "to run `delim_autoplot` properly.")
@@ -63,6 +88,22 @@ delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
       "i" = "You've supplied a tree file of class {.cls {class(tr)}}",
       "i" = "You may convert your tree file by using {.fun tidytree::as.treedata}"
     ))
+  }
+
+  if (!is.null(hap_tbl)) {
+    if (is.null(tbl_labs) || !is.data.frame(tbl_labs) || ncol(tbl_labs) < 2L) {
+      cli::cli_abort(c("{.arg hap_tbl} needs {.arg tbl_labs}: a data frame with at least two columns.",
+        "i" = "The first holds the sequence names, the second the labels to plot; {.arg species} names the column with the epithets."
+      ))
+    }
+    if (rlang::quo_is_null(rlang::enquo(species))) {
+      cli::cli_abort("{.arg hap_tbl} needs {.arg species}, the column of {.arg tbl_labs} with the epithet of each sequence.")
+    }
+    species_col <- tidyselect::eval_select(rlang::enquo(species), tbl_labs, allow_rename = FALSE)
+    if (length(species_col) != 1L) {
+      cli::cli_abort("{.arg species} must select one column of {.arg tbl_labs}, not {length(species_col)}.")
+    }
+    tbl_labs <- .delim_hap_labels(tbl_labs, species_col, hap_tbl, tidytree::tip.label(tr))$labs
   }
 
   if (is.null(tbl_labs)) {
@@ -189,4 +230,59 @@ delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
   x <- patchwork::wrap_plots(pp2, delim_tile, widths = widths)
 
   return(x)
+}
+
+# Tip labels listing every taxonomic epithet of the sequences collapsed into
+# each haplotype. `tbl_labs` holds one row per sequence (column 1) with its
+# epithet in column `species_col` and the label to plot in column 2;
+# `hap_tbl` is the output of haplotype_tbl() or collapse_others(). Returns
+# `labs`, the rows of `tbl_labs` for the tips in `tips` with column 2
+# relabelled, and `set`, the sorted epithets of each tip joined by ", ".
+.delim_hap_labels <- function(tbl_labs, species_col, hap_tbl, tips) {
+  if (!is.data.frame(hap_tbl) || !all(c("labels", "collapsed") %in% names(hap_tbl))) {
+    cli::cli_abort(c("{.arg hap_tbl} must be the output of {.fn haplotype_tbl} or {.fn collapse_others}.",
+      "i" = "It needs the columns {.field labels} and {.field collapsed}."
+    ))
+  }
+  key <- as.character(tbl_labs[[1]])
+  sp <- as.character(tbl_labs[[species_col]])
+  hap <- as.character(hap_tbl$labels)
+  members <- lapply(seq_along(hap), function(i) {
+    x <- hap_tbl$collapsed[i]
+    c(hap[i], if (!is.na(x) && nzchar(x)) trimws(strsplit(x, ",", fixed = TRUE)[[1]]))
+  })
+  names(members) <- hap
+
+  labs <- tbl_labs[key %in% tips, , drop = FALSE]
+  lab_key <- as.character(labs[[1]])
+  lab_txt <- as.character(labs[[2]])
+  set <- stats::setNames(character(length(lab_key)), lab_key)
+  missing <- character(0)
+  for (i in seq_along(lab_key)) {
+    m <- if (lab_key[i] %in% hap) members[[lab_key[i]]] else lab_key[i]
+    s <- sp[match(m, key)]
+    missing <- c(missing, m[is.na(s)])
+    s <- s[!is.na(s)]
+    if (!length(s)) {
+      set[i] <- NA_character_
+      next
+    }
+    n <- table(factor(s, levels = unique(s)))
+    n <- n[order(-n)]
+    set[i] <- paste(sort(names(n)), collapse = ", ")
+    txt <- paste0(names(n), " (", n, ")", collapse = ", ")
+    own <- sp[match(lab_key[i], key)]
+    lab_txt[i] <- if (!is.na(own) && grepl(own, lab_txt[i], fixed = TRUE)) {
+      sub(own, txt, lab_txt[i], fixed = TRUE)
+    } else {
+      paste(lab_txt[i], "|", txt)
+    }
+  }
+  if (length(missing)) {
+    cli::cli_warn(c("{length(missing)} sequence{?s} of {.arg hap_tbl} {?is/are} not in {.arg tbl_labs} and {?is/are} left out of the tip labels.",
+      "i" = "{.arg tbl_labs} should hold every sequence, not only the tips: {.val {utils::head(missing, 5)}}{if (length(missing) > 5) ', ...'}."
+    ))
+  }
+  labs[[2]] <- lab_txt
+  list(labs = labs, set = set)
 }

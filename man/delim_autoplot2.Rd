@@ -13,7 +13,8 @@ delim_autoplot2(
   tbl_labs,
   species,
   hexpand = 0.1,
-  widths = c(0.5, 0.2)
+  widths = c(0.5, 0.2),
+  hap_tbl = NULL
 )
 }
 \arguments{
@@ -47,6 +48,12 @@ tiplabels become truncated when plotting. Default to \code{0.1}.}
 \item{widths}{A numeric vector containing the relative widths of the tree and
 species delimitation bars. See \link[patchwork:wrap_plots]{wrap_plots} for details.
 Defaults to \code{c(0.5, 0.2)}.}
+
+\item{hap_tbl}{Output from \code{\link[=haplotype_tbl]{haplotype_tbl()}} or \code{\link[=collapse_others]{collapse_others()}}
+(optional). If given, the tip label of each haplotype lists every
+epithet (\code{species}) of the sequences collapsed into it, as in
+\code{\link[=delim_autoplot]{delim_autoplot()}}, and the lines are broken where this set of epithets
+changes. \code{tbl_labs} must then hold every sequence, not only the tips.}
 }
 \value{
 A \code{patchwork} object.
@@ -92,6 +99,15 @@ p1 <- delim_autoplot2(geophagus_delims,
   geophagus_raxml,
   tbl_labs = labs,
   species = "scientificName"
+)
+
+# show every epithet of the sequences collapsed into each haplotype
+p2 <- delim_autoplot2(geophagus_delims,
+  geophagus_beast,
+  tbl_labs = labs,
+  species = "scientificName",
+  hap_tbl = haplotype_tbl(geophagus, verbose = FALSE),
+  hexpand = 0.5
 )
 
 }
