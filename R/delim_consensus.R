@@ -90,8 +90,11 @@
 #' trees' root partitions, gives exactly this partition.
 #'
 #' The groups are compared as sets of samples, so the methods other than
-#' `"majority"` do not depend on the group names; the partition columns
-#' must have no missing values.
+#' `"majority"` do not depend on the group names. A partition column with
+#' samples without a group (`NA`), such as the morphological species of
+#' [morph_tbl()] with haplotypes of ambiguous name, is left out of these
+#' consensus methods, with a message. In `"majority"`, an `NA` counts as a
+#' vote for no group.
 #'
 #' @return
 #' an object of class [tbl_df][tibble::tbl_df]: `delim` with a column
@@ -201,12 +204,19 @@ delim_consensus <- function(delim, n_match = NULL,
   parts <- names(delim)[-1]
   if ("consensus" %in% parts)
     cli::cli_abort("{.arg delim} already has a {.field consensus} column.", call = rlang::caller_env())
-  if (anyNA(delim[parts]))
-    cli::cli_abort(c("The partition columns of {.arg delim} must have no missing values.",
-                     "i" = "Use the default {.code return = \"df\"} of {.fn delim_join}, which drops incomplete rows."),
+  # partitions with samples without a group (NA, such as haplotypes with an
+  # ambiguous name in morph_tbl()) do not vote
+  has_na <- vapply(delim[parts], anyNA, logical(1))
+  if (all(has_na))
+    cli::cli_abort(c("Every partition column of {.arg delim} has samples without a group ({.code NA}).",
+                     "i" = "The {.val {method}} consensus needs at least one complete partition."),
                    call = rlang::caller_env())
-  n <- nrow(delim)
+  if (any(has_na))
+    cli::cli_inform(c("i" = "{.field {parts[has_na]}} {cli::qty(sum(has_na))}{?has/have} samples without a group ({.code NA}) and {?is/are} left out of the {.val {method}} consensus."))
   out <- delim
+  delim <- delim[c("labels", parts[!has_na])]
+  parts <- parts[!has_na]
+  n <- nrow(delim)
 
   if (method == "adams") {
     key <- do.call(paste, c(lapply(delim[parts], as.character), sep = "\r"))

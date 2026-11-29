@@ -27,6 +27,13 @@ identifications across multiple methods. Species delimitation outputs are in gen
 list or data frame of sample labels and its species partitions (Species 1, Species 2, etc.). These
 partition names may be or not the same across two or more methods. \code{delim_join()} standardizes
 partition names across two or more species delimitation outputs while keeping its underlying structure intact.
+
+With a list, samples absent from any of the tables are dropped (and
+logged in \code{removed}). A sample present in a table with no group (\code{NA}),
+such as a haplotype whose sequences carry different names in
+\code{\link[=morph_tbl]{morph_tbl()}}, is kept, with \code{NA} in that column;
+\code{\link[=delim_autoplot]{delim_autoplot()}} draws it as an "X". With a data frame, rows with
+missing values are dropped.
 }
 \examples{
 

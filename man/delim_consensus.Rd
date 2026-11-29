@@ -113,8 +113,11 @@ consensus (Adams 1972, 1986), whose root is the product of the input
 trees' root partitions, gives exactly this partition.
 
 The groups are compared as sets of samples, so the methods other than
-\code{"majority"} do not depend on the group names; the partition columns
-must have no missing values.
+\code{"majority"} do not depend on the group names. A partition column with
+samples without a group (\code{NA}), such as the morphological species of
+\code{\link[=morph_tbl]{morph_tbl()}} with haplotypes of ambiguous name, is left out of these
+consensus methods, with a message. In \code{"majority"}, an \code{NA} counts as a
+vote for no group.
 }
 \examples{
 

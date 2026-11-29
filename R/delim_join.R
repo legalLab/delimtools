@@ -18,6 +18,13 @@
 #' partition names may be or not the same across two or more methods. `delim_join()` standardizes
 #' partition names across two or more species delimitation outputs while keeping its underlying structure intact.
 #'
+#' With a list, samples absent from any of the tables are dropped (and
+#' logged in `removed`). A sample present in a table with no group (`NA`),
+#' such as a haplotype whose sequences carry different names in
+#' [morph_tbl()], is kept, with `NA` in that column;
+#' [delim_autoplot()] draws it as an "X". With a data frame, rows with
+#' missing values are dropped.
+#'
 #' @return
 #' an object of class [tbl_df][tibble::tbl_df].
 #'
@@ -84,7 +91,8 @@ delim_join <- function(delim, return = c("both", "df", "removed")) {
   removed_tbl <- tibble::tibble(sample = character(), delimitation = character())
   
   # delim is a list
-  if (methods::is(delim, "list")) {
+  list_input <- methods::is(delim, "list") && !is.data.frame(delim)
+  if (list_input) {
     # run consistency diagnostics across the raw inputs (dimensions, labels,
     # duplicated labels, missing or non-numeric values). check_delim() now
     # warns rather than aborts, so this is safe to run unconditionally and
@@ -99,28 +107,37 @@ delim_join <- function(delim, return = c("both", "df", "removed")) {
       purrr::reduce(dplyr::full_join, by = "labels")
     delim_ordr <- colnames(delim_wide)
     
-    if (anyNA(delim_wide)) {
+    # samples absent from a table are dropped; a sample present with an NA
+    # group (for example, a haplotype with an ambiguous name in morph_tbl())
+    # is kept, with NA in that column
+    absent <- lapply(delim, function(d) !(delim_wide$labels %in% d$labels))
+    if (any(unlist(absent))) {
       # build removal log
-      for (col in colnames(delim_wide)[-1]) {
-        missing_ids <- delim_wide$labels[is.na(delim_wide[[col]])]
+      for (k in seq_along(delim)) {
+        missing_ids <- delim_wide$labels[absent[[k]]]
         if (length(missing_ids) > 0) {
-          removed_tbl <- dplyr::bind_rows(removed_tbl, tibble::tibble(sample = missing_ids, delimitation = col))
+          for (col in setdiff(colnames(delim[[k]]), "labels")) {
+            removed_tbl <- dplyr::bind_rows(removed_tbl, tibble::tibble(sample = missing_ids, delimitation = col))
+          }
         }
       }
-      
+
       # warning
       cli::cli_alert_info("Removing individuals with missing delimitations: {removed_tbl$sample} in {removed_tbl$delimitation}")
-      
-      # drop incomplete rows
-      delim <- delim_wide |>
-        tidyr::drop_na()
+
+      # drop rows absent from any table
+      delim <- delim_wide[!Reduce(`|`, absent), , drop = FALSE]
     } else {
       delim <- delim_wide
     }
+    kept_na <- colSums(is.na(delim[, -1, drop = FALSE]))
+    if (any(kept_na > 0)) {
+      cli::cli_alert_info("Keeping samples without a group ({.val NA}): {paste0(names(kept_na)[kept_na > 0], ' (', kept_na[kept_na > 0], ')')}")
+    }
   }
-  
+
   # delim is data.frame
-  if (methods::is(delim, "data.frame")) {
+  if (!list_input && methods::is(delim, "data.frame")) {
     delim_ordr <- colnames(delim)
     if (anyNA(delim)) {
       na_mat <- is.na(delim)
@@ -151,17 +168,18 @@ delim_join <- function(delim, return = c("both", "df", "removed")) {
   g_value <- unlist(lapply(methods, function(m) as.character(delim[[m]])), use.names = FALSE)
   g_label <- rep(as.character(delim$labels), length(methods))
   g_id <- paste(g_method, g_value, sep = "\r")
-  ids <- unique(g_id)
+  ok <- !is.na(g_value)
+  ids <- unique(g_id[ok])
   ids <- ids[order(paste0(g_method, g_value)[match(ids, g_id)], g_method[match(ids, g_id)],
                    method = "radix")]
-  members <- split(g_label, factor(g_id, levels = ids))
+  members <- split(g_label[ok], factor(g_id[ok], levels = ids))
 
   # groups with the same samples get the same name, numbered by first appearance
   set_key <- vapply(members, function(x) paste(sort(x), collapse = "\r"), "")
   sp <- paste0("sp", match(set_key, unique(set_key)))
 
   # rows in order of first appearance in the groups, as in earlier versions
-  row_labels <- unique(unlist(members, use.names = FALSE))
+  row_labels <- unique(c(unlist(members, use.names = FALSE), as.character(delim$labels)))
   sp_of <- stats::setNames(sp, ids)
   cols <- lapply(methods, function(m) {
     i <- match(row_labels, as.character(delim$labels))
