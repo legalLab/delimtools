@@ -91,12 +91,10 @@ get_delim_cols <- function(p, delimname= NULL, hap_tbl= NULL){
   
   if(!is.null(hap_tbl)){
     
-    collapsed_df <- hap_tbl |>
-      dplyr::select(tidyselect::all_of(c("labels", "collapsed"))) |>
-      dplyr::mutate(collapsed= stringr::str_split(.data$collapsed, pattern= ", ")) |>
-      tidyr::unnest(cols= c("collapsed")) |>
+    collapsed_df <- .hap_long(hap_tbl) |>
+      dplyr::filter(.data$status == "collapsed") |>
+      dplyr::select(tidyselect::all_of(c("labels", collapsed = "sequence"))) |>
       dplyr::left_join(p_bind, by= "labels", relationship = "many-to-many") |>
-      tidyr::drop_na("collapsed") |>
       dplyr::select(-labels) |>
       dplyr::rename(labels= "collapsed") |>
       dplyr::mutate(status= "collapsed")

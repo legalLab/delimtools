@@ -39,12 +39,10 @@ hap_unite <- function(hap_tbl, delim){
   delim <- delim |>
     dplyr::mutate(status= "haplotype")
   
-  collapsed_df <- hap_tbl |>
-    dplyr::select(tidyselect::all_of(c("labels", "collapsed"))) |>
-    dplyr::mutate(collapsed= stringr::str_split(.data$collapsed, pattern= ", ")) |>
-    tidyr::unnest(cols= c("collapsed")) |>
+  collapsed_df <- .hap_long(hap_tbl) |>
+    dplyr::filter(.data$status == "collapsed") |>
+    dplyr::select(tidyselect::all_of(c("labels", collapsed = "sequence"))) |>
     dplyr::left_join(delim, by= "labels") |>
-    tidyr::drop_na("collapsed") |>
     dplyr::select(-labels) |>
     dplyr::rename(labels= "collapsed") |>
     dplyr::mutate(status= "collapsed")

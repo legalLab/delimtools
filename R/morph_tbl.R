@@ -21,9 +21,10 @@
 #' Species delimitations are usually run on unique haplotypes, and the
 #' sequences collapsed into one haplotype may carry different names. By
 #' default (`collapse = TRUE`), `morph_tbl()` collapses the sequences into
-#' haplotypes ([haplotype_tbl()]) and gathers the names of each haplotype
-#' ([collapse_others()]). The table then has one row per haplotype, with the
-#' group of its name; a haplotype whose sequences carry more than one name
+#' haplotypes ([haplotype_tbl()]) and gathers the names of all the sequences
+#' of each haplotype, as [collapse_others()] does. The table then has one row
+#' per haplotype, with the group of its name; a haplotype whose sequences
+#' carry more than one name
 #' has an ambiguous name and gets no group (`NA`), which [delim_autoplot()]
 #' and [delim_autoplot2()] draw as an "X". A message lists these haplotypes
 #' and their names. Groups are numbered as without haplotypes, by the sorted
@@ -101,22 +102,22 @@ morph_tbl <- function(labels, sppVector, delimname = "morph", collapse = TRUE,
     }
     hap_tbl <- haplotype_tbl(dna)
   }
-  if (!is.data.frame(hap_tbl) || !all(c("labels", "n_seqs", "collapsed") %in% names(hap_tbl))) {
-    cli::cli_abort("{.arg hap_tbl} must be the output of {.fn haplotype_tbl}.")
-  }
-  haps <- collapse_others(data, hap_tbl[c("labels", "n_seqs", "collapsed")], "labels", "sppVector")
+  long <- .hap_long(hap_tbl)
+  long$name <- data$sppVector[match(long$sequence, data$labels)]
 
-  no_name <- setdiff(c(haps$labels, unlist(strsplit(stats::na.omit(haps$collapsed), ", ", fixed = TRUE))),
-                     data$labels)
+  no_name <- long$sequence[is.na(long$name)]
   if (length(no_name)) {
     cli::cli_warn("{length(no_name)} sequence{?s} of the haplotypes {?is/are} not in {.arg labels} and {?has/have} no name: {.val {utils::head(no_name, 5)}}{if (length(no_name) > 5) ', ...'}.")
   }
 
-  # names of each haplotype (NA: no sequence with a name)
-  hap_names <- lapply(strsplit(haps$collapsed_sppVector, ", ", fixed = TRUE), function(x) unique(x[!is.na(x) & x != "NA"]))
+  # names of each haplotype, in order of appearance
+  hap_names <- lapply(split(long$name, factor(long$labels, levels = unique(long$labels))),
+                      function(x) unique(x[!is.na(x)]))
+  haps <- tibble::tibble(labels = names(hap_names))
   ambiguous <- lengths(hap_names) > 1L
   group_of <- stats::setNames(delim[[delimname]], data$sppVector)
-  group <- vapply(hap_names, function(x) if (length(x) == 1L) group_of[[x]] else NA_integer_, integer(1))
+  group <- vapply(hap_names, function(x) if (length(x) == 1L) group_of[[x]] else NA_integer_, integer(1),
+                  USE.NAMES = FALSE)
 
   if (any(ambiguous)) {
     amb <- paste0(haps$labels[ambiguous], " (", vapply(hap_names[ambiguous], function(x) paste(sort(x), collapse = ", "), ""), ")")

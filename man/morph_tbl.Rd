@@ -43,9 +43,10 @@ an object of class \link[tibble:tbl_df]{tbl_df}.
 Species delimitations are usually run on unique haplotypes, and the
 sequences collapsed into one haplotype may carry different names. By
 default (\code{collapse = TRUE}), \code{morph_tbl()} collapses the sequences into
-haplotypes (\code{\link[=haplotype_tbl]{haplotype_tbl()}}) and gathers the names of each haplotype
-(\code{\link[=collapse_others]{collapse_others()}}). The table then has one row per haplotype, with the
-group of its name; a haplotype whose sequences carry more than one name
+haplotypes (\code{\link[=haplotype_tbl]{haplotype_tbl()}}) and gathers the names of all the sequences
+of each haplotype, as \code{\link[=collapse_others]{collapse_others()}} does. The table then has one row
+per haplotype, with the group of its name; a haplotype whose sequences
+carry more than one name
 has an ambiguous name and gets no group (\code{NA}), which \code{\link[=delim_autoplot]{delim_autoplot()}}
 and \code{\link[=delim_autoplot2]{delim_autoplot2()}} draw as an "X". A message lists these haplotypes
 and their names. Groups are numbered as without haplotypes, by the sorted

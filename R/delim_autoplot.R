@@ -239,19 +239,11 @@ delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
 # `labs`, the rows of `tbl_labs` for the tips in `tips` with column 2
 # relabelled, and `set`, the sorted epithets of each tip joined by ", ".
 .delim_hap_labels <- function(tbl_labs, species_col, hap_tbl, tips) {
-  if (!is.data.frame(hap_tbl) || !all(c("labels", "collapsed") %in% names(hap_tbl))) {
-    cli::cli_abort(c("{.arg hap_tbl} must be the output of {.fn haplotype_tbl} or {.fn collapse_others}.",
-      "i" = "It needs the columns {.field labels} and {.field collapsed}."
-    ))
-  }
+  long <- .hap_long(hap_tbl)
+  members <- split(long$sequence, factor(long$labels, levels = unique(long$labels)))
+  hap <- names(members)
   key <- as.character(tbl_labs[[1]])
   sp <- as.character(tbl_labs[[species_col]])
-  hap <- as.character(hap_tbl$labels)
-  members <- lapply(seq_along(hap), function(i) {
-    x <- hap_tbl$collapsed[i]
-    c(hap[i], if (!is.na(x) && nzchar(x)) trimws(strsplit(x, ",", fixed = TRUE)[[1]]))
-  })
-  names(members) <- hap
 
   labs <- tbl_labs[key %in% tips, , drop = FALSE]
   lab_key <- as.character(labs[[1]])
