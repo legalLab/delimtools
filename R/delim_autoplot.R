@@ -32,6 +32,9 @@
 #' using `ggtree`, `ggplot2`, and `patchwork`. If `consensus = TRUE`,
 #' a consensus bar will be plotted next to the species delimitation plot,
 #' summarizing partitions across samples. If no consensus is reached, an "X" will be plotted instead.
+#' An "X" also marks every sample without a group (`NA`) in a column of `delim`, with or
+#' without `consensus`: for example, the samples left without a consensus in a column added
+#' from [delim_consensus()].
 #'
 #' @return
 #' A `patchwork` object.
@@ -162,6 +165,7 @@ delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
 
     delim_tile <- ggplot2::ggplot(delim_long, ggplot2::aes(x = .data$method, y = .data$labels, color = .data$spp, fill = .data$spp)) +
       ggplot2::geom_tile(data = ~ subset(., !is.na(spp)), width = 0.5, show.legend = FALSE) +
+      ggplot2::geom_point(data = ~ subset(., is.na(spp)), shape = 4, color = "black", show.legend = FALSE) +
       ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0, 0))) +
       ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0, 0.5))) +
       ggplot2::scale_fill_manual(values = col_vec, na.value = "transparent") +

@@ -15,6 +15,9 @@
 #' `delim_autoplot2()` is a wrapper for tree plotting with associated data implemented
 #' using `ggtree`, `ggplot2`, and `patchwork`. If `consensus = TRUE`, a consensus bar will be plotted next to the species delimitation plot,
 #' summarizing partitions across samples. If no consensus is reached, an "X" will be plotted instead.
+#' An "X" also marks every sample without a group (`NA`) in a column of `delim`, with or
+#' without `consensus`: for example, the samples left without a consensus in a column added
+#' from [delim_consensus()].
 #' This function is a modified version of [delim_autoplot] which plots
 #' species partitions using a black and grey color scheme: a species is drawn
 #' in black if its samples are monophyletic in `tr` and in grey if they are
@@ -186,7 +189,8 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
     # delim plot
     delim_tile_bw <- ggplot2::ggplot(delim_long, ggplot2::aes(x = .data$method, y = .data$labels, fill = .data$is_monophyletic, color = .data$is_monophyletic, group = .data$interaction)) +
       ggplot2::geom_line(lineend = "round", linejoin = "round", linewidth = 5, show.legend = FALSE) +
-      ggplot2::geom_point(shape = 21, size = 4.2, show.legend = FALSE) +
+      ggplot2::geom_point(data = ~ subset(., !is.na(spp)), shape = 21, size = 4.2, show.legend = FALSE) +
+      ggplot2::geom_point(data = ~ subset(., is.na(spp)), shape = 4, color = "black", show.legend = FALSE) +
       ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0.5, 0.5))) +
       ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0.5, 0.5))) +
       ggplot2::scale_fill_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +

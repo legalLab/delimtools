@@ -61,6 +61,9 @@ combined by \link[patchwork:wrap_plots]{wrap_plots}.
 \code{delim_autoplot2()} is a wrapper for tree plotting with associated data implemented
 using \code{ggtree}, \code{ggplot2}, and \code{patchwork}. If \code{consensus = TRUE}, a consensus bar will be plotted next to the species delimitation plot,
 summarizing partitions across samples. If no consensus is reached, an "X" will be plotted instead.
+An "X" also marks every sample without a group (\code{NA}) in a column of \code{delim}, with or
+without \code{consensus}: for example, the samples left without a consensus in a column added
+from \code{\link[=delim_consensus]{delim_consensus()}}.
 This function is a modified version of \link{delim_autoplot} which plots
 species partitions using a black and grey color scheme: a species is drawn
 in black if its samples are monophyletic in \code{tr} and in grey if they are

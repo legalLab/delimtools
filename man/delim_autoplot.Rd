@@ -60,6 +60,9 @@ with a customized tile plot using \link[ggplot2:geom_tile]{geom_tile} combined b
 using \code{ggtree}, \code{ggplot2}, and \code{patchwork}. If \code{consensus = TRUE},
 a consensus bar will be plotted next to the species delimitation plot,
 summarizing partitions across samples. If no consensus is reached, an "X" will be plotted instead.
+An "X" also marks every sample without a group (\code{NA}) in a column of \code{delim}, with or
+without \code{consensus}: for example, the samples left without a consensus in a column added
+from \code{\link[=delim_consensus]{delim_consensus()}}.
 }
 \examples{
 # view partitions using an ultrametric tree
