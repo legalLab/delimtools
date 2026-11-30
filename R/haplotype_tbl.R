@@ -4,60 +4,71 @@
 #' `haplotype_tbl()` returns a [tbl_df][tibble::tbl_df] summarising
 #' all unique haplotype frequencies and duplicates into a single row.
 #'
-#' @param dna an object of class [DNAbin][ape::DNAbin].
-#' @param clean logical. Whether to remove or not remove non ACTG bases from alignment.
-#' @param collapseSubstrings logical. Whether to collapse or not collapse shorter but identical sequences.
-#' @param verbose logical. Returns a warning if any sequence contains non ACTG bases. 
-#' See [clean_dna] for details.
+#' @param dna an aligned object of class [DNAbin][ape::DNAbin] (a matrix, or
+#'   a list of sequences of equal length).
+#' @inheritParams hap_collapse_aligned
+#' @param verbose logical. Report the number of haplotypes, the sequences
+#'   compatible with more than one haplotype and the haplotypes that keep
+#'   ambiguous sites.
+#' @param clean,collapseSubstrings Deprecated and ignored. The sequences are
+#'   no longer cleaned: ambiguity codes are used by the IUPAC rules, and a
+#'   shorter sequence collapses into a longer one unless `terminal_gaps =
+#'   "gap"`.
 #'
 #' @details
-#' `haplotype_tbl()` uses a combination of [clean_dna] and [hap_collapse] to summarise 
-#' haplotypes into a tibble. Each row of the tibble has an unique haplotype, 
-#' its frequency and all its collapsed duplicates in a flattened string.
+#' `haplotype_tbl()` collapses the aligned sequences into haplotypes with
+#' [hap_collapse_aligned()] and returns its table of haplotypes. Each row of
+#' the tibble has a unique haplotype, its frequency and all its collapsed
+#' duplicates in a flattened string.
+#'
+#' Two sequences are the same haplotype when they share at least one base at
+#' every site of the alignment by the IUPAC codes (`N` matches any base, a
+#' gap only a gap), leading and trailing gaps being missing data. By default
+#' (`overlap = "nested"`) a sequence joins a haplotype only if it lies within
+#' the span of the haplotype, the rule of the earlier versions; see
+#' [hap_collapse_aligned()] for the rules and the other options.
+#'
+#' In earlier versions, `haplotype_tbl()` deleted the non-ACGT
+#' characters with [clean_dna()] and collapsed the degapped sequences with
+#' [hap_collapse()]. A sequence differing from another only by an `N` or an
+#' ambiguity code was then a separate haplotype; it now joins it. Trees
+#' built on the earlier haplotypes can have tips that are now collapsed
+#' sequences (in `geophagus`, GU701785.1, collapsed into MH780911.1).
 #'
 #' @return
-#' an object of class [tbl_df][tibble::tbl_df].
+#' an object of class [tbl_df][tibble::tbl_df] with the columns `labels`
+#' (the haplotype, named after its sequence with the most resolved sites),
+#' `n_seqs` (its number of sequences), `collapsed` (its other sequences,
+#' separated by `", "`, or `NA`) and `n_ambiguous` (its number of sites
+#' without a single resolved base), ordered by decreasing `n_seqs`.
 #'
 #' @author
-#' Rupert A. Collins, Pedro S. Bittencourt.
+#' Rupert A. Collins, Pedro S. Bittencourt, Tomas Hrbek.
+#'
+#' @seealso [hap_collapse_aligned()], [collapse_others()], [morph_tbl()].
 #'
 #' @examples
-#' 
+#'
 #' # get haplotype table
-#' haplotype_tbl(geophagus) 
+#' haplotype_tbl(geophagus)
+#'
+#' # also collapse partial sequences that overlap on at least 80% of the sites
+#' haplotype_tbl(geophagus, overlap = "partial", verbose = FALSE)
 #'
 #' @export
-haplotype_tbl <- function(dna, clean= TRUE, collapseSubstrings= TRUE, verbose= TRUE){
-  
-  # clean dna, or use it as given
-  dat_all_ali <- if (isTRUE(clean)) delimtools::clean_dna(dna, verbose = verbose) else as.list(dna)
-  
-  # collapse to haplotypes
-  dat_all_haps <- delimtools::hap_collapse(dat_all_ali, clean = FALSE, collapseSubstrings = collapseSubstrings)
-  
-  # convert to all to character
-  dat_haps_char <- lapply(as.character(dat_all_haps), function(x) paste(x, collapse=""))
-  dat_all_char <- lapply(as.character(dat_all_ali), function(x) paste(x, collapse=""))
-  dat_collapseds_char <- dat_all_char[which(!names(dat_all_char) %in% names(dat_haps_char))]
-  
-  # detect strings for all collapseds of each unique haplotype
-  seqs_in <- mapply(FUN=function(x) which(stringr::str_detect(string=dat_haps_char, pattern=stringr::fixed(x))==TRUE), dat_collapseds_char, SIMPLIFY=TRUE, USE.NAMES=FALSE)
-  seqs_in <- mapply(function(x) names(dat_haps_char[x]), seqs_in)
-  names(seqs_in) <- names(dat_collapseds_char)
-  
-  # turn into dataframe
-  pair_list <- tidyr::unnest(tibble::enframe(seqs_in,name="collapsed", value= "labels"), cols = "labels") |>
-    dplyr::distinct(.data$collapsed, .keep_all = TRUE) |>
-    dplyr::group_by(labels) |>
-    dplyr::reframe(n_seqs= dplyr::n(),
-                   collapsed= paste(.data$collapsed, collapse = ", "))
-  
-  # join
-  haps_df <- tibble::tibble(labels= unlist(names(dat_haps_char))) |>
-    dplyr::full_join(pair_list, by="labels") |>
-    dplyr::mutate(n_seqs= tidyr::replace_na(.data$n_seqs, 1),
-                  n_seqs= dplyr::if_else(!is.na(.data$collapsed), .data$n_seqs+1, .data$n_seqs)) |>
-    dplyr::arrange(dplyr::desc(.data$n_seqs))
-  
-  return(haps_df)
+haplotype_tbl <- function(dna, terminal_gaps = c("missing", "gap"),
+                          overlap = c("nested", "partial"), min_overlap = 0.8,
+                          ties = c("largest", "separate"),
+                          drop_ambiguous = FALSE, verbose = TRUE,
+                          clean, collapseSubstrings) {
+  if (!missing(clean) || !missing(collapseSubstrings)) {
+    cli::cli_warn(c(
+      "{.arg clean} and {.arg collapseSubstrings} are deprecated and ignored.",
+      "i" = "{.fn haplotype_tbl} now uses {.fn hap_collapse_aligned}; see {.arg terminal_gaps} and {.arg overlap}."
+    ))
+  }
+  haps <- hap_collapse_aligned(dna, terminal_gaps = terminal_gaps, overlap = overlap,
+                               min_overlap = min_overlap, ties = ties,
+                               drop_ambiguous = drop_ambiguous, verbose = verbose)
+  return(attr(haps, "haplotypes"))
 }

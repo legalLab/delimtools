@@ -4,36 +4,103 @@
 \alias{haplotype_tbl}
 \title{Summarise Haplotypes Down to One Row}
 \usage{
-haplotype_tbl(dna, clean = TRUE, collapseSubstrings = TRUE, verbose = TRUE)
+haplotype_tbl(
+  dna,
+  terminal_gaps = c("missing", "gap"),
+  overlap = c("nested", "partial"),
+  min_overlap = 0.8,
+  ties = c("largest", "separate"),
+  drop_ambiguous = FALSE,
+  verbose = TRUE,
+  clean,
+  collapseSubstrings
+)
 }
 \arguments{
-\item{dna}{an object of class \link[ape:DNAbin]{DNAbin}.}
+\item{dna}{an aligned object of class \link[ape:DNAbin]{DNAbin} (a matrix, or
+a list of sequences of equal length).}
 
-\item{clean}{logical. Whether to remove or not remove non ACTG bases from alignment.}
+\item{terminal_gaps}{How to read the gaps at the ends of a sequence
+(alignment padding). \code{"missing"} (default): as missing data, so a shorter
+sequence can be collapsed into a longer one. \code{"gap"}: as gaps, like
+internal gaps.}
 
-\item{collapseSubstrings}{logical. Whether to collapse or not collapse shorter but identical sequences.}
+\item{overlap}{Which partial sequences can be collapsed together.
+\code{"nested"} (default), the rule of \code{\link[=hap_collapse]{hap_collapse()}}: a sequence can join a
+haplotype only if it lies within the haplotype's span (from its first to
+its last site with data), so a shorter sequence joins a longer one but
+two sequences that each extend beyond the other stay separate.
+\code{"partial"}: in addition, sequences that overlap without one containing
+the other can be collapsed, if they share data on at least \code{min_overlap}
+of the alignment sites; the merged sequence then covers both. A sequence
+within the haplotype's span joins it whatever its length, as with
+\code{"nested"}.}
 
-\item{verbose}{logical. Returns a warning if any sequence contains non ACTG bases.
-See \link{clean_dna} for details.}
+\item{min_overlap}{With \code{overlap = "partial"}, the smallest overlap, as a
+fraction of the alignment length, for a sequence that extends beyond a
+haplotype to join it: the number of sites where both have data (anything
+but missing ends and \verb{?}). Default \code{0.8}. Not used with \code{"nested"}.}
+
+\item{ties}{What to do with a sequence compatible with more than one
+haplotype. \code{"largest"} (default): it joins the haplotype with the most
+sequences (the earliest one if tied). \code{"separate"}: it starts a
+haplotype of its own.}
+
+\item{drop_ambiguous}{Logical. Should the haplotypes that keep ambiguous
+sites after collapsing be removed from the result? Default \code{FALSE}: they
+are kept and reported.}
+
+\item{verbose}{logical. Report the number of haplotypes, the sequences
+compatible with more than one haplotype and the haplotypes that keep
+ambiguous sites.}
+
+\item{clean, collapseSubstrings}{Deprecated and ignored. The sequences are
+no longer cleaned: ambiguity codes are used by the IUPAC rules, and a
+shorter sequence collapses into a longer one unless \code{terminal_gaps = "gap"}.}
 }
 \value{
-an object of class \link[tibble:tbl_df]{tbl_df}.
+an object of class \link[tibble:tbl_df]{tbl_df} with the columns \code{labels}
+(the haplotype, named after its sequence with the most resolved sites),
+\code{n_seqs} (its number of sequences), \code{collapsed} (its other sequences,
+separated by \code{", "}, or \code{NA}) and \code{n_ambiguous} (its number of sites
+without a single resolved base), ordered by decreasing \code{n_seqs}.
 }
 \description{
 \code{haplotype_tbl()} returns a \link[tibble:tbl_df]{tbl_df} summarising
 all unique haplotype frequencies and duplicates into a single row.
 }
 \details{
-\code{haplotype_tbl()} uses a combination of \link{clean_dna} and \link{hap_collapse} to summarise
-haplotypes into a tibble. Each row of the tibble has an unique haplotype,
-its frequency and all its collapsed duplicates in a flattened string.
+\code{haplotype_tbl()} collapses the aligned sequences into haplotypes with
+\code{\link[=hap_collapse_aligned]{hap_collapse_aligned()}} and returns its table of haplotypes. Each row of
+the tibble has a unique haplotype, its frequency and all its collapsed
+duplicates in a flattened string.
+
+Two sequences are the same haplotype when they share at least one base at
+every site of the alignment by the IUPAC codes (\code{N} matches any base, a
+gap only a gap), leading and trailing gaps being missing data. By default
+(\code{overlap = "nested"}) a sequence joins a haplotype only if it lies within
+the span of the haplotype, the rule of the earlier versions; see
+\code{\link[=hap_collapse_aligned]{hap_collapse_aligned()}} for the rules and the other options.
+
+In earlier versions, \code{haplotype_tbl()} deleted the non-ACGT
+characters with \code{\link[=clean_dna]{clean_dna()}} and collapsed the degapped sequences with
+\code{\link[=hap_collapse]{hap_collapse()}}. A sequence differing from another only by an \code{N} or an
+ambiguity code was then a separate haplotype; it now joins it. Trees
+built on the earlier haplotypes can have tips that are now collapsed
+sequences (in \code{geophagus}, GU701785.1, collapsed into MH780911.1).
 }
 \examples{
 
 # get haplotype table
-haplotype_tbl(geophagus) 
+haplotype_tbl(geophagus)
+
+# also collapse partial sequences that overlap on at least 80\% of the sites
+haplotype_tbl(geophagus, overlap = "partial", verbose = FALSE)
 
 }
+\seealso{
+\code{\link[=hap_collapse_aligned]{hap_collapse_aligned()}}, \code{\link[=collapse_others]{collapse_others()}}, \code{\link[=morph_tbl]{morph_tbl()}}.
+}
 \author{
-Rupert A. Collins, Pedro S. Bittencourt.
+Rupert A. Collins, Pedro S. Bittencourt, Tomas Hrbek.
 }
