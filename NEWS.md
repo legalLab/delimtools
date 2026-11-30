@@ -1,3 +1,77 @@
+# delimtools (development version 0.4.3.9027)
+
+## Breaking changes
+
+* `haplotype_tbl()` now collapses the aligned sequences with
+  `hap_collapse_aligned()` instead of `clean_dna()` and `hap_collapse()`,
+  and gains its arguments (`terminal_gaps`, `overlap`, `min_overlap`,
+  `ties`, `drop_ambiguous`). `clean` and `collapseSubstrings` are
+  deprecated and ignored, with a warning. `dna` must be aligned.
+  * Ambiguity codes are used instead of deleted, so a sequence differing
+    from another only by an `N` or an ambiguity code joins it. In
+    `geophagus`, GU701785.1 joins MH780911.1: 136 haplotypes instead of 137.
+    The bundled trees were built on the 137 haplotypes, so GU701785.1 is a
+    tip that is now a collapsed sequence.
+  * A sequence that fits several haplotypes joins the largest one, where
+    it used to join the first in order. The haplotype names are the same,
+    but some counts move between haplotypes (in `geophagus`, MZ504488.1 goes
+    from 16 to 30 sequences).
+  * The output gains the column `n_ambiguous`, and `n_seqs` is an integer.
+  * Downstream: `morph_tbl()` with `dna`, and `delim_misid()` without
+    `hap_tbl`, use the new haplotypes. In the vignette, the same four
+    haplotypes of `morph_tbl()` have more than one name, the comparisons
+    are on 136 haplotypes instead of 137, and the `delim_misid()` results do
+    not change.
+
+## Documentation
+
+* The vignette describes the new `haplotype_tbl()` and how its haplotypes
+  differ from those of `hap_collapse()`.
+* New vignette paragraphs on `hap_collapse_aligned()`: the IUPAC rules, why
+  it gives 136 haplotypes against the 137 of `hap_collapse()`, the
+  ambiguous haplotypes, ties and `overlap = "partial"` (127 haplotypes).
+  They note that the bundled trees were built on the 137 haplotypes of
+  `hap_collapse()`, so GU701785.1 is a tip in them.
+* The example of a tip label listing several names is updated
+  (`Geophagus_proximus (3), Geophagus_sveni (2)` for MH780911.1).
+* The vignette subtitle gives the version as 0.4.3.9027.
+
+# delimtools (development version 0.4.3.9026)
+
+## New features
+
+* New function `hap_collapse_aligned()`: collapses the sequences of an
+  aligned `DNAbin` into haplotypes and returns an aligned `DNAbin` of the
+  haplotypes, without cleaning or realigning. Sequences are compared site by
+  site with the IUPAC codes: two sequences are compatible when every site
+  shares at least one base (`N` matches any base, `?` and missing ends match
+  anything, a gap matches only a gap), so ambiguity codes are kept and used
+  instead of being deleted as in `hap_collapse()`. Identical sequences that
+  are aligned differently stay apart. Each haplotype keeps the intersection
+  of the bases of its sequences, so an ambiguity resolved by another
+  sequence is resolved in the haplotype.
+  * `terminal_gaps = "missing"` (default) treats leading and trailing gaps
+    as missing data, so shorter sequences can join longer ones; `"gap"`
+    treats them as gaps.
+  * `overlap = "nested"` (default) follows the rule of `hap_collapse()`: a
+    sequence joins a haplotype only if its data lie within the span of the
+    haplotype. `overlap = "partial"` also joins sequences that overlap
+    without one containing the other, when they share data at no fewer than
+    `min_overlap` (default 0.8) of the alignment sites; it only adds merges
+    to the nested rule. In `geophagus`, `hap_collapse()` gives 137
+    haplotypes, `"nested"` 136 (GU701785.1, with its `N`, joins MH780911.1)
+    and `"partial"` 127 (nine overlapping pairs sharing 82-95% of sites).
+  * A sequence compatible with more than one haplotype joins the largest
+    (`ties = "largest"`, default) or starts its own (`"separate"`); the
+    number of compatible haplotypes of each sequence is reported.
+  * Haplotypes that keep ambiguity codes after collapsing are reported
+    (column `n_ambiguous`) and removed with `drop_ambiguous = TRUE` (default
+    `FALSE`).
+  * The haplotypes are sorted by size, internal missing sites are written as
+    `?` and missing ends as `-`. The attributes `haplotypes` (`labels`,
+    `n_seqs`, `collapsed`, `n_ambiguous`, as in `haplotype_tbl()`) and
+    `assignments` (the haplotype of each sequence) describe the collapsing.
+
 # delimtools (development version 0.4.3.9025)
 
 ## New features
