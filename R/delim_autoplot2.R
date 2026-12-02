@@ -10,7 +10,7 @@
 #' @param species Column of `tbl_labs` holding the species name of each
 #'   sample, given as a name (`"scientificName"` or `scientificName`) or a
 #'   position.
-#' @param hap_tbl Output from [haplotype_tbl()] or [collapse_others()]
+#' @param hap_tbl Output from [hap_tbl()] or [collapse_others()]
 #'   (optional). If given, the tip label of each haplotype lists every
 #'   epithet (`species`) of the sequences collapsed into it, as in
 #'   [delim_autoplot()], and the lines are broken where this set of epithets
@@ -64,7 +64,7 @@
 #'   geophagus_beast,
 #'   tbl_labs = labs,
 #'   species = "scientificName",
-#'   hap_tbl = haplotype_tbl(geophagus, verbose = FALSE),
+#'   hap_tbl = hap_tbl(geophagus, verbose = FALSE),
 #'   hexpand = 0.5
 #' )
 #'

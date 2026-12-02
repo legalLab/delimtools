@@ -5,13 +5,13 @@
 #' all unique haplotype frequencies, duplicates and selected metadata into a single row.
 #'
 #' @param data An object of class [tbl_df][tibble::tbl_df] containing sequence metadata.
-#' @param hap_tbl Output from [haplotype_tbl].
+#' @param hap_tbl Output from [hap_tbl].
 #' @param labels Column name which contains sequence names.
 #' @param cols A character vector of variables to collapse.
 #'
 #' @details
 #' `collapse_others()` is a helper function to summarise metadata along with
-#' [haplotype_tbl]. For any given `cols`, `collapse_others()` flattens its content
+#' [hap_tbl]. For any given `cols`, `collapse_others()` flattens its content
 #' by unique haplotypes and its duplicates in `hap_tbl`.
 #'
 #' @return
@@ -22,7 +22,7 @@
 #'
 #' @examples
 #' # summarise haplotypes
-#' hap_tbl <- haplotype_tbl(geophagus)
+#' hap_tbl <- hap_tbl(geophagus)
 #'
 #' # summarise country
 #' others_df <- collapse_others(geophagus_info, hap_tbl, "gbAccession", "country")

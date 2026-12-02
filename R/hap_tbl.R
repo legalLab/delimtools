@@ -1,8 +1,14 @@
 #' Summarise Haplotypes Down to One Row
 #'
 #' @description
-#' `haplotype_tbl()` returns a [tbl_df][tibble::tbl_df] summarising
-#' all unique haplotype frequencies and duplicates into a single row.
+#' `hap_tbl()` returns a [tbl_df][tibble::tbl_df] summarising
+#' all unique haplotype frequencies and duplicates into a single row. Its
+#' name matches the `hap_tbl` argument of [morph_tbl()], [delim_misid()],
+#' [delim_autoplot()] and [collapse_others()], which takes its output.
+#'
+#' `haplotype_tbl()` is the original name of the same function, soon to be
+#' deprecated; it also accepts the deprecated arguments `clean` and
+#' `collapseSubstrings`.
 #'
 #' @param dna an aligned object of class [DNAbin][ape::DNAbin] (a matrix, or
 #'   a list of sequences of equal length).
@@ -16,7 +22,7 @@
 #'   "gap"`.
 #'
 #' @details
-#' `haplotype_tbl()` collapses the aligned sequences into haplotypes with
+#' `hap_tbl()` collapses the aligned sequences into haplotypes with
 #' [hap_collapse_aligned()] and returns its table of haplotypes. Each row of
 #' the tibble has a unique haplotype, its frequency and all its collapsed
 #' duplicates in a flattened string.
@@ -31,9 +37,7 @@
 #' In earlier versions, `haplotype_tbl()` deleted the non-ACGT
 #' characters with [clean_dna()] and collapsed the degapped sequences with
 #' [hap_collapse()]. A sequence differing from another only by an `N` or an
-#' ambiguity code was then a separate haplotype; it now joins it. Trees
-#' built on the earlier haplotypes can have tips that are now collapsed
-#' sequences (in `geophagus`, GU701785.1, collapsed into MH780911.1).
+#' ambiguity code was then a separate haplotype.
 #'
 #' @return
 #' an object of class [tbl_df][tibble::tbl_df] with the columns `labels`
@@ -50,11 +54,26 @@
 #' @examples
 #'
 #' # get haplotype table
-#' haplotype_tbl(geophagus)
+#' hap_tbl(geophagus)
+#'
+#' # the same, original, soon to be deprecated name
+#' haplotype_tbl(geophagus, verbose = FALSE)
 #'
 #' # also collapse partial sequences that overlap on at least 80% of the sites
-#' haplotype_tbl(geophagus, overlap = "partial", verbose = FALSE)
+#' hap_tbl(geophagus, overlap = "partial", verbose = FALSE)
 #'
+#' @export
+hap_tbl <- function(dna, terminal_gaps = c("missing", "gap"),
+                    overlap = c("nested", "partial"), min_overlap = 0.8,
+                    ties = c("largest", "separate"),
+                    drop_ambiguous = FALSE, verbose = TRUE) {
+  haps <- hap_collapse_aligned(dna, terminal_gaps = terminal_gaps, overlap = overlap,
+                               min_overlap = min_overlap, ties = ties,
+                               drop_ambiguous = drop_ambiguous, verbose = verbose)
+  return(attr(haps, "haplotypes"))
+}
+
+#' @rdname hap_tbl
 #' @export
 haplotype_tbl <- function(dna, terminal_gaps = c("missing", "gap"),
                           overlap = c("nested", "partial"), min_overlap = 0.8,
@@ -67,8 +86,7 @@ haplotype_tbl <- function(dna, terminal_gaps = c("missing", "gap"),
       "i" = "{.fn haplotype_tbl} now uses {.fn hap_collapse_aligned}; see {.arg terminal_gaps} and {.arg overlap}."
     ))
   }
-  haps <- hap_collapse_aligned(dna, terminal_gaps = terminal_gaps, overlap = overlap,
-                               min_overlap = min_overlap, ties = ties,
-                               drop_ambiguous = drop_ambiguous, verbose = verbose)
-  return(attr(haps, "haplotypes"))
+  hap_tbl(dna, terminal_gaps = terminal_gaps, overlap = overlap,
+          min_overlap = min_overlap, ties = ties,
+          drop_ambiguous = drop_ambiguous, verbose = verbose)
 }

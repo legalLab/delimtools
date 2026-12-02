@@ -49,7 +49,7 @@ tiplabels become truncated when plotting. Default to \code{0.1}.}
 species delimitation bars. See \link[patchwork:wrap_plots]{wrap_plots} for details.
 Defaults to \code{c(0.5, 0.2)}.}
 
-\item{hap_tbl}{Output from \code{\link[=haplotype_tbl]{haplotype_tbl()}} or \code{\link[=collapse_others]{collapse_others()}}
+\item{hap_tbl}{Output from \code{\link[=hap_tbl]{hap_tbl()}} or \code{\link[=collapse_others]{collapse_others()}}
 (optional). If given, the tip label of each haplotype lists every
 epithet (\code{species}) of the sequences collapsed into it, as in
 \code{\link[=delim_autoplot]{delim_autoplot()}}, and the lines are broken where this set of epithets
@@ -106,7 +106,7 @@ p2 <- delim_autoplot2(geophagus_delims,
   geophagus_beast,
   tbl_labs = labs,
   species = "scientificName",
-  hap_tbl = haplotype_tbl(geophagus, verbose = FALSE),
+  hap_tbl = hap_tbl(geophagus, verbose = FALSE),
   hexpand = 0.5
 )
 

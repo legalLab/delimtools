@@ -7,14 +7,14 @@
 #' @param p Output from [delim_autoplot].
 #' @param delimname A character vector of species delimitation names (optional). 
 #' If provided, the function filters the data to only include rows matching such terms. Default to NULL.
-#' @param hap_tbl output from [haplotype_tbl] (optional). 
+#' @param hap_tbl output from [hap_tbl] (optional). 
 #' If provided, the function will annotate color and fill data for collapsed haplotypes. Default to NULL.
 #'
 #' @details
 #' `get_delim_cols()` is a convenience function to extract labels, species partitions,
 #' color and fill data from the output of [delim_autoplot] in a [tbl_df][tibble::tbl_df] 
 #' format. It is best used when combined with haplotype information from
-#' [haplotype_tbl] or when combined with other metadata, such as GPS coordinates 
+#' [hap_tbl] or when combined with other metadata, such as GPS coordinates 
 #' for map plotting.
 #' 
 #' @author
@@ -32,7 +32,7 @@
 #' p
 #' 
 #' # get haplotypes
-#' hap_tbl <- haplotype_tbl(geophagus)
+#' hap_tbl <- hap_tbl(geophagus)
 #' 
 #' # extract colors for consensus
 #' get_delim_cols(p, delimname= "consensus", hap_tbl= hap_tbl)

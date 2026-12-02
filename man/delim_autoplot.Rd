@@ -53,7 +53,7 @@ Defaults to \code{c(0.5, 0.2)}.}
 sequence, given as a name (\code{"scientificName"} or \code{scientificName}) or a
 position. Needed with \code{hap_tbl}.}
 
-\item{hap_tbl}{Output from \code{\link[=haplotype_tbl]{haplotype_tbl()}} or \code{\link[=collapse_others]{collapse_others()}}
+\item{hap_tbl}{Output from \code{\link[=hap_tbl]{hap_tbl()}} or \code{\link[=collapse_others]{collapse_others()}}
 (optional). If given, the tip label of each haplotype lists every epithet
 (\code{species}) of the sequences collapsed into it, with the number of
 sequences of each (also when it is 1), for example
@@ -79,7 +79,7 @@ An "X" also marks every sample without a group (\code{NA}) in a column of \code{
 without \code{consensus}: for example, the samples left without a consensus in a column added
 from \code{\link[=delim_consensus]{delim_consensus()}}.
 
-Trees are often built from unique haplotypes (\code{\link[=haplotype_tbl]{haplotype_tbl()}}), so a tip
+Trees are often built from unique haplotypes (\code{\link[=hap_tbl]{hap_tbl()}}), so a tip
 can stand for sequences that carry different names. Give \code{hap_tbl} and
 \code{species} to show all of them in the tip labels.
 }
@@ -97,7 +97,7 @@ labs <- geophagus_info |>
   dplyr::select(gbAccession, labs, scientificName)
 p2 <- delim_autoplot(geophagus_delims, geophagus_beast,
   tbl_labs = labs, species = "scientificName",
-  hap_tbl = haplotype_tbl(geophagus, verbose = FALSE), hexpand = 0.5
+  hap_tbl = hap_tbl(geophagus, verbose = FALSE), hexpand = 0.5
 )
 
 }

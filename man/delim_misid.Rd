@@ -40,8 +40,8 @@ partition column, or \code{consensus} if there are several.}
 bootstrap or posterior trees, or a single \code{phylo}), for the placement
 support. Without them, the placement term is 0.}
 
-\item{hap_tbl}{Output from \code{\link[=haplotype_tbl]{haplotype_tbl()}} or \code{\link[=collapse_others]{collapse_others()}} for
-\code{dna}. Computed with \code{\link[=haplotype_tbl]{haplotype_tbl()}} if \code{NULL}.}
+\item{hap_tbl}{Output from \code{\link[=hap_tbl]{hap_tbl()}} or \code{\link[=collapse_others]{collapse_others()}} for
+\code{dna}. Computed with \code{\link[=hap_tbl]{hap_tbl()}} if \code{NULL}.}
 
 \item{event}{Optional vector, one value per sequence in \code{labels}, grouping
 the sequences that share a source, such as a study or a collection

@@ -25,10 +25,10 @@ and haplotypes with more than one name be flagged? Default \code{TRUE}, which
 needs \code{dna} or \code{hap_tbl}. With \code{FALSE}, the table has one row per sequence.}
 
 \item{dna}{An object of class \link[ape:DNAbin]{DNAbin} holding the sequences
-named in \code{labels}, collapsed into haplotypes with \code{\link[=haplotype_tbl]{haplotype_tbl()}} when
+named in \code{labels}, collapsed into haplotypes with \code{\link[=hap_tbl]{hap_tbl()}} when
 \code{collapse = TRUE}.}
 
-\item{hap_tbl}{Output from \code{\link[=haplotype_tbl]{haplotype_tbl()}}, used instead of \code{dna} when
+\item{hap_tbl}{Output from \code{\link[=hap_tbl]{hap_tbl()}}, used instead of \code{dna} when
 the haplotypes have already been computed.}
 }
 \value{
@@ -43,7 +43,7 @@ an object of class \link[tibble:tbl_df]{tbl_df}.
 Species delimitations are usually run on unique haplotypes, and the
 sequences collapsed into one haplotype may carry different names. By
 default (\code{collapse = TRUE}), \code{morph_tbl()} collapses the sequences into
-haplotypes (\code{\link[=haplotype_tbl]{haplotype_tbl()}}) and gathers the names of all the sequences
+haplotypes (\code{\link[=hap_tbl]{hap_tbl()}}) and gathers the names of all the sequences
 of each haplotype, as \code{\link[=collapse_others]{collapse_others()}} does. The table then has one row
 per haplotype, with the group of its name; a haplotype whose sequences
 carry more than one name

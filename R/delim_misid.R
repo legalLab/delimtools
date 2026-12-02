@@ -19,8 +19,8 @@
 #' @param trees Optional trees on the haplotypes (a `multiPhylo`, such as
 #'   bootstrap or posterior trees, or a single `phylo`), for the placement
 #'   support. Without them, the placement term is 0.
-#' @param hap_tbl Output from [haplotype_tbl()] or [collapse_others()] for
-#'   `dna`. Computed with [haplotype_tbl()] if `NULL`.
+#' @param hap_tbl Output from [hap_tbl()] or [collapse_others()] for
+#'   `dna`. Computed with [hap_tbl()] if `NULL`.
 #' @param event Optional vector, one value per sequence in `labels`, grouping
 #'   the sequences that share a source, such as a study or a collection
 #'   (`publishedAs` in [geophagus_info]). Each source is scored as one event,
@@ -189,7 +189,7 @@ delim_misid <- function(delim, dna, labels, sppVector, partition = NULL, trees =
   ev <- if (is.null(event)) rep(NA_character_, length(acc)) else as.character(event)[match(acc, labels)]
   ev_key <- ifelse(is.na(ev), "", ev)
 
-  if (is.null(hap_tbl)) hap_tbl <- haplotype_tbl(dna)
+  if (is.null(hap_tbl)) hap_tbl <- hap_tbl(dna)
   hap_long <- .hap_long(hap_tbl)
   hap <- hap_long$labels[match(acc, hap_long$sequence)]
   hap[is.na(hap)] <- acc[is.na(hap)]

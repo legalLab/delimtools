@@ -85,7 +85,7 @@
 #' attributes:
 #' \describe{
 #'   \item{`haplotypes`}{A [tbl_df][tibble::tbl_df] in the format of
-#'     [haplotype_tbl()]: `labels` (the haplotype), `n_seqs`, `collapsed`
+#'     [hap_tbl()]: `labels` (the haplotype), `n_seqs`, `collapsed`
 #'     (the other sequences, separated by `", "`, or `NA`), and
 #'     `n_ambiguous`, its number of ambiguous sites. It can be given as
 #'     `hap_tbl` to [morph_tbl()], [delim_misid()], [delim_autoplot()] and
@@ -101,7 +101,7 @@
 #' @author
 #' Tomas Hrbek.
 #'
-#' @seealso [hap_collapse()], [haplotype_tbl()].
+#' @seealso [hap_collapse()], [hap_tbl()].
 #'
 #' @examples
 #' # IUPAC codes, a shorter sequence and two misaligned copies

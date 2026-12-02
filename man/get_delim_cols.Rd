@@ -12,7 +12,7 @@ get_delim_cols(p, delimname = NULL, hap_tbl = NULL)
 \item{delimname}{A character vector of species delimitation names (optional).
 If provided, the function filters the data to only include rows matching such terms. Default to NULL.}
 
-\item{hap_tbl}{output from \link{haplotype_tbl} (optional).
+\item{hap_tbl}{output from \link{hap_tbl} (optional).
 If provided, the function will annotate color and fill data for collapsed haplotypes. Default to NULL.}
 }
 \value{
@@ -26,7 +26,7 @@ extracted and processed data from \link{delim_autoplot}.
 \code{get_delim_cols()} is a convenience function to extract labels, species partitions,
 color and fill data from the output of \link{delim_autoplot} in a \link[tibble:tbl_df]{tbl_df}
 format. It is best used when combined with haplotype information from
-\link{haplotype_tbl} or when combined with other metadata, such as GPS coordinates
+\link{hap_tbl} or when combined with other metadata, such as GPS coordinates
 for map plotting.
 }
 \examples{
@@ -38,7 +38,7 @@ p <- delim_autoplot(geophagus_delims, geophagus_beast)
 p
 
 # get haplotypes
-hap_tbl <- haplotype_tbl(geophagus)
+hap_tbl <- hap_tbl(geophagus)
 
 # extract colors for consensus
 get_delim_cols(p, delimname= "consensus", hap_tbl= hap_tbl)

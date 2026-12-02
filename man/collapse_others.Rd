@@ -9,7 +9,7 @@ collapse_others(data, hap_tbl, labels, cols)
 \arguments{
 \item{data}{An object of class \link[tibble:tbl_df]{tbl_df} containing sequence metadata.}
 
-\item{hap_tbl}{Output from \link{haplotype_tbl}.}
+\item{hap_tbl}{Output from \link{hap_tbl}.}
 
 \item{labels}{Column name which contains sequence names.}
 
@@ -24,12 +24,12 @@ all unique haplotype frequencies, duplicates and selected metadata into a single
 }
 \details{
 \code{collapse_others()} is a helper function to summarise metadata along with
-\link{haplotype_tbl}. For any given \code{cols}, \code{collapse_others()} flattens its content
+\link{hap_tbl}. For any given \code{cols}, \code{collapse_others()} flattens its content
 by unique haplotypes and its duplicates in \code{hap_tbl}.
 }
 \examples{
 # summarise haplotypes
-hap_tbl <- haplotype_tbl(geophagus)
+hap_tbl <- hap_tbl(geophagus)
 
 # summarise country
 others_df <- collapse_others(geophagus_info, hap_tbl, "gbAccession", "country")

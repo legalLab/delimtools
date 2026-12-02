@@ -8,7 +8,7 @@
 # .single_linkage() groups of a distance matrix linked at a threshold
 # .as_delim_tbl()   the standard output of the *_tbl() functions: a tibble
 #                   of `labels` plus one partition column
-# .hap_long()       one row per sequence of the haplotypes of haplotype_tbl()
+# .hap_long()       one row per sequence of the haplotypes of hap_tbl()
 #                   or collapse_others(): its haplotype and status
 
 
@@ -146,11 +146,11 @@
 
 #' Sequences of each haplotype, one row per sequence
 #'
-#' The single parser of the `collapsed` column of [haplotype_tbl()], used by
+#' The single parser of the `collapsed` column of [hap_tbl()], used by
 #' [collapse_others()], [hap_unite()], [get_delim_cols()], [morph_tbl()] and
 #' the haplotype tip labels of [delim_autoplot()].
 #'
-#' @param hap_tbl Output of [haplotype_tbl()] or [collapse_others()].
+#' @param hap_tbl Output of [hap_tbl()] or [collapse_others()].
 #' @return A tibble with one row per sequence: `labels` (its haplotype),
 #'   `sequence` and `status` (`"haplotype"` for the haplotype itself,
 #'   `"collapsed"` for a sequence collapsed into it). The haplotypes come
@@ -160,7 +160,7 @@
 #' @noRd
 .hap_long <- function(hap_tbl) {
   if (!is.data.frame(hap_tbl) || !all(c("labels", "collapsed") %in% names(hap_tbl))) {
-    cli::cli_abort(c("{.arg hap_tbl} must be the output of {.fn haplotype_tbl} or {.fn collapse_others}.",
+    cli::cli_abort(c("{.arg hap_tbl} must be the output of {.fn hap_tbl} or {.fn collapse_others}.",
       "i" = "It needs the columns {.field labels} and {.field collapsed}."
     ), call = rlang::caller_env())
   }

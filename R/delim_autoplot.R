@@ -29,7 +29,7 @@
 #' @param species Column of `tbl_labs` holding the taxonomic epithet of each
 #' sequence, given as a name (`"scientificName"` or `scientificName`) or a
 #' position. Needed with `hap_tbl`.
-#' @param hap_tbl Output from [haplotype_tbl()] or [collapse_others()]
+#' @param hap_tbl Output from [hap_tbl()] or [collapse_others()]
 #' (optional). If given, the tip label of each haplotype lists every epithet
 #' (`species`) of the sequences collapsed into it, with the number of
 #' sequences of each (also when it is 1), for example
@@ -47,7 +47,7 @@
 #' without `consensus`: for example, the samples left without a consensus in a column added
 #' from [delim_consensus()].
 #'
-#' Trees are often built from unique haplotypes ([haplotype_tbl()]), so a tip
+#' Trees are often built from unique haplotypes ([hap_tbl()]), so a tip
 #' can stand for sequences that carry different names. Give `hap_tbl` and
 #' `species` to show all of them in the tip labels.
 #'
@@ -71,7 +71,7 @@
 #'   dplyr::select(gbAccession, labs, scientificName)
 #' p2 <- delim_autoplot(geophagus_delims, geophagus_beast,
 #'   tbl_labs = labs, species = "scientificName",
-#'   hap_tbl = haplotype_tbl(geophagus, verbose = FALSE), hexpand = 0.5
+#'   hap_tbl = hap_tbl(geophagus, verbose = FALSE), hexpand = 0.5
 #' )
 #'
 #' @export
@@ -235,7 +235,7 @@ delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
 # Tip labels listing every taxonomic epithet of the sequences collapsed into
 # each haplotype. `tbl_labs` holds one row per sequence (column 1) with its
 # epithet in column `species_col` and the label to plot in column 2;
-# `hap_tbl` is the output of haplotype_tbl() or collapse_others(). Returns
+# `hap_tbl` is the output of hap_tbl() or collapse_others(). Returns
 # `labs`, the rows of `tbl_labs` for the tips in `tips` with column 2
 # relabelled, and `set`, the sorted epithets of each tip joined by ", ".
 .delim_hap_labels <- function(tbl_labs, species_col, hap_tbl, tips) {

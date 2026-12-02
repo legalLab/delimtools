@@ -58,7 +58,7 @@ merged sequence), ordered by decreasing number of sequences, with the
 attributes:
 \describe{
 \item{\code{haplotypes}}{A \link[tibble:tbl_df]{tbl_df} in the format of
-\code{\link[=haplotype_tbl]{haplotype_tbl()}}: \code{labels} (the haplotype), \code{n_seqs}, \code{collapsed}
+\code{\link[=hap_tbl]{hap_tbl()}}: \code{labels} (the haplotype), \code{n_seqs}, \code{collapsed}
 (the other sequences, separated by \code{", "}, or \code{NA}), and
 \code{n_ambiguous}, its number of ambiguous sites. It can be given as
 \code{hap_tbl} to \code{\link[=morph_tbl]{morph_tbl()}}, \code{\link[=delim_misid]{delim_misid()}}, \code{\link[=delim_autoplot]{delim_autoplot()}} and
@@ -144,7 +144,7 @@ nrow(g2)
 
 }
 \seealso{
-\code{\link[=hap_collapse]{hap_collapse()}}, \code{\link[=haplotype_tbl]{haplotype_tbl()}}.
+\code{\link[=hap_collapse]{hap_collapse()}}, \code{\link[=hap_tbl]{hap_tbl()}}.
 }
 \author{
 Tomas Hrbek.

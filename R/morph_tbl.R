@@ -10,9 +10,9 @@
 #' and haplotypes with more than one name be flagged? Default `TRUE`, which
 #' needs `dna` or `hap_tbl`. With `FALSE`, the table has one row per sequence.
 #' @param dna An object of class [DNAbin][ape::DNAbin] holding the sequences
-#' named in `labels`, collapsed into haplotypes with [haplotype_tbl()] when
+#' named in `labels`, collapsed into haplotypes with [hap_tbl()] when
 #' `collapse = TRUE`.
-#' @param hap_tbl Output from [haplotype_tbl()], used instead of `dna` when
+#' @param hap_tbl Output from [hap_tbl()], used instead of `dna` when
 #' the haplotypes have already been computed.
 #'
 #' @details
@@ -21,7 +21,7 @@
 #' Species delimitations are usually run on unique haplotypes, and the
 #' sequences collapsed into one haplotype may carry different names. By
 #' default (`collapse = TRUE`), `morph_tbl()` collapses the sequences into
-#' haplotypes ([haplotype_tbl()]) and gathers the names of all the sequences
+#' haplotypes ([hap_tbl()]) and gathers the names of all the sequences
 #' of each haplotype, as [collapse_others()] does. The table then has one row
 #' per haplotype, with the group of its name; a haplotype whose sequences
 #' carry more than one name
@@ -100,7 +100,7 @@ morph_tbl <- function(labels, sppVector, delimname = "morph", collapse = TRUE,
         "i" = "You've supplied an object of class {.cls {class(dna)}}."
       ))
     }
-    hap_tbl <- haplotype_tbl(dna)
+    hap_tbl <- hap_tbl(dna)
   }
   long <- .hap_long(hap_tbl)
   long$name <- data$sppVector[match(long$sequence, data$labels)]
