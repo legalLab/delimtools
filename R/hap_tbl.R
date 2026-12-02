@@ -12,7 +12,7 @@
 #'
 #' @param dna an aligned object of class [DNAbin][ape::DNAbin] (a matrix, or
 #'   a list of sequences of equal length).
-#' @inheritParams hap_collapse_aligned
+#' @inheritParams collapse_haps_aligned
 #' @param verbose logical. Report the number of haplotypes, the sequences
 #'   compatible with more than one haplotype and the haplotypes that keep
 #'   ambiguous sites.
@@ -23,7 +23,7 @@
 #'
 #' @details
 #' `hap_tbl()` collapses the aligned sequences into haplotypes with
-#' [hap_collapse_aligned()] and returns its table of haplotypes. Each row of
+#' [collapse_haps_aligned()] and returns its table of haplotypes. Each row of
 #' the tibble has a unique haplotype, its frequency and all its collapsed
 #' duplicates in a flattened string.
 #'
@@ -32,7 +32,7 @@
 #' gap only a gap), leading and trailing gaps being missing data. By default
 #' (`overlap = "nested"`) a sequence joins a haplotype only if it lies within
 #' the span of the haplotype, the rule of the earlier versions; see
-#' [hap_collapse_aligned()] for the rules and the other options.
+#' [collapse_haps_aligned()] for the rules and the other options.
 #'
 #' In earlier versions, `haplotype_tbl()` deleted the non-ACGT
 #' characters with [clean_dna()] and collapsed the degapped sequences with
@@ -49,7 +49,7 @@
 #' @author
 #' Rupert A. Collins, Pedro S. Bittencourt, Tomas Hrbek.
 #'
-#' @seealso [hap_collapse_aligned()], [collapse_others()], [morph_tbl()].
+#' @seealso [collapse_haps_aligned()], [collapse_others()], [morph_tbl()].
 #'
 #' @examples
 #'
@@ -67,7 +67,7 @@ hap_tbl <- function(dna, terminal_gaps = c("missing", "gap"),
                     overlap = c("nested", "partial"), min_overlap = 0.8,
                     ties = c("largest", "separate"),
                     drop_ambiguous = FALSE, verbose = TRUE) {
-  haps <- hap_collapse_aligned(dna, terminal_gaps = terminal_gaps, overlap = overlap,
+  haps <- collapse_haps_aligned(dna, terminal_gaps = terminal_gaps, overlap = overlap,
                                min_overlap = min_overlap, ties = ties,
                                drop_ambiguous = drop_ambiguous, verbose = verbose)
   return(attr(haps, "haplotypes"))
@@ -83,7 +83,7 @@ haplotype_tbl <- function(dna, terminal_gaps = c("missing", "gap"),
   if (!missing(clean) || !missing(collapseSubstrings)) {
     cli::cli_warn(c(
       "{.arg clean} and {.arg collapseSubstrings} are deprecated and ignored.",
-      "i" = "{.fn haplotype_tbl} now uses {.fn hap_collapse_aligned}; see {.arg terminal_gaps} and {.arg overlap}."
+      "i" = "{.fn haplotype_tbl} now uses {.fn collapse_haps_aligned}; see {.arg terminal_gaps} and {.arg overlap}."
     ))
   }
   hap_tbl(dna, terminal_gaps = terminal_gaps, overlap = overlap,

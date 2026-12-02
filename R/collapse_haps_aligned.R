@@ -1,7 +1,7 @@
 #' Collapse An Alignment Into Haplotypes Using IUPAC Codes
 #'
 #' @description
-#' `hap_collapse_aligned()` collapses the sequences of an alignment into
+#' `collapse_haps_aligned()` collapses the sequences of an alignment into
 #' haplotypes, merging sequences whose bases are compatible at every site
 #' under the IUPAC nucleotide codes, and returns an alignment of the merged
 #' haplotypes. The alignment is used as it is: there is no need to clean it
@@ -113,21 +113,21 @@
 #'   s5 = strsplit("cgtacgtac-", "")[[1]],   # s1 shifted by one site
 #'   s6 = strsplit("acgtccgtan", "")[[1]]    # differs from s1 at site 5
 #' ))
-#' h <- hap_collapse_aligned(x)
+#' h <- collapse_haps_aligned(x)
 #' as.character(h)
 #' attr(h, "haplotypes")
 #' attr(h, "assignments")
 #'
 #' # the geophagus alignment
-#' g <- hap_collapse_aligned(geophagus)
+#' g <- collapse_haps_aligned(geophagus)
 #' attr(g, "haplotypes")
 #'
 #' # also collapse partial sequences that overlap on at least 80% of the sites
-#' g2 <- hap_collapse_aligned(geophagus, overlap = "partial")
+#' g2 <- collapse_haps_aligned(geophagus, overlap = "partial")
 #' nrow(g2)
 #'
 #' @export
-hap_collapse_aligned <- function(dna, terminal_gaps = c("missing", "gap"),
+collapse_haps_aligned <- function(dna, terminal_gaps = c("missing", "gap"),
                                  overlap = c("nested", "partial"), min_overlap = 0.8,
                                  ties = c("largest", "separate"),
                                  drop_ambiguous = FALSE, verbose = TRUE) {

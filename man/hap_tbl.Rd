@@ -88,7 +88,7 @@ deprecated; it also accepts the deprecated arguments \code{clean} and
 }
 \details{
 \code{hap_tbl()} collapses the aligned sequences into haplotypes with
-\code{\link[=hap_collapse_aligned]{hap_collapse_aligned()}} and returns its table of haplotypes. Each row of
+\code{\link[=collapse_haps_aligned]{collapse_haps_aligned()}} and returns its table of haplotypes. Each row of
 the tibble has a unique haplotype, its frequency and all its collapsed
 duplicates in a flattened string.
 
@@ -97,7 +97,7 @@ every site of the alignment by the IUPAC codes (\code{N} matches any base, a
 gap only a gap), leading and trailing gaps being missing data. By default
 (\code{overlap = "nested"}) a sequence joins a haplotype only if it lies within
 the span of the haplotype, the rule of the earlier versions; see
-\code{\link[=hap_collapse_aligned]{hap_collapse_aligned()}} for the rules and the other options.
+\code{\link[=collapse_haps_aligned]{collapse_haps_aligned()}} for the rules and the other options.
 
 In earlier versions, \code{haplotype_tbl()} deleted the non-ACGT
 characters with \code{\link[=clean_dna]{clean_dna()}} and collapsed the degapped sequences with
@@ -117,7 +117,7 @@ hap_tbl(geophagus, overlap = "partial", verbose = FALSE)
 
 }
 \seealso{
-\code{\link[=hap_collapse_aligned]{hap_collapse_aligned()}}, \code{\link[=collapse_others]{collapse_others()}}, \code{\link[=morph_tbl]{morph_tbl()}}.
+\code{\link[=collapse_haps_aligned]{collapse_haps_aligned()}}, \code{\link[=collapse_others]{collapse_others()}}, \code{\link[=morph_tbl]{morph_tbl()}}.
 }
 \author{
 Rupert A. Collins, Pedro S. Bittencourt, Tomas Hrbek.
