@@ -11,11 +11,14 @@ resl(
   min_silhouette = 0.15,
   min_separation = 0.01,
   refine = TRUE,
-  max_unit = 2000
+  max_unit = 2000,
+  kmer = FALSE,
+  kmer_args = list()
 )
 }
 \arguments{
-\item{x}{Path to an aligned FASTA file, or an aligned \code{DNAbin} object.}
+\item{x}{Path to a FASTA file, or a \code{DNAbin} object: aligned, or
+unaligned (see \code{kmer}).}
 
 \item{threshold}{Single-linkage threshold (p-distance). Sequences closer
 than this (strictly) are linked. Default: \code{0.022}, as in BOLD.}
@@ -41,6 +44,22 @@ agreement with BOLD's BINs.}
 \item{max_unit}{Largest number of haplotypes in a unit for which MCL is
 run (its cost grows with the cube of that number); larger units keep
 their single-linkage clusters, with a warning. Default: \code{2000}.}
+
+\item{kmer}{Logical. Compute the p-distances with \code{\link[=kmer_dist]{kmer_dist()}} (k-mers
+and pairwise alignment of the ungapped sequences) even when \code{x} is
+aligned. Default \code{FALSE}: an alignment is used as it is, as before.
+Unaligned sequences (a FASTA file or \code{DNAbin} list whose sequences
+differ in length) always use \code{\link[=kmer_dist]{kmer_dist()}}, with a message. Sequences of
+the same length are taken as aligned, so set \code{kmer = TRUE} for unaligned
+sequences that happen to have the same length (such as trimmed
+amplicons). The pairs up to twice the k-mer \code{threshold} of
+\code{\link[=kmer_dist]{kmer_dist()}} apart are aligned, so the distances that decide the
+single-linkage OTUs and units are exact; more distant pairs within a
+unit, used by MCL, may be k-mer estimates.}
+
+\item{kmer_args}{A named list of arguments for \code{\link[=kmer_dist]{kmer_dist()}}: \code{k},
+\code{threshold}, \code{band} and \code{scores}. Default: its defaults, except that
+\code{threshold} is at least four times \code{threshold}.}
 }
 \value{
 An object of class \code{"resl"}: a list with
@@ -56,6 +75,7 @@ never split the unit) and \code{merged} (clusters merged back by
 \code{min_separation}).}
 \item{\code{threshold}, \code{inflation}, \code{min_silhouette}, \code{min_separation}}{The
 settings used.}
+\item{\code{kmer}}{\code{TRUE} if the distances were computed with \code{\link[=kmer_dist]{kmer_dist()}}.}
 }
 }
 \description{

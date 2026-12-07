@@ -3,8 +3,9 @@
  *
  * Each delimitation engine is self-contained (abgd_*, asap_*, gmyc_*,
  * mptp_*, delineate_*); shared_*.h hold the only code they have in common.
- * dist_r.cpp and graph_r.cpp are generic helpers (distances and counts,
- * connected components) for the methods implemented in R.
+ * dist_r.cpp, kmer_dist_r.cpp and graph_r.cpp are generic helpers (distances
+ * and counts, distances of unaligned sequences, connected components) for
+ * the methods implemented in R.
  */
 
 #define R_NO_REMAP
@@ -22,6 +23,9 @@ SEXP dist_call(SEXP, SEXP, SEXP, SEXP, SEXP);
 
 /* graph_r.cpp */
 SEXP components_call(SEXP, SEXP, SEXP);
+
+/* kmer_dist_r.cpp */
+SEXP kmer_dist_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 
 /* delineate_r.cpp */
 SEXP delineate_loglik_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -50,6 +54,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"abgd_run_call",         (DL_FUNC)&abgd_run_call,          7},
     {"dist_call",             (DL_FUNC)&dist_call,              5},
     {"components_call",       (DL_FUNC)&components_call,        3},
+    {"kmer_dist_call",        (DL_FUNC)&kmer_dist_call,         8},
     {"delineate_loglik_call",   (DL_FUNC)&delineate_loglik_call,   7},
     {"delineate_marginal_call", (DL_FUNC)&delineate_marginal_call, 7},
     {"delineate_enum_call",     (DL_FUNC)&delineate_enum_call,     9},

@@ -12,14 +12,19 @@ abgd(
   prior_steps = 10L,
   min_slope_increase = 1.5,
   ts_tv = 2,
-  k80_method = c("formula", "ml")
+  k80_method = c("formula", "ml"),
+  kmer = FALSE,
+  kmer_args = list()
 )
 }
 \arguments{
-\item{x}{Path to an aligned FASTA file, or an aligned \code{DNAbin} (ape)
-object. Distance matrices are not accepted; distances are calculated
-internally from the sequences. A \code{DNAbin} object is exported to a
-temporary FASTA file and processed by the ABGD engine.}
+\item{x}{Path to a FASTA file, or a \code{DNAbin} (ape) object. Distance
+matrices are not accepted; distances are calculated internally from the
+sequences. An aligned \code{DNAbin} object is exported to a temporary
+FASTA file and processed by the ABGD engine. Unaligned sequences (a
+FASTA file or \code{DNAbin} list whose sequences differ in length) are
+accepted: a message says so and the distances are computed with
+\code{\link[=kmer_dist]{kmer_dist()}} (see \code{kmer}).}
 
 \item{model}{Distance model:
 \describe{
@@ -71,6 +76,25 @@ identical to the original program.}
 Sites where either sequence has a gap are excluded in both cases. The
 two methods give distances that typically differ by 1 to 4 percent, which can
 change the partitions.}
+
+\item{kmer}{Logical. Compute the distances with \code{\link[=kmer_dist]{kmer_dist()}} (k-mers and
+pairwise alignment of the ungapped sequences) even when \code{x} is
+aligned. Default \code{FALSE}: an alignment is used as it is, as
+before. Unaligned sequences always use \code{\link[=kmer_dist]{kmer_dist()}}. Sequences of the
+same length are taken as aligned, so set \code{kmer = TRUE} for
+unaligned sequences that happen to have the same length (such as
+trimmed amplicons). With the k-mer distances, \code{"simple"} is
+\eqn{(d + 1) / (s + 1)} for the aligned pairs (d differences over s
+sites, as in ABGD) and the k-mer distance for the others; \code{"JC69"},
+\code{"K80"} (closed form only) and \code{"TN93"} are those of
+\code{\link[=kmer_dist]{kmer_dist()}}; and a pair too divergent for the model gets the largest
+distance, with a message, instead of an error.}
+
+\item{kmer_args}{A named list of arguments for \code{\link[=kmer_dist]{kmer_dist()}}: \code{k},
+\code{threshold}, \code{band} and \code{scores}. Default: its defaults,
+except that \code{threshold} is at least twice \code{prior_max}, since
+ABGD uses the whole distribution of distances up to \code{prior_max}
+(with the default 0.1, pairs up to 0.2 apart are aligned).}
 }
 \value{
 A named list with the following elements:
@@ -81,6 +105,8 @@ partition): \code{prior}, \code{n_groups}, \code{partition}.}
 partition): \code{prior}, \code{n_groups}, \code{partition}.}
 \item{\code{dist_matrix}}{Numeric distance matrix (nseq x nseq).}
 \item{\code{taxa}}{Character vector of sequence names.}
+\item{\code{kmer}}{\code{TRUE} if the distances were computed with
+\code{\link[=kmer_dist]{kmer_dist()}}.}
 }
 }
 \description{

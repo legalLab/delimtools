@@ -18,7 +18,8 @@
 #' score is high enough. BOLD's code is not public and some steps are not
 #' published, so the results approximate, but do not reproduce, BOLD's BINs.
 #'
-#' @param x Path to an aligned FASTA file, or an aligned `DNAbin` object.
+#' @param x Path to a FASTA file, or a `DNAbin` object: aligned, or
+#'   unaligned (see `kmer`).
 #' @param threshold Single-linkage threshold (p-distance). Sequences closer
 #'   than this (strictly) are linked. Default: `0.022`, as in BOLD.
 #' @param inflation MCL inflation values tried in the refinement. Default:
@@ -38,6 +39,20 @@
 #' @param max_unit Largest number of haplotypes in a unit for which MCL is
 #'   run (its cost grows with the cube of that number); larger units keep
 #'   their single-linkage clusters, with a warning. Default: `2000`.
+#' @param kmer Logical. Compute the p-distances with [kmer_dist()] (k-mers
+#'   and pairwise alignment of the ungapped sequences) even when `x` is
+#'   aligned. Default `FALSE`: an alignment is used as it is, as before.
+#'   Unaligned sequences (a FASTA file or `DNAbin` list whose sequences
+#'   differ in length) always use [kmer_dist()], with a message. Sequences of
+#'   the same length are taken as aligned, so set `kmer = TRUE` for unaligned
+#'   sequences that happen to have the same length (such as trimmed
+#'   amplicons). The pairs up to twice the k-mer `threshold` of
+#'   [kmer_dist()] apart are aligned, so the distances that decide the
+#'   single-linkage OTUs and units are exact; more distant pairs within a
+#'   unit, used by MCL, may be k-mer estimates.
+#' @param kmer_args A named list of arguments for [kmer_dist()]: `k`,
+#'   `threshold`, `band` and `scores`. Default: its defaults, except that
+#'   `threshold` is at least four times `threshold`.
 #'
 #' @details
 #' The steps:
@@ -105,8 +120,12 @@
 #'     `min_separation`).}
 #'   \item{`threshold`, `inflation`, `min_silhouette`, `min_separation`}{The
 #'     settings used.}
+#'   \item{`kmer`}{`TRUE` if the distances were computed with [kmer_dist()].}
 #' }
 #'
+#' @author 
+#' Tomas Hrbek
+#' 
 #' @references
 #' Ratnasingham S., Hebert P. D. N. 2013. A DNA-based registry for all
 #' animal species: the Barcode Index Number (BIN) system. \emph{PLoS ONE} 8:
@@ -134,7 +153,7 @@
 #' @export
 resl <- function(x, threshold = 0.022, inflation = seq(1.2, 2.4, by = 0.2),
                  min_silhouette = 0.15, min_separation = 0.01, refine = TRUE,
-                 max_unit = 2000) {
+                 max_unit = 2000, kmer = FALSE, kmer_args = list()) {
   if (!is.numeric(threshold) || length(threshold) != 1L || is.na(threshold) ||
       threshold <= 0 || threshold >= 1)
     cli::cli_abort(c("{.arg threshold} must be a single number in (0, 1).",
@@ -154,17 +173,23 @@ resl <- function(x, threshold = 0.022, inflation = seq(1.2, 2.4, by = 0.2),
   if (!is.logical(refine) || length(refine) != 1L || is.na(refine))
     cli::cli_abort("{.arg refine} must be {.code TRUE} or {.code FALSE}.")
 
-  dna <- .read_aligned_dna(x)
-  labs <- rownames(dna)
+  input <- .delim_input(x, kmer)
+  dna <- if (input$kmer) NULL else input$dna
+  labs <- if (input$kmer) names(input$seqs) else rownames(dna)
   if (anyDuplicated(labs))
     cli::cli_abort(c("Sequence names must be unique.",
                      "x" = "Duplicated: {.val {unique(labs[duplicated(labs)])}}."))
-  n <- nrow(dna)
+  n <- length(labs)
 
   # 1. p-distances with pairwise deletion (NA: no comparable site)
   if (n == 1L) {
     p <- matrix(0, 1, 1, dimnames = list(labs, labs))
     coverage <- 1
+  } else if (input$kmer) {
+    km <- .delim_kmer(input$seqs, kmer_args, model = "raw", fill = FALSE,
+                      threshold_min = 4 * threshold)
+    p <- km$dist
+    coverage <- unname(lengths(regmatches(input$seqs, gregexpr("[ACGTU]", input$seqs))))
   } else {
     cnt <- tryCatch(
       .dna_dist(dna, model = "simple", counts = TRUE, acgt = TRUE),
@@ -238,7 +263,7 @@ resl <- function(x, threshold = 0.022, inflation = seq(1.2, 2.4, by = 0.2),
     list(partition = final, otu = otu, n_clusters = length(unique(final)),
          n_otus = length(unique(otu)), refinement = refinement,
          threshold = threshold, inflation = inflation, min_silhouette = min_silhouette,
-         min_separation = min_separation),
+         min_separation = min_separation, kmer = input$kmer),
     class = "resl"
   )
 }

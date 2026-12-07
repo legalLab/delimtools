@@ -4,10 +4,18 @@
 \alias{kot}
 \title{K/\eqn{\theta}{θ} Species Delimitation (Birky's 4× Rule)}
 \usage{
-kot(x, tree = NULL, threshold = 4, transitive = FALSE)
+kot(
+  x,
+  tree = NULL,
+  threshold = 4,
+  transitive = FALSE,
+  kmer = FALSE,
+  kmer_args = list()
+)
 }
 \arguments{
-\item{x}{Path to an aligned FASTA file, or an aligned \code{DNAbin} object.}
+\item{x}{Path to a FASTA file, or a \code{DNAbin} object: aligned, or
+unaligned (see \code{kmer}).}
 
 \item{tree}{Optional. A \code{phylo} tree whose tips are the sequences of \code{x}
 (same labels). It must be binary; an unrooted tree is rooted at its
@@ -25,6 +33,20 @@ Default: \code{FALSE}. Merged groups are more diverse (larger \eqn{\theta}{θ}),
 lowers their ratios with the other groups, so this option can merge
 widely (all of \code{geophagus} becomes one species at the default
 threshold).}
+
+\item{kmer}{Logical. Compute the p-distances with \code{\link[=kmer_dist]{kmer_dist()}} (k-mers
+and pairwise alignment of the ungapped sequences) even when \code{x} is
+aligned. Default \code{FALSE}: an alignment is used as it is, as before.
+Unaligned sequences (a FASTA file or \code{DNAbin} list whose sequences
+differ in length) always use \code{\link[=kmer_dist]{kmer_dist()}}, with a message. Sequences of
+the same length are taken as aligned, so set \code{kmer = TRUE} for unaligned
+sequences that happen to have the same length (such as trimmed
+amplicons). With the k-mer distances, haplotypes are identical ungapped
+sequences, and \eqn{L} (see Details) is the length of the longest
+sequence.}
+
+\item{kmer_args}{A named list of arguments for \code{\link[=kmer_dist]{kmer_dist()}}: \code{k},
+\code{threshold}, \code{band} and \code{scores}. Default: its defaults.}
 }
 \value{
 An object of class \code{"kot"}: a list with
@@ -39,6 +61,7 @@ tree: \code{node}, the sizes \code{n_1} and \code{n_2} of the two compared group
 their first sample, unless \code{tree} was given).}
 \item{\code{haplotype}}{Tip label of each sample's haplotype.}
 \item{\code{threshold}, \code{transitive}, \code{seqlength}}{The settings used.}
+\item{\code{kmer}}{\code{TRUE} if the distances were computed with \code{\link[=kmer_dist]{kmer_dist()}}.}
 }
 }
 \description{

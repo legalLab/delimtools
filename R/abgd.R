@@ -14,10 +14,13 @@
 #' All computation (distances, gap detection, partitioning and recursion) is
 #' performed by a C++ port of the original C code of G. Achaz via \code{.Call()}.
 #'
-#' @param x Path to an aligned FASTA file, or an aligned \code{DNAbin} (ape)
-#'   object. Distance matrices are not accepted; distances are calculated
-#'   internally from the sequences. A \code{DNAbin} object is exported to a
-#'   temporary FASTA file and processed by the ABGD engine.
+#' @param x Path to a FASTA file, or a \code{DNAbin} (ape) object. Distance
+#'   matrices are not accepted; distances are calculated internally from the
+#'   sequences. An aligned \code{DNAbin} object is exported to a temporary
+#'   FASTA file and processed by the ABGD engine. Unaligned sequences (a
+#'   FASTA file or \code{DNAbin} list whose sequences differ in length) are
+#'   accepted: a message says so and the distances are computed with
+#'   [kmer_dist()] (see \code{kmer}).
 #' @param model Distance model:
 #'   \describe{
 #'     \item{\code{"simple"}}{p-distance with Laplace correction --
@@ -32,6 +35,23 @@
 #'       (every distance is \code{NaN}) and was fixed in delimtools 0.4.3.9001,
 #'       so its results cannot be compared with the original program.}
 #'   }
+#' @param kmer Logical. Compute the distances with [kmer_dist()] (k-mers and
+#'   pairwise alignment of the ungapped sequences) even when \code{x} is
+#'   aligned. Default \code{FALSE}: an alignment is used as it is, as
+#'   before. Unaligned sequences always use [kmer_dist()]. Sequences of the
+#'   same length are taken as aligned, so set \code{kmer = TRUE} for
+#'   unaligned sequences that happen to have the same length (such as
+#'   trimmed amplicons). With the k-mer distances, \code{"simple"} is
+#'   \eqn{(d + 1) / (s + 1)} for the aligned pairs (d differences over s
+#'   sites, as in ABGD) and the k-mer distance for the others; \code{"JC69"},
+#'   \code{"K80"} (closed form only) and \code{"TN93"} are those of
+#'   [kmer_dist()]; and a pair too divergent for the model gets the largest
+#'   distance, with a message, instead of an error.
+#' @param kmer_args A named list of arguments for [kmer_dist()]: \code{k},
+#'   \code{threshold}, \code{band} and \code{scores}. Default: its defaults,
+#'   except that \code{threshold} is at least twice \code{prior_max}, since
+#'   ABGD uses the whole distribution of distances up to \code{prior_max}
+#'   (with the default 0.1, pairs up to 0.2 apart are aligned).
 #' @param prior_min Minimum prior for intraspecific divergence (\code{-p}).
 #'   Default: \code{0.001}.
 #' @param prior_max Maximum prior for intraspecific divergence (\code{-P}).
@@ -71,16 +91,18 @@
 #'     partition): \code{prior}, \code{n_groups}, \code{partition}.}
 #'   \item{\code{dist_matrix}}{Numeric distance matrix (nseq x nseq).}
 #'   \item{\code{taxa}}{Character vector of sequence names.}
+#'   \item{\code{kmer}}{\code{TRUE} if the distances were computed with
+#'     [kmer_dist()].}
 #' }
 #' 
 #' @author 
-#' Pedro S. Bittencourt
+#' Pedro S. Bittencourt, Tomas Hrbek
 #' 
 #' @section AI Disclaimer: 
 #' 
-#' This function was written with assistance of AI coding agent (Claude Code Sonnet 4.6).
+#' This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
 #' Correctness was validated by comparing against original software, on a suite 
-#' of real sequencing datasets, and manual code review. All validation and output
+#' of real sequence datasets, and manual code review. All validation and output
 #' verification was made by the authors.
 #' 
 #' @section Source Code:
@@ -115,7 +137,9 @@ abgd <- function(x,
                  prior_steps        = 10L,
                  min_slope_increase = 1.5,
                  ts_tv              = 2.0,
-                 k80_method         = c("formula", "ml")) {
+                 k80_method         = c("formula", "ml"),
+                 kmer               = FALSE,
+                 kmer_args          = list()) {
 
   k80_method <- match.arg(k80_method)
   method_int <- switch(model,
@@ -129,11 +153,40 @@ abgd <- function(x,
     cli::cli_warn(c("{.arg ts_tv} is ignored when {.code k80_method = \"formula\"}.",
                     "i" = "Use {.code k80_method = \"ml\"} to fix the transition/transversion ratio."))
 
-  # Validate input (aligned FASTA path or DNAbin); the C code reads FASTA
-  dna <- .read_aligned_dna(x)
-  file <- tempfile(fileext = ".fasta")
-  ape::write.dna(dna, file, format = "fasta", colsep = "", nbcol = -1)
-  on.exit(unlink(file), add = TRUE)
+  # Validate input (FASTA path or DNAbin); the C code reads an aligned
+  # FASTA file, or a Phylip distance matrix (the k-mer distances)
+  input <- .delim_input(x, kmer)
+  if (input$kmer) {
+    if (model == "K80" && k80_method == "ml")
+      cli::cli_abort(c("{.code k80_method = \"ml\"} is not available with the k-mer distances.",
+                       "i" = "Use {.code k80_method = \"formula\"}."))
+    # ABGD reads the whole distribution of distances up to prior_max, so
+    # the pairs up to twice prior_max apart are aligned by default
+    km <- .delim_kmer(input$seqs, kmer_args,
+                      model = if (model == "simple") "raw" else model,
+                      counts = model == "simple", threshold_min = 2 * prior_max)
+    dm <- km$dist
+    if (model == "simple") {
+      # ABGD's simple distance, (d + 1) / (s + 1), for the aligned pairs
+      v <- dm[lower.tri(dm)]
+      al <- km$aligned
+      v[al] <- (km$diff[al] + 1) / (km$sites[al] + 1)
+      dm[lower.tri(dm)] <- v
+      dm[upper.tri(dm)] <- t(dm)[upper.tri(dm)]
+    }
+    file <- tempfile(fileext = ".phy")
+    on.exit(unlink(file), add = TRUE)
+    # placeholder names: the engine reads a name up to the first space
+    ids <- paste0("s", seq_len(nrow(dm)))
+    lines <- c(as.character(nrow(dm)),
+               paste(ids, apply(dm, 1L, function(r) paste(formatC(r, digits = 12, format = "g"), collapse = " "))))
+    writeLines(lines, file)
+  } else {
+    dna <- input$dna
+    file <- tempfile(fileext = ".fasta")
+    ape::write.dna(dna, file, format = "fasta", colsep = "", nbcol = -1)
+    on.exit(unlink(file), add = TRUE)
+  }
 
   raw <- .Call(abgd_run_call,
                normalizePath(file),
@@ -144,7 +197,7 @@ abgd <- function(x,
                as.double(min_slope_increase),
                as.double(ts_tv))
 
-  taxa   <- raw$names
+  taxa   <- if (input$kmer) km$labels[match(raw$names, ids)] else raw$names
   np     <- length(raw$priors)
 
   # Add sequence names to partitions
@@ -174,7 +227,8 @@ abgd <- function(x,
       initial     = df_init,
       recursive   = df_rec,
       dist_matrix = dm,
-      taxa        = taxa
+      taxa        = taxa,
+      kmer        = input$kmer
     ),
     class = "abgd"
   )

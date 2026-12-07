@@ -12,13 +12,17 @@ asap(
   pvalue_threshold = 0.001,
   slope_weight = 0.1,
   score_weight = 0.5,
-  pairwise.deletion = TRUE
+  pairwise.deletion = TRUE,
+  kmer = FALSE,
+  kmer_args = list()
 )
 }
 \arguments{
-\item{x}{Path to an aligned FASTA file, or an aligned \code{DNAbin} (ape)
-object. Distance matrices are not accepted; distances are calculated
-internally from the sequences.}
+\item{x}{Path to a FASTA file, or a \code{DNAbin} (ape) object. Distance
+matrices are not accepted; distances are calculated internally from the
+sequences. Unaligned sequences (a FASTA file or \code{DNAbin} list
+whose sequences differ in length) are accepted: a message says so and
+the distances are computed with \code{\link[=kmer_dist]{kmer_dist()}} (see \code{kmer}).}
 
 \item{model}{Distance model.
 \code{"simple"} (default) uses Simple_Dist, identical to the ASAP
@@ -36,6 +40,22 @@ from the alignment length when \code{NULL} (default).}
 \item{score_weight}{Weight of the p-value rank in the ASAP-score. Default: \code{0.5}.}
 
 \item{pairwise.deletion}{Passed to \code{ape::dist.dna()}. Default: \code{TRUE}.}
+
+\item{kmer}{Logical. Compute the distances with \code{\link[=kmer_dist]{kmer_dist()}} (k-mers and
+pairwise alignment of the ungapped sequences) even when \code{x} is
+aligned. Default \code{FALSE}: an alignment is used as it is, as
+before. Unaligned sequences always use \code{\link[=kmer_dist]{kmer_dist()}}. Sequences of the
+same length are taken as aligned, so set \code{kmer = TRUE} for
+unaligned sequences that happen to have the same length (such as
+trimmed amplicons). With the k-mer distances, \code{model} can be
+\code{"simple"} (the uncorrected p-distance, as ASAP's), \code{"raw"},
+\code{"JC69"}, \code{"K80"} or \code{"TN93"}; \code{len_seq} defaults to
+the length of the longest sequence; and a pair too divergent for the
+model, or without comparable sites, gets the largest distance, with a
+message.}
+
+\item{kmer_args}{A named list of arguments for \code{\link[=kmer_dist]{kmer_dist()}}: \code{k},
+\code{threshold}, \code{band} and \code{scores}. Default: its defaults.}
 }
 \value{
 A list of class \code{"asap"} with:
@@ -44,6 +64,8 @@ A list of class \code{"asap"} with:
 \item{\code{best}}{List with the best partition (rank 1).}
 \item{\code{dist_matrix}}{Distance matrix used.}
 \item{\code{taxa}}{Sequence names.}
+\item{\code{kmer}}{\code{TRUE} if the distances were computed with
+\code{\link[=kmer_dist]{kmer_dist()}}.}
 }
 }
 \description{

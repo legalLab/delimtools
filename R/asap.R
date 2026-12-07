@@ -159,9 +159,11 @@
 #' reproduces its results exactly; only the Python/graphical dependencies are
 #' replaced.
 #'
-#' @param x Path to an aligned FASTA file, or an aligned \code{DNAbin} (ape)
-#'   object. Distance matrices are not accepted; distances are calculated
-#'   internally from the sequences.
+#' @param x Path to a FASTA file, or a \code{DNAbin} (ape) object. Distance
+#'   matrices are not accepted; distances are calculated internally from the
+#'   sequences. Unaligned sequences (a FASTA file or \code{DNAbin} list
+#'   whose sequences differ in length) are accepted: a message says so and
+#'   the distances are computed with [kmer_dist()] (see \code{kmer}).
 #' @param model Distance model.
 #'   \code{"simple"} (default) uses Simple_Dist, identical to the ASAP
 #'   original default. Any model from \code{ape::dist.dna()} is also accepted.
@@ -172,6 +174,20 @@
 #' @param slope_weight Slope window weight. Default: \code{0.1}.
 #' @param score_weight Weight of the p-value rank in the ASAP-score. Default: \code{0.5}.
 #' @param pairwise.deletion Passed to \code{ape::dist.dna()}. Default: \code{TRUE}.
+#' @param kmer Logical. Compute the distances with [kmer_dist()] (k-mers and
+#'   pairwise alignment of the ungapped sequences) even when \code{x} is
+#'   aligned. Default \code{FALSE}: an alignment is used as it is, as
+#'   before. Unaligned sequences always use [kmer_dist()]. Sequences of the
+#'   same length are taken as aligned, so set \code{kmer = TRUE} for
+#'   unaligned sequences that happen to have the same length (such as
+#'   trimmed amplicons). With the k-mer distances, \code{model} can be
+#'   \code{"simple"} (the uncorrected p-distance, as ASAP's), \code{"raw"},
+#'   \code{"JC69"}, \code{"K80"} or \code{"TN93"}; \code{len_seq} defaults to
+#'   the length of the longest sequence; and a pair too divergent for the
+#'   model, or without comparable sites, gets the largest distance, with a
+#'   message.
+#' @param kmer_args A named list of arguments for [kmer_dist()]: \code{k},
+#'   \code{threshold}, \code{band} and \code{scores}. Default: its defaults.
 #'
 #' @return A list of class \code{"asap"} with:
 #' \describe{
@@ -179,16 +195,19 @@
 #'   \item{\code{best}}{List with the best partition (rank 1).}
 #'   \item{\code{dist_matrix}}{Distance matrix used.}
 #'   \item{\code{taxa}}{Sequence names.}
+#'   \item{\code{kmer}}{\code{TRUE} if the distances were computed with
+#'     [kmer_dist()].}
 #' }
 #'
-#' @author
-#' Pedro S. Bittencourt
+#' @author 
+#' Pedro S. Bittencourt, Tomas Hrbek
 #' 
 #' @section AI Disclaimer: 
 #' 
-#' This function was written with assistance of AI coding agent (Claude Code Sonnet 4.6).
+#' This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
 #' Correctness was validated by comparing against original software, on a suite 
-#' of real sequencing datasets, and manual code review. All validation and output
+#' of real sequence datasets, and manual code review. All validation and output
+#' verification was made by the authors.
 #' 
 #' @section Source Code:
 #' N. Puillandre,  A. Lambert,  S. Brouillet,  G. Achaz (ASAP C engine)
@@ -218,18 +237,30 @@ asap <- function(x,
                  pvalue_threshold  = 0.001,
                  slope_weight      = 0.1,
                  score_weight      = 0.5,
-                 pairwise.deletion = TRUE) {
+                 pairwise.deletion = TRUE,
+                 kmer              = FALSE,
+                 kmer_args         = list()) {
 
   # --- 1. Read/validate sequences and compute distance matrix ---
-  x <- .read_aligned_dna(x)
-  .asap_check_overlap(x)
-  if (is.null(len_seq)) len_seq <- ncol(x)
-  if (model == "simple") {
-    mat <- .dist_simple(x)
+  input <- .delim_input(x, kmer)
+  if (input$kmer) {
+    km_model <- if (model %in% c("simple", "raw")) "raw" else model
+    if (!km_model %in% c("raw", "JC69", "K80", "TN93"))
+      cli::cli_abort(c("{.arg model} {.val {model}} is not available with the k-mer distances.",
+                       "i" = "Use {.val simple}, {.val raw}, {.val JC69}, {.val K80} or {.val TN93}."))
+    if (is.null(len_seq)) len_seq <- max(nchar(input$seqs))
+    mat <- .delim_kmer(input$seqs, kmer_args, model = km_model)$dist
   } else {
-    mat <- as.matrix(
-      ape::dist.dna(x, model = model, pairwise.deletion = pairwise.deletion)
-    )
+    x <- input$dna
+    .asap_check_overlap(x)
+    if (is.null(len_seq)) len_seq <- ncol(x)
+    if (model == "simple") {
+      mat <- .dist_simple(x)
+    } else {
+      mat <- as.matrix(
+        ape::dist.dna(x, model = model, pairwise.deletion = pairwise.deletion)
+      )
+    }
   }
 
   mat[!is.finite(mat)] <- 0
@@ -258,7 +289,7 @@ asap <- function(x,
     cli::cli_warn("ASAP found no partitions.")
     return(structure(
       list(partitions = data.frame(), best = NULL,
-           dist_matrix = mat, taxa = taxa),
+           dist_matrix = mat, taxa = taxa, kmer = input$kmer),
       class = "asap"
     ))
   }
@@ -285,7 +316,8 @@ asap <- function(x,
     list(partitions  = parts,
          best        = best,
          dist_matrix = mat,
-         taxa        = taxa),
+         taxa        = taxa,
+         kmer        = input$kmer),
     class = "asap"
   )
 }

@@ -17,7 +17,8 @@
 #' with a probability of at least 0.95. The implementation follows KoT
 #' (Spöri et al. 2021).
 #'
-#' @param x Path to an aligned FASTA file, or an aligned `DNAbin` object.
+#' @param x Path to a FASTA file, or a `DNAbin` object: aligned, or
+#'   unaligned (see `kmer`).
 #' @param tree Optional. A `phylo` tree whose tips are the sequences of `x`
 #'   (same labels). It must be binary; an unrooted tree is rooted at its
 #'   midpoint. Default: a neighbour-joining tree of the unique haplotypes,
@@ -32,6 +33,18 @@
 #'   lowers their ratios with the other groups, so this option can merge
 #'   widely (all of `geophagus` becomes one species at the default
 #'   threshold).
+#' @param kmer Logical. Compute the p-distances with [kmer_dist()] (k-mers
+#'   and pairwise alignment of the ungapped sequences) even when `x` is
+#'   aligned. Default `FALSE`: an alignment is used as it is, as before.
+#'   Unaligned sequences (a FASTA file or `DNAbin` list whose sequences
+#'   differ in length) always use [kmer_dist()], with a message. Sequences of
+#'   the same length are taken as aligned, so set `kmer = TRUE` for unaligned
+#'   sequences that happen to have the same length (such as trimmed
+#'   amplicons). With the k-mer distances, haplotypes are identical ungapped
+#'   sequences, and \eqn{L} (see Details) is the length of the longest
+#'   sequence.
+#' @param kmer_args A named list of arguments for [kmer_dist()]: `k`,
+#'   `threshold`, `band` and `scores`. Default: its defaults.
 #'
 #' @details
 #' Distances are raw p-distances over the sites where both sequences have
@@ -73,8 +86,12 @@
 #'     their first sample, unless `tree` was given).}
 #'   \item{`haplotype`}{Tip label of each sample's haplotype.}
 #'   \item{`threshold`, `transitive`, `seqlength`}{The settings used.}
+#'   \item{`kmer`}{`TRUE` if the distances were computed with [kmer_dist()].}
 #' }
 #'
+#' @author 
+#' Tomas Hrbek
+#' 
 #' @references
 #' Birky C. W. Jr. 2013. Species detection and identification in sexual
 #' organisms using population genetic theory and DNA sequences.
@@ -100,27 +117,35 @@
 #' }
 #'
 #' @export
-kot <- function(x, tree = NULL, threshold = 4, transitive = FALSE) {
+kot <- function(x, tree = NULL, threshold = 4, transitive = FALSE, kmer = FALSE,
+                kmer_args = list()) {
   if (!is.numeric(threshold) || length(threshold) != 1L || is.na(threshold) || threshold <= 0)
     cli::cli_abort(c("{.arg threshold} must be a single positive number.",
                      "x" = "You've supplied {.val {threshold}}."))
   if (!is.logical(transitive) || length(transitive) != 1L || is.na(transitive))
     cli::cli_abort("{.arg transitive} must be {.code TRUE} or {.code FALSE}.")
 
-  dna <- .read_aligned_dna(x)
-  labs <- rownames(dna)
+  input <- .delim_input(x, kmer)
+  if (input$kmer) {
+    seqs <- input$seqs
+    labs <- names(seqs)
+    L <- max(nchar(seqs))
+  } else {
+    dna <- input$dna
+    labs <- rownames(dna)
+    L <- ncol(dna)
+  }
   if (anyDuplicated(labs))
     cli::cli_abort(c("Sequence names must be unique.",
                      "x" = "Duplicated: {.val {unique(labs[duplicated(labs)])}}."))
-  L <- ncol(dna)
 
   # ---- units of the tree (haplotypes, or the given tips) and their weights
   if (is.null(tree)) {
-    key <- apply(toupper(as.character(dna)), 1L, paste, collapse = "")
+    key <- if (input$kmer) unname(seqs) else apply(toupper(as.character(dna)), 1L, paste, collapse = "")
     first <- which(!duplicated(key))
     hap <- match(key, key[first])            # unit of each sample
     unit_labels <- labs[first]
-    units <- dna[first, , drop = FALSE]
+    if (!input$kmer) units <- dna[first, , drop = FALSE]
   } else {
     if (!inherits(tree, "phylo"))
       cli::cli_abort(c("{.arg tree} must have class {.cls phylo}.",
@@ -130,14 +155,14 @@ kot <- function(x, tree = NULL, threshold = 4, transitive = FALSE) {
                        "i" = "Not in the tree: {.val {setdiff(labs, tree$tip.label)}}.",
                        "i" = "Not in the alignment: {.val {setdiff(tree$tip.label, labs)}}."))
     unit_labels <- tree$tip.label
-    units <- dna[unit_labels, , drop = FALSE]
+    if (!input$kmer) units <- dna[unit_labels, , drop = FALSE]
     hap <- match(labs, unit_labels)
   }
   w <- tabulate(hap, nbins = length(unit_labels))
   nu <- length(unit_labels)
 
   # ---- raw p-distances with pairwise deletion
-  p <- .kot_pdist(units)
+  p <- if (input$kmer) .kot_pdist_kmer(seqs[unit_labels], kmer_args) else .kot_pdist(units)
 
   # ---- rooted binary tree of the units
   tr <- if (is.null(tree)) .kot_nj_tree(p, unit_labels) else .kot_user_tree(tree)
@@ -155,7 +180,8 @@ kot <- function(x, tree = NULL, threshold = 4, transitive = FALSE) {
   structure(
     list(partition = sp, n_species = length(unique(sp)), comparisons = res$comparisons,
          tree = tr, haplotype = stats::setNames(unit_labels[hap], labs),
-         threshold = threshold, transitive = transitive, seqlength = L),
+         threshold = threshold, transitive = transitive, seqlength = L,
+         kmer = input$kmer),
     class = "kot"
   )
 }
@@ -195,6 +221,21 @@ print.kot <- function(x, ...) {
   }
   p <- cnt$acgt_diff / cnt$acgt_sites
   diag(p) <- 0
+  p
+}
+
+#' Raw p-distances of the units from kmer_dist()
+#' @keywords internal
+#' @noRd
+.kot_pdist_kmer <- function(seqs, kmer_args) {
+  if (length(seqs) == 1L) return(matrix(0, 1L, 1L, dimnames = list(names(seqs), names(seqs))))
+  km <- .delim_kmer(seqs, kmer_args, model = "raw", fill = FALSE)
+  p <- km$dist
+  if (anyNA(p)) {
+    ij <- which(is.na(p), arr.ind = TRUE)[1, ]
+    cli::cli_abort(c("Sequences {.val {rownames(p)[ij[1]]}} and {.val {rownames(p)[ij[2]]}} have no site where both have A, C, G or T.",
+                     "i" = "Remove one of them, or sequences with very little data."), call = NULL)
+  }
   p
 }
 

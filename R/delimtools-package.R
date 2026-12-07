@@ -18,6 +18,7 @@ utils::globalVariables(c(
   "abgd_run_call",
   "dist_call",
   "components_call",
+  "kmer_dist_call",
   "delineate_loglik_call",
   "delineate_marginal_call",
   "delineate_enum_call",

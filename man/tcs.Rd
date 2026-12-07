@@ -9,11 +9,14 @@ tcs(
   prob = 0.95,
   gaps = c("missing", "fifth"),
   conlimit = NULL,
-  seqlength = NULL
+  seqlength = NULL,
+  kmer = FALSE,
+  kmer_args = list()
 )
 }
 \arguments{
-\item{x}{Path to an aligned FASTA file, or an aligned \code{DNAbin} object.}
+\item{x}{Path to a FASTA file, or a \code{DNAbin} object: aligned, or
+unaligned (see \code{kmer}).}
 
 \item{prob}{Probability of parsimony defining the connection limit, in
 [0.01, 0.99]. Default: \code{0.95}.}
@@ -27,7 +30,22 @@ sequence (unsequenced ends) are still treated as missing.}
 use instead of the one computed from \code{prob}.}
 
 \item{seqlength}{Number of sites used to compute the connection limit.
-Default: the alignment length, as in \code{haplotypes::parsimnet()}.}
+Default: the alignment length, as in \code{haplotypes::parsimnet()} (with
+the k-mer distances, the length of the longest sequence).}
+
+\item{kmer}{Logical. Count the differences with \code{\link[=kmer_dist]{kmer_dist()}} (k-mers and
+pairwise alignment of the ungapped sequences) even when \code{x} is aligned.
+Default \code{FALSE}: an alignment is used as it is, as before. Unaligned
+sequences (a FASTA file or \code{DNAbin} list whose sequences differ in
+length) always use \code{\link[=kmer_dist]{kmer_dist()}}, with a message. Sequences of the same
+length are taken as aligned, so set \code{kmer = TRUE} for unaligned
+sequences that happen to have the same length (such as trimmed
+amplicons). See Details.}
+
+\item{kmer_args}{A named list of arguments for \code{\link[=kmer_dist]{kmer_dist()}}: \code{k},
+\code{threshold}, \code{band} and \code{scores}. Default: its defaults, except that
+\code{threshold} is raised to twice the connection limit over the length of
+the shortest sequence when that is larger than 0.08.}
 }
 \value{
 An object of class \code{"tcs"}: a list with
@@ -39,6 +57,8 @@ An object of class \code{"tcs"}: a list with
 \code{conlimit} differences (empty when \code{conlimit} is given).}
 \item{\code{prob}, \code{gaps}, \code{seqlength}}{The settings used.}
 \item{\code{diff}}{Integer matrix of pairwise numbers of differences.}
+\item{\code{kmer}}{\code{TRUE} if the differences were counted with
+\code{\link[=kmer_dist]{kmer_dist()}}.}
 }
 }
 \description{
@@ -61,6 +81,15 @@ of \eqn{1 - E(q \mid i)} of Templeton et al. (1992), is at least \code{prob}.
 substitution given \eqn{i} differences among \code{seqlength} sites. This is
 the computation of \code{haplotypes::parsimnet()}; the integrals are taken on
 a log scale, so that they stay accurate for long alignments.
+
+With the k-mer distances, the pairs whose k-mer distance is at most the
+\code{threshold} of \code{\link[=kmer_dist]{kmer_dist()}} are aligned, and their differences are
+counted exactly over the sites where both have A, C, G or T (with
+\code{gaps = "fifth"}, plus the gap sites inside the pairwise alignment). The
+\code{threshold} is set high enough for every pair within the connection
+limit to be aligned; for the other pairs, the number of differences is
+estimated as the k-mer distance times the length of the shorter
+sequence.
 
 Networks are only a partition here: intermediate haplotypes and loops are
 not reconstructed. Identical sequences need not be collapsed first, as

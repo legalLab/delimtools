@@ -17,7 +17,8 @@
 #' connection limit, and every group of sequences joined this way, directly
 #' or through other sequences, is one network.
 #'
-#' @param x Path to an aligned FASTA file, or an aligned `DNAbin` object.
+#' @param x Path to a FASTA file, or a `DNAbin` object: aligned, or
+#'   unaligned (see `kmer`).
 #' @param prob Probability of parsimony defining the connection limit, in
 #'   \[0.01, 0.99\]. Default: `0.95`.
 #' @param gaps How gaps are counted: `"missing"` (default) ignores sites
@@ -27,7 +28,20 @@
 #' @param conlimit Optional. A connection limit (number of differences) to
 #'   use instead of the one computed from `prob`.
 #' @param seqlength Number of sites used to compute the connection limit.
-#'   Default: the alignment length, as in `haplotypes::parsimnet()`.
+#'   Default: the alignment length, as in `haplotypes::parsimnet()` (with
+#'   the k-mer distances, the length of the longest sequence).
+#' @param kmer Logical. Count the differences with [kmer_dist()] (k-mers and
+#'   pairwise alignment of the ungapped sequences) even when `x` is aligned.
+#'   Default `FALSE`: an alignment is used as it is, as before. Unaligned
+#'   sequences (a FASTA file or `DNAbin` list whose sequences differ in
+#'   length) always use [kmer_dist()], with a message. Sequences of the same
+#'   length are taken as aligned, so set `kmer = TRUE` for unaligned
+#'   sequences that happen to have the same length (such as trimmed
+#'   amplicons). See Details.
+#' @param kmer_args A named list of arguments for [kmer_dist()]: `k`,
+#'   `threshold`, `band` and `scores`. Default: its defaults, except that
+#'   `threshold` is raised to twice the connection limit over the length of
+#'   the shortest sequence when that is larger than 0.08.
 #'
 #' @details
 #' The number of differences between two sequences is counted at the sites
@@ -42,6 +56,15 @@
 #' substitution given \eqn{i} differences among `seqlength` sites. This is
 #' the computation of `haplotypes::parsimnet()`; the integrals are taken on
 #' a log scale, so that they stay accurate for long alignments.
+#'
+#' With the k-mer distances, the pairs whose k-mer distance is at most the
+#' `threshold` of [kmer_dist()] are aligned, and their differences are
+#' counted exactly over the sites where both have A, C, G or T (with
+#' `gaps = "fifth"`, plus the gap sites inside the pairwise alignment). The
+#' `threshold` is set high enough for every pair within the connection
+#' limit to be aligned; for the other pairs, the number of differences is
+#' estimated as the k-mer distance times the length of the shorter
+#' sequence.
 #'
 #' Networks are only a partition here: intermediate haplotypes and loops are
 #' not reconstructed. Identical sequences need not be collapsed first, as
@@ -71,8 +94,13 @@
 #'     `conlimit` differences (empty when `conlimit` is given).}
 #'   \item{`prob`, `gaps`, `seqlength`}{The settings used.}
 #'   \item{`diff`}{Integer matrix of pairwise numbers of differences.}
+#'   \item{`kmer`}{`TRUE` if the differences were counted with
+#'     [kmer_dist()].}
 #' }
 #'
+#' @author 
+#' Tomas Hrbek
+#' 
 #' @references
 #' Templeton A. R., Crandall K. A., Sing C. F. 1992. A cladistic analysis of
 #' phenotypic associations with haplotypes inferred from restriction
@@ -95,7 +123,7 @@
 #'
 #' @export
 tcs <- function(x, prob = 0.95, gaps = c("missing", "fifth"), conlimit = NULL,
-                seqlength = NULL) {
+                seqlength = NULL, kmer = FALSE, kmer_args = list()) {
   gaps <- match.arg(gaps)
   if (!is.numeric(prob) || length(prob) != 1L || is.na(prob) || prob < 0.01 || prob > 0.99)
     cli::cli_abort(c("{.arg prob} must be a single number in [0.01, 0.99].",
@@ -104,9 +132,14 @@ tcs <- function(x, prob = 0.95, gaps = c("missing", "fifth"), conlimit = NULL,
     cli::cli_warn(c("{.arg prob} is ignored when {.arg conlimit} is given.",
                     "i" = "Using a connection limit of {.val {conlimit}} difference{?s}."))
 
-  dna <- .read_aligned_dna(x)
-  if (gaps == "fifth") dna <- .end_gaps_missing(dna)
-  if (is.null(seqlength)) seqlength <- ncol(dna)
+  input <- .delim_input(x, kmer)
+  if (input$kmer) {
+    if (is.null(seqlength)) seqlength <- max(nchar(input$seqs))
+  } else {
+    dna <- input$dna
+    if (gaps == "fifth") dna <- .end_gaps_missing(dna)
+    if (is.null(seqlength)) seqlength <- ncol(dna)
+  }
   if (!is.numeric(seqlength) || length(seqlength) != 1L || is.na(seqlength) || seqlength < 2)
     cli::cli_abort(c("{.arg seqlength} must be a single number >= 2.",
                      "x" = "You've supplied {.val {seqlength}}."))
@@ -122,15 +155,19 @@ tcs <- function(x, prob = 0.95, gaps = c("missing", "fifth"), conlimit = NULL,
     conlim <- conlimit
   }
 
-  cnt <- .dna_dist(dna, model = "simple", counts = TRUE)
-  diff <- cnt$diff
-  if (gaps == "fifth") diff <- diff + cnt$gap_base
+  if (input$kmer) {
+    diff <- .tcs_diff_kmer(input$seqs, kmer_args, conlim, gaps)
+  } else {
+    cnt <- .dna_dist(dna, model = "simple", counts = TRUE)
+    diff <- cnt$diff
+    if (gaps == "fifth") diff <- diff + cnt$gap_base
+  }
 
   part <- .single_linkage(diff, conlim)
   structure(
     list(partition = part, n_networks = length(unique(part)), conlimit = conlim,
          prob_parsimony = probs, prob = if (is.null(conlimit)) prob else NA_real_,
-         gaps = gaps, seqlength = seqlength, diff = diff),
+         gaps = gaps, seqlength = seqlength, diff = diff, kmer = input$kmer),
     class = "tcs"
   )
 }
@@ -151,6 +188,34 @@ print.tcs <- function(x, ...) {
   invisible(x)
 }
 
+
+#' Numbers of differences from kmer_dist()
+#'
+#' Exact for the aligned pairs (plus their internal gap sites with gaps as a
+#' fifth state); for the others, the k-mer distance times the length of the
+#' shorter sequence, rounded. `threshold` defaults to at least twice the
+#' connection limit over the shortest sequence, so that every pair within
+#' the limit is aligned.
+#' @keywords internal
+#' @noRd
+.tcs_diff_kmer <- function(seqs, kmer_args, conlim, gaps) {
+  lab <- names(seqs)
+  if (length(seqs) == 1L) return(matrix(0L, 1L, 1L, dimnames = list(lab, lab)))
+  km <- .delim_kmer(seqs, kmer_args, model = "raw",
+                    indels = if (gaps == "fifth") "count" else "ignore",
+                    counts = TRUE, fill = FALSE,
+                    threshold_min = if (is.finite(conlim)) 2 * conlim / min(nchar(seqs)) else Inf,
+                    call = rlang::caller_env())
+  len <- nchar(seqs)
+  n <- length(seqs)
+  idx <- which(lower.tri(matrix(0, n, n)), arr.ind = TRUE)
+  est <- round(km$p * pmin(len[idx[, 1]], len[idx[, 2]]))
+  exact <- km$diff + if (gaps == "fifth") km$gaps else 0L
+  v <- ifelse(km$aligned, exact, est)
+  d <- .kmer_matrix(as.integer(v), lab, diag = 0L)
+  storage.mode(d) <- "integer"
+  d
+}
 
 #' Probabilities of parsimony up to the connection limit
 #'
