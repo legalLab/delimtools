@@ -132,3 +132,6 @@ estimate gene genealogies. \emph{Molecular Ecology} 9: 1657-1659.
 \seealso{
 \code{\link[=tcs_tbl]{tcs_tbl()}}, \code{\link[=parsimnet_tbl]{parsimnet_tbl()}}.
 }
+\author{
+Tomas Hrbek
+}

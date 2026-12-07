@@ -208,6 +208,16 @@
 #'       \code{mptp} (integer index; \code{ptp} when \code{method = "single"}).}
 #'   }
 #'
+#' @author 
+#' Pedro S. Bittencourt
+#' 
+#' @section AI Disclaimer: 
+#' 
+#' This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
+#' Correctness was validated by comparing against original software, on a suite 
+#' of real sequence datasets, and manual code review. All validation and output
+#' verification was made by the authors.
+#' 
 #' @examples
 #' \dontrun{
 #' result <- mptp("tree.nwk", outgroup = "Outgroup1",

@@ -166,3 +166,6 @@ Page R. 2026. Open RESL. \url{https://github.com/rdmpage/resl}
 \seealso{
 \code{\link[=resl_tbl]{resl_tbl()}}, \code{\link[=delim_join]{delim_join()}}.
 }
+\author{
+Tomas Hrbek
+}

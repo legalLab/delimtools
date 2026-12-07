@@ -59,6 +59,15 @@ An object of class \code{"mptp_ml"}, a list with:
 Calls the mPTP engine (C++ port) directly via \code{.Call()} — no external process,
 no file parsing. Results are returned as a structured R object.
 }
+\section{AI Disclaimer}{
+
+
+This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
+Correctness was validated by comparing against original software, on a suite
+of real sequence datasets, and manual code review. All validation and output
+verification was made by the authors.
+}
+
 \examples{
 \dontrun{
 result <- mptp("tree.nwk", outgroup = "Outgroup1",
@@ -74,4 +83,7 @@ result <- mptp(phy)
 }
 \seealso{
 \code{\link{mptp_mcmc}}, \code{\link{mptp_tbl}}
+}
+\author{
+Pedro S. Bittencourt
 }

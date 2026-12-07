@@ -30,6 +30,18 @@ vector), \code{parameters}, \code{entity}, \code{cluster},
 \description{
 Run the GMYC Species Delimitation Analysis
 }
+\section{AI Disclaimer}{
+
+
+This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
+Correctness was validated by comparing against original software, on a suite
+of real sequence datasets, and manual code review. All validation and output
+verification was made by the authors.
+}
+
 \references{
 Fujisawa & Barraclough (2013). \emph{Syst. Biol.} 62(5), 707--724.
+}
+\author{
+Pedro S. Bittencourt
 }

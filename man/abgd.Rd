@@ -117,9 +117,9 @@ performed by a C++ port of the original C code of G. Achaz via \code{.Call()}.
 \section{AI Disclaimer}{
 
 
-This function was written with assistance of AI coding agent (Claude Code Sonnet 4.6).
+This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
 Correctness was validated by comparing against original software, on a suite
-of real sequencing datasets, and manual code review. All validation and output
+of real sequence datasets, and manual code review. All validation and output
 verification was made by the authors.
 }
 
@@ -151,5 +151,5 @@ Barcode Gap Discovery for primary species delimitation.
 \doi{10.1111/j.1365-294X.2011.05239.x}
 }
 \author{
-Pedro S. Bittencourt
+Pedro S. Bittencourt, Tomas Hrbek
 }

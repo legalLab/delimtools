@@ -9,11 +9,24 @@
 #' @param quiet If \code{FALSE}, print the number of clusters and the
 #'   log-likelihood at each threshold. Default \code{TRUE}.
 #' @param tol Ultrametricity tolerance (default \code{1e-6}).
+#' 
 #' @return A named list of class \code{"gmyc"}, with the same structure as
 #'   \code{splits::gmyc()}: \code{method}, \code{likelihood} (per-threshold
 #'   vector), \code{parameters}, \code{entity}, \code{cluster},
 #'   \code{MRCA}, \code{threshold.time}, and \code{tree}.
+#'
+#' @author 
+#' Pedro S. Bittencourt
+#' 
+#' @section AI Disclaimer: 
+#' 
+#' This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
+#' Correctness was validated by comparing against original software, on a suite 
+#' of real sequence datasets, and manual code review. All validation and output
+#' verification was made by the authors.
+#'   
 #' @references Fujisawa & Barraclough (2013). \emph{Syst. Biol.} 62(5), 707--724.
+#' 
 #' @export
 gmyc <- function(tree, method = "single", interval = c(0, 5),
                  quiet = TRUE, tol = 1e-6) {

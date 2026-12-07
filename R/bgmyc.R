@@ -166,6 +166,16 @@
 #'     \item{\code{tree}}{The input \code{phylo} object.}
 #'   }
 #'
+#' @author 
+#' Pedro S. Bittencourt
+#' 
+#' @section AI Disclaimer: 
+#' 
+#' This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
+#' Correctness was validated by comparing against original software, on a suite 
+#' of real sequence datasets, and manual code review. All validation and output
+#' verification was made by the authors.
+#' 
 #' @references
 #' Reid N.M., Carstens B.C. 2012. Phylogenetic estimation error can decrease
 #' the accuracy of species delimitation: a Bayesian implementation of the

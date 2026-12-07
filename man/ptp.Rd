@@ -64,3 +64,6 @@ result <- ptp(phy)
 \seealso{
 \code{\link{mptp}}, \code{\link{ptp_tbl}}
 }
+\author{
+Tomas Hrbek
+}

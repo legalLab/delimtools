@@ -84,6 +84,15 @@ proposal for \code{py} and \code{pc}, and a Gaussian random walk for the
 integer threshold \code{t}.  The prior is uniform on
 \code{[py1, py2] * [pc1, pc2] * \{t1, ..., t2\}}.
 }
+\section{AI Disclaimer}{
+
+
+This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
+Correctness was validated by comparing against original software, on a suite
+of real sequence datasets, and manual code review. All validation and output
+verification was made by the authors.
+}
+
 \examples{
 \dontrun{
 library(ape)
@@ -102,4 +111,7 @@ general mixed Yule-coalescent model. \emph{BMC Evolutionary Biology} 12, 196.
 }
 \seealso{
 \code{\link{bgmyc_tbl}}, \code{\link{gmyc}}, \code{\link{mptp_mcmc}}
+}
+\author{
+Pedro S. Bittencourt
 }

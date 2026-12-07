@@ -8,6 +8,9 @@
 #'
 #' @return
 #' See \code{\link{mptp}}.
+#' 
+#' @author 
+#' Tomas Hrbek
 #'
 #' @examples
 #' \dontrun{
