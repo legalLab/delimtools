@@ -1,3 +1,144 @@
+# delimtools (development version 0.4.3.9031)
+
+## New features
+
+* `abgd()`, `asap()`, `kot()`, `tcs()` and `resl()` accept unaligned
+  sequences. Given a FASTA file or a `DNAbin` list whose sequences differ
+  in length, they no longer stop with an error: they say that the
+  sequences are not aligned and compute the distances with `kmer_dist()`.
+  The new argument `kmer = TRUE` uses `kmer_dist()` on an aligned input as
+  well, and `kmer_args` passes `k`, `threshold`, `band` and `scores` to
+  it. With the default `kmer = FALSE`, aligned input gives the same
+  results as before. Sequences of equal length are taken as aligned, so
+  unaligned amplicons trimmed to one length need `kmer = TRUE`.
+  * `abgd()` gives the k-mer distance matrix to the ABGD engine as a
+    Phylip file. With `"simple"`, aligned pairs keep ABGD's
+    (differences + 1) / (sites + 1). `k80_method = "ml"` is not available
+    with k-mer distances. Pairs up to 2 x `prior_max` apart are aligned.
+  * `asap()` takes the models `"simple"` (or `"raw"`), `"JC69"`, `"K80"`
+    and `"TN93"`; `len_seq` defaults to the length of the longest
+    sequence.
+  * `kot()` takes identical ungapped sequences as one haplotype and the
+    length of the longest sequence as L.
+  * `tcs()` uses the exact numbers of differences of the aligned pairs
+    (with the internal gap sites for `gaps = "fifth"`); every pair within
+    the connection limit is aligned. `seqlength` defaults to the length
+    of the longest sequence.
+  * `resl()` aligns pairs up to 4 x `threshold` apart and takes the
+    coverage of each sequence as its number of A, C, G and T.
+  * ABGD and ASAP give a pair without a finite distance (too divergent for
+    the model, or with no site to compare) the largest distance, with a
+    message.
+  * The results have a new element, `kmer`, saying whether k-mer
+    distances were used.
+* Tested on `geophagus`: with the gaps removed, all five give the same
+  partitions as with the alignment (ABGD at every prior); with
+  `kmer = TRUE` on the alignment, `tcs()` gives the same numbers of
+  differences for all 10,943 pairs within the connection limit.
+* New `collapse_haps_tbl()`: collapses an alignment into haplotypes and
+  returns their table. On its own it gives the output of `hap_tbl()`;
+  given the sequence metadata (`data`), the column of sequence names
+  (`labels`) and the columns to summarise (`cols`), it also adds the
+  columns of `collapse_others()`, in one step.
+
+## Documentation
+
+* The help pages of `abgd()`, `asap()`, `kot()`, `tcs()` and `resl()`
+  describe unaligned input, `kmer` and `kmer_args`.
+* New help page `?collapse_haps_tbl`.
+* The vignette subtitle gives the version as 0.4.3.9031.
+
+# delimtools (development version 0.4.3.9030)
+
+## New features
+
+* New `kmer_dist()`: pairwise distances of unaligned DNA sequences, such as
+  the amplicon sequence variants of an environmental DNA study, without a
+  multiple alignment. It takes an unaligned `DNAbin` list, an aligned
+  `DNAbin` matrix (whose gaps are removed), a FASTA file or a named
+  character vector, and returns a `dist` object.
+  * k-mer step: every pair is compared by its shared k-mers (`k = 8` by
+    default, suited to 100 to 300 bp). The most common offset of the
+    shared k-mers places the two sequences against each other; the
+    containment C of the k-mers within their overlap gives the distance
+    p = 1 - C^(1/k). Partial sequences and sequences starting elsewhere in
+    the gene are compared over their overlap.
+  * Alignment step: pairs with a k-mer distance of at most `threshold`
+    (default 0.08) are aligned by an exact banded global alignment with
+    affine gaps (Gotoh) and free end gaps, centred on the k-mer offset
+    (`band`, default 16; `scores`, default match 2, mismatch -5, gap
+    opening -12, gap extension -2). Their distance counts the sites where
+    both sequences have A, C, G or T; ambiguity codes are not counted.
+    Distant pairs keep the k-mer distance.
+  * `model`: `"raw"` (uncorrected p-distance), `"JC69"`, `"K80"`
+    (Kimura's 1980 closed form, with the two logarithms taken separately,
+    so a pair too divergent for the model gets `NaN` rather than a finite
+    value) or `"TN93"` (with the base frequencies of the two sequences,
+    as in `abgd()`). Aligned pairs use their own transitions and
+    transversions; for K80 and TN93, the k-mer distance of the other pairs
+    is split in the proportions of substitutions pooled over the aligned
+    pairs (attribute `kmer_classes`).
+  * `indels = "count"` counts each gap site of the pairwise alignment as a
+    difference (with `"raw"` and `"JC69"` only); the default `"ignore"`
+    leaves them out, like pairwise deletion.
+  * `details = TRUE` also returns a table of every pair: how its distance
+    was obtained (`"alignment"` or `"kmer"`), the containment and, for the
+    aligned pairs, the differences, transitions, compared sites and gaps.
+  * The k-mer and alignment code is in C++ (`src/kmer_dist_r.cpp`). For
+    about 350 sequences (61,000 pairs), the k-mer step takes 0.1 to 0.2 s
+    and aligning every pair 1 s at 100 bp and 3.5 s at 240 bp.
+* Tested on 100, 170 and 240 bp windows of the `geophagus` alignment: the
+  k-mer distances of pairs at most 5% apart were at most 0.077, so the
+  default `threshold` aligns all of them, and the aligned distances match
+  those of `ape::dist.dna()` and of the ABGD engine (TN93 differs slightly
+  from `ape`, which uses the base frequencies of the whole alignment). With
+  simulated 1 to 3 bp indels, 98.5% of the pairs up to 5% apart got the
+  distance of the simulated alignment; the others had two nearby indels,
+  which the pairwise alignment replaces by mismatches when that scores
+  higher.
+
+## Documentation
+
+* New help page `?kmer_dist`, describing both steps, the models, how to
+  choose `k` and `threshold`, and the cost.
+
+# delimtools (development version 0.4.3.9029)
+
+## Changes
+
+* `hap_collapse_aligned()` (new in 0.4.3.9026) is renamed
+  `collapse_haps_aligned()`, with the same arguments and output; the old
+  name is not kept. The source and help page are now
+  `R/collapse_haps_aligned.R` and `?collapse_haps_aligned`, and `hap_tbl()`
+  and the help pages use the new name. The entries of 0.4.3.9026 and
+  0.4.3.9027 below keep the old name.
+
+## Documentation
+
+* The vignette uses `collapse_haps_aligned()`.
+* The vignette subtitle gives the version as 0.4.3.9029.
+
+# delimtools (development version 0.4.3.9028)
+
+## Changes
+
+* `haplotype_tbl()` is renamed `hap_tbl()`, matching the `hap_tbl` argument
+  of `morph_tbl()`, `delim_misid()`, `delim_autoplot()`,
+  `delim_autoplot2()`, `collapse_others()`, `hap_unite()` and
+  `get_delim_cols()`, which takes its output. `hap_tbl()` has the same
+  arguments and output, without the deprecated `clean` and
+  `collapseSubstrings`. `haplotype_tbl()` is kept as an alias, soon to be
+  deprecated, and still accepts the two deprecated arguments with a warning.
+  The source and help page are now `R/hap_tbl.R` and `?hap_tbl`.
+* `morph_tbl()` (with `dna`) and `delim_misid()` (without `hap_tbl`) call
+  `hap_tbl()`; the results are unchanged.
+
+## Documentation
+
+* The help pages and examples refer to `hap_tbl()` instead of
+  `haplotype_tbl()`.
+* The vignette uses `hap_tbl()` and mentions its former name.
+
 # delimtools (development version 0.4.3.9027)
 
 ## Breaking changes
