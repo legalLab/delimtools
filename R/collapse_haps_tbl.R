@@ -36,7 +36,7 @@
 #' decreasing `n_seqs`, with the columns `labels`, `n_seqs`, `collapsed` and
 #' `n_ambiguous` of [hap_tbl()] and, with `data`, `labels` and `cols`, one
 #' column `collapsed_<col>` per column in `cols`. It can be given as `hap_tbl`
-#' to [morph_tbl()], [delim_misid()], [delim_autoplot()] and [hap_unite()].
+#' to [morph_tbl()], [delim_misid()], [delim_autoplot()] and [unite_haps()].
 #'
 #' @author
 #' Tomas Hrbek.

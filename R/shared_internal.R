@@ -147,7 +147,7 @@
 #' Sequences of each haplotype, one row per sequence
 #'
 #' The single parser of the `collapsed` column of [hap_tbl()], used by
-#' [collapse_others()], [hap_unite()], [get_delim_cols()], [morph_tbl()] and
+#' [collapse_others()], [unite_haps()], [get_delim_cols()], [morph_tbl()] and
 #' the haplotype tip labels of [delim_autoplot()].
 #'
 #' @param hap_tbl Output of [hap_tbl()] or [collapse_others()].
@@ -172,4 +172,55 @@
     sequence = c(hap, unlist(seqs, use.names = FALSE)),
     status = rep(c("haplotype", "collapsed"), c(length(hap), sum(lengths(seqs))))
   )
+}
+
+
+#' Consensus method of the delimitation plots
+#'
+#' Checks the arguments `consensus`, `n_match` and `level` of
+#' [delim_autoplot()] and [delim_autoplot2()] and gives the method of
+#' [delim_consensus()] to use, or `NULL` for no consensus.
+#'
+#' @param consensus `FALSE` (no consensus), `TRUE` (`"frequency"`, or
+#'   `"majority"` if `n_match` is given, as in [delim_consensus()]) or the
+#'   name of a method of [delim_consensus()].
+#' @param n_match,level As in [delim_consensus()]; `NULL` for its default.
+#' @param call The calling function, for error messages.
+#' @return A method name, or `NULL`.
+#' @keywords internal
+#' @noRd
+.delim_plot_method <- function(consensus, n_match = NULL, level = NULL,
+                               call = rlang::caller_env()) {
+  methods <- c("frequency", "majority", "loose", "greedy", "adams")
+  if (isFALSE(consensus)) {
+    if (!is.null(n_match) || !is.null(level))
+      cli::cli_warn("{.arg n_match} and {.arg level} are only used with a consensus; with {.code consensus = FALSE} they are ignored.",
+                    call = call)
+    return(NULL)
+  }
+  if (isTRUE(consensus)) {
+    method <- if (is.null(n_match)) "frequency" else "majority"
+  } else if (is.character(consensus) && length(consensus) == 1L && !is.na(consensus)) {
+    method <- rlang::arg_match0(consensus, methods, arg_nm = "consensus", error_call = call)
+  } else {
+    cli::cli_abort(c("{.arg consensus} must be {.code TRUE}, {.code FALSE} or the name of a consensus method.",
+                     "i" = "The methods are {.val {methods}}; see {.fn delim_consensus}."),
+                   call = call)
+  }
+  if (!is.null(level)) {
+    rlang::arg_match0(level, c("support", "fine", "coarse"), arg_nm = "level", error_call = call)
+    if (method %in% c("majority", "adams"))
+      cli::cli_warn("{.arg level} is not used by the {.val {method}} consensus; it is ignored.", call = call)
+  }
+  method
+}
+
+#' Adds the column `consensus` to `delim` (method from .delim_plot_method()),
+#' or returns `delim` unchanged if `method` is `NULL`.
+#' @keywords internal
+#' @noRd
+.delim_plot_consensus <- function(delim, method, n_match = NULL, level = NULL) {
+  if (is.null(method)) return(delim)
+  if (is.null(level)) level <- "support"
+  delimtools::delim_consensus(delim, n_match = n_match, method = method, level = level)
 }

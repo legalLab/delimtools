@@ -37,7 +37,7 @@ sequence can be collapsed into a longer one. \code{"gap"}: as gaps, like
 internal gaps.}
 
 \item{overlap}{Which partial sequences can be collapsed together.
-\code{"nested"} (default), the rule of \code{\link[=hap_collapse]{hap_collapse()}}: a sequence can join a
+\code{"nested"} (default), the rule of \code{\link[=collapse_haps]{collapse_haps()}}: a sequence can join a
 haplotype only if it lies within the haplotype's span (from its first to
 its last site with data), so a shorter sequence joins a longer one but
 two sequences that each extend beyond the other stay separate.
@@ -70,7 +70,7 @@ A \link[tibble:tbl_df]{tbl_df} with one row per haplotype, ordered by
 decreasing \code{n_seqs}, with the columns \code{labels}, \code{n_seqs}, \code{collapsed} and
 \code{n_ambiguous} of \code{\link[=hap_tbl]{hap_tbl()}} and, with \code{data}, \code{labels} and \code{cols}, one
 column \verb{collapsed_<col>} per column in \code{cols}. It can be given as \code{hap_tbl}
-to \code{\link[=morph_tbl]{morph_tbl()}}, \code{\link[=delim_misid]{delim_misid()}}, \code{\link[=delim_autoplot]{delim_autoplot()}} and \code{\link[=hap_unite]{hap_unite()}}.
+to \code{\link[=morph_tbl]{morph_tbl()}}, \code{\link[=delim_misid]{delim_misid()}}, \code{\link[=delim_autoplot]{delim_autoplot()}} and \code{\link[=unite_haps]{unite_haps()}}.
 }
 \description{
 \code{collapse_haps_tbl()} collapses an alignment into haplotypes with

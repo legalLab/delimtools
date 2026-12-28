@@ -36,7 +36,7 @@
 #'
 #' In earlier versions, `haplotype_tbl()` deleted the non-ACGT
 #' characters with [clean_dna()] and collapsed the degapped sequences with
-#' [hap_collapse()]. A sequence differing from another only by an `N` or an
+#' [collapse_haps()]. A sequence differing from another only by an `N` or an
 #' ambiguity code was then a separate haplotype.
 #'
 #' @return

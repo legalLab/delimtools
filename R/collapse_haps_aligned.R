@@ -14,7 +14,7 @@
 #'   sequence can be collapsed into a longer one. `"gap"`: as gaps, like
 #'   internal gaps.
 #' @param overlap Which partial sequences can be collapsed together.
-#'   `"nested"` (default), the rule of [hap_collapse()]: a sequence can join a
+#'   `"nested"` (default), the rule of [collapse_haps()]: a sequence can join a
 #'   haplotype only if it lies within the haplotype's span (from its first to
 #'   its last site with data), so a shorter sequence joins a longer one but
 #'   two sequences that each extend beyond the other stay separate.
@@ -50,9 +50,9 @@
 #' or a base and an internal gap are incompatible.
 #'
 #' With the default `overlap = "nested"`, a sequence must also lie within the
-#' span of the haplotype it joins, as in [hap_collapse()]; the only difference
-#' from [hap_collapse()] is then the reading of ambiguity codes and internal
-#' gaps, which [hap_collapse()] deletes before comparing the sequences. With
+#' span of the haplotype it joins, as in [collapse_haps()]; the only difference
+#' from [collapse_haps()] is then the reading of ambiguity codes and internal
+#' gaps, which [collapse_haps()] deletes before comparing the sequences. With
 #' `overlap = "partial"`, two partial sequences that are identical where they
 #' overlap are collapsed into a sequence that covers both, which no single
 #' sequence was observed to have; `min_overlap` limits this to long overlaps.
@@ -101,7 +101,7 @@
 #' @author
 #' Tomas Hrbek.
 #'
-#' @seealso [hap_collapse()], [hap_tbl()].
+#' @seealso [collapse_haps()], [hap_tbl()].
 #'
 #' @examples
 #' # IUPAC codes, a shorter sequence and two misaligned copies
@@ -149,7 +149,7 @@ collapse_haps_aligned <- function(dna, terminal_gaps = c("missing", "gap"),
     len <- lengths(dna)
     if (length(unique(len)) > 1L) {
       cli::cli_abort(c("{.arg dna} must be aligned: its sequences have different lengths ({min(len)} to {max(len)}).",
-                       "i" = "Align them first, or use {.fn hap_collapse} for unaligned sequences."))
+                       "i" = "Align them first, or use {.fn collapse_haps} for unaligned sequences."))
     }
     dna <- as.matrix(dna)
   }

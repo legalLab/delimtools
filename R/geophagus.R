@@ -52,7 +52,7 @@
 #' @description
 #' This is a Maximum Clade Credibility (MCC) tree containing unique haplotypes from
 #' [geophagus] estimated using BEAST2 v2.6.7. Unique haplotypes
-#' were select using [hap_collapse].
+#' were select using [collapse_haps()].
 #'
 #' @format
 #' An object of class [treedata][tidytree::treedata-class].
@@ -64,7 +64,7 @@
 #' @description
 #' This is a Maximum Likelihood Estimation Tree containing unique haplotypes from
 #' [geophagus] estimated using RAxML-NG v. 1.1.0-master.
-#' Unique haplotypes were select using [hap_collapse].
+#' Unique haplotypes were select using [collapse_haps()].
 #'
 #' @format
 #' An object of class [treedata][tidytree::treedata-class].

@@ -37,7 +37,7 @@ sequence can be collapsed into a longer one. \code{"gap"}: as gaps, like
 internal gaps.}
 
 \item{overlap}{Which partial sequences can be collapsed together.
-\code{"nested"} (default), the rule of \code{\link[=hap_collapse]{hap_collapse()}}: a sequence can join a
+\code{"nested"} (default), the rule of \code{\link[=collapse_haps]{collapse_haps()}}: a sequence can join a
 haplotype only if it lies within the haplotype's span (from its first to
 its last site with data), so a shorter sequence joins a longer one but
 two sequences that each extend beyond the other stay separate.
@@ -101,7 +101,7 @@ the span of the haplotype, the rule of the earlier versions; see
 
 In earlier versions, \code{haplotype_tbl()} deleted the non-ACGT
 characters with \code{\link[=clean_dna]{clean_dna()}} and collapsed the degapped sequences with
-\code{\link[=hap_collapse]{hap_collapse()}}. A sequence differing from another only by an \code{N} or an
+\code{\link[=collapse_haps]{collapse_haps()}}. A sequence differing from another only by an \code{N} or an
 ambiguity code was then a separate haplotype.
 }
 \examples{

@@ -1,8 +1,11 @@
 #' Removes Duplicated Sequences from Alignment
 #'
 #' @description
-#' `hap_collapse()` collapses haplotypes from a [DNAbin][ape::DNAbin] object,
+#' `collapse_haps()` collapses haplotypes from a [DNAbin][ape::DNAbin] object,
 #' keeping unique haplotypes only.
+#'
+#' `hap_collapse()` is the original name of the same function, soon to be
+#' deprecated.
 #'
 #' @param dna A [DNAbin][ape::DNAbin] object.
 #' @param clean logical. Whether to remove or not remove non ACTG bases from alignment.
@@ -12,7 +15,7 @@
 
 #'
 #' @details
-#' `hap_collapse()` collapses a [DNAbin][ape::DNAbin] object, keeping unique
+#' `collapse_haps()` collapses a [DNAbin][ape::DNAbin] object, keeping unique
 #' haplotypes only. If `clean = TRUE`, the function will call [clean_dna] to remove
 #' any non ACTG bases from alignment prior to collapsing haplotypes. If `clean = FALSE`,
 #' the function will treat data as it is, and will not remove any bases. If
@@ -31,13 +34,13 @@
 #' @examples
 #'
 #' # collapse into unique haplotypes, including shorter sequences
-#' hap_collapse(geophagus, clean = TRUE, collapseSubstrings = TRUE)
+#' collapse_haps(geophagus, clean = TRUE, collapseSubstrings = TRUE)
 #'
 #' # collapse into unique haplotypes keeping shorter sequences
-#' hap_collapse(geophagus, clean = TRUE, collapseSubstrings = FALSE)
+#' collapse_haps(geophagus, clean = TRUE, collapseSubstrings = FALSE)
 #'
 #' @export
-hap_collapse <- function(dna, clean = TRUE, collapseSubstrings = TRUE, verbose = TRUE) {
+collapse_haps <- function(dna, clean = TRUE, collapseSubstrings = TRUE, verbose = TRUE) {
   if (clean == TRUE) {
     data <- delimtools::clean_dna(dna, verbose = verbose)
   } else {
@@ -69,4 +72,10 @@ hap_collapse <- function(dna, clean = TRUE, collapseSubstrings = TRUE, verbose =
     dna_haps <- delimtools::drop_sequences(data, names_dups, drop = TRUE)
   }
   return(dna_haps)
+}
+
+#' @rdname collapse_haps
+#' @export
+hap_collapse <- function(dna, clean = TRUE, collapseSubstrings = TRUE, verbose = TRUE) {
+  collapse_haps(dna, clean = clean, collapseSubstrings = collapseSubstrings, verbose = verbose)
 }

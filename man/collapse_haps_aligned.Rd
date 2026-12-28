@@ -24,7 +24,7 @@ sequence can be collapsed into a longer one. \code{"gap"}: as gaps, like
 internal gaps.}
 
 \item{overlap}{Which partial sequences can be collapsed together.
-\code{"nested"} (default), the rule of \code{\link[=hap_collapse]{hap_collapse()}}: a sequence can join a
+\code{"nested"} (default), the rule of \code{\link[=collapse_haps]{collapse_haps()}}: a sequence can join a
 haplotype only if it lies within the haplotype's span (from its first to
 its last site with data), so a shorter sequence joins a longer one but
 two sequences that each extend beyond the other stay separate.
@@ -90,9 +90,9 @@ So R and A give A, N and C give C, \verb{?} and T give T, and A and G, R and Y,
 or a base and an internal gap are incompatible.
 
 With the default \code{overlap = "nested"}, a sequence must also lie within the
-span of the haplotype it joins, as in \code{\link[=hap_collapse]{hap_collapse()}}; the only difference
-from \code{\link[=hap_collapse]{hap_collapse()}} is then the reading of ambiguity codes and internal
-gaps, which \code{\link[=hap_collapse]{hap_collapse()}} deletes before comparing the sequences. With
+span of the haplotype it joins, as in \code{\link[=collapse_haps]{collapse_haps()}}; the only difference
+from \code{\link[=collapse_haps]{collapse_haps()}} is then the reading of ambiguity codes and internal
+gaps, which \code{\link[=collapse_haps]{collapse_haps()}} deletes before comparing the sequences. With
 \code{overlap = "partial"}, two partial sequences that are identical where they
 overlap are collapsed into a sequence that covers both, which no single
 sequence was observed to have; \code{min_overlap} limits this to long overlaps.
@@ -144,7 +144,7 @@ nrow(g2)
 
 }
 \seealso{
-\code{\link[=hap_collapse]{hap_collapse()}}, \code{\link[=hap_tbl]{hap_tbl()}}.
+\code{\link[=collapse_haps]{collapse_haps()}}, \code{\link[=hap_tbl]{hap_tbl()}}.
 }
 \author{
 Tomas Hrbek.
