@@ -36,9 +36,10 @@
 #' Paschalia Kapli, Sarah Lutteropp, Jiajie Zhang, Kassian Kobert, Pavlos Pavlides, Alexandros Stamatakis, Tomáš Flouri.
 #'
 #' @source
-#' Kapli T., Lutteropp S., Zhang J., Kobert K., Pavlidis P., Stamatakis A., Flouri T. 2016.
+#' Kapli P., Lutteropp S., Zhang J., Kobert K., Pavlidis P., Stamatakis A., Flouri T. 2017.
 #' Multi-rate Poisson tree processes for single-locus species delimitation under
 #' maximum likelihood and Markov chain Monte Carlo. Bioinformatics 33(11):1630-1638.
+#' \doi{10.1093/bioinformatics/btx025}
 #'
 #' @examples
 #' \donttest{

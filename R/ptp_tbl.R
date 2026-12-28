@@ -29,6 +29,11 @@
 #' ptp_df
 #' }
 #'
+#' @references
+#' Zhang J., Kapli P., Pavlidis P., Stamatakis A. 2013. A general species
+#' delimitation method with applications to phylogenetic placements.
+#' \emph{Bioinformatics} 29: 2869-2876. \doi{10.1093/bioinformatics/btt499}
+#'
 #' @seealso \code{\link{mptp_tbl}}, \code{\link{ptp}}
 #' @export
 ptp_tbl <- function(infile, exe = NULL, outfolder = NULL, method = c("single", "multi"), minbrlen = 0.0001, webserver = NULL, delimname = "ptp") {

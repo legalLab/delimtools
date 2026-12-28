@@ -93,6 +93,16 @@ mptp_tbl(res)
 }
 
 }
+\references{
+Zhang J., Kapli P., Pavlidis P., Stamatakis A. 2013. A general species
+delimitation method with applications to phylogenetic placements.
+\emph{Bioinformatics} 29: 2869-2876. \doi{10.1093/bioinformatics/btt499}
+
+Kapli P., Lutteropp S., Zhang J., Kobert K., Pavlidis P., Stamatakis A.,
+Flouri T. 2017. Multi-rate Poisson tree processes for single-locus species
+delimitation under maximum likelihood and Markov chain Monte Carlo.
+\emph{Bioinformatics} 33: 1630-1638. \doi{10.1093/bioinformatics/btx025}
+}
 \seealso{
 \code{\link{mptp_mcmc}}, \code{\link{mptp_tbl}}
 }
