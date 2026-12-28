@@ -52,7 +52,7 @@
     return(tmp)
   }
   if (!is.character(tree) || length(tree) != 1L)
-    cli::cli_abort("{.arg tree} must be a file path (character) or a {.cls phylo} object.", call = NULL)
+    cli::cli_abort("{.arg tree} must be a file path (character), a {.cls phylo} or a {.cls treedata} object.", call = NULL)
   path <- normalizePath(tree, mustWork = TRUE)
   
   # Best-effort pre-check: a file ape can't parse is left to the C parser's
@@ -177,9 +177,11 @@
 #' Calls the mPTP engine (C++ port) directly via \code{.Call()} — no external process,
 #' no file parsing. Results are returned as a structured R object.
 #'
-#' @param tree A path to a Newick tree file (character) or an
-#'   \code{\link[ape]{read.tree}} \code{phylo} object.  Rooted and unrooted
-#'   trees are both accepted.
+#' @param tree A path to a Newick tree file (character), an
+#'   \code{\link[ape]{read.tree}} \code{phylo} object, or a \code{treedata}
+#'   object (\pkg{treeio}, e.g. from \code{treeio::read.newick()}), which is
+#'   converted with \code{ape::as.phylo()}.  Rooted and unrooted trees are
+#'   both accepted.
 #' @param method Coalescent rate model: \code{"multi"} (default, recommended)
 #'   or \code{"single"}.
 #' @param outgroup Character. Name of the outgroup taxon used for rooting an
@@ -220,14 +222,24 @@
 #' 
 #' @examples
 #' \dontrun{
-#' result <- mptp("tree.nwk", outgroup = "Outgroup1",
-#'                        outgroup_crop = TRUE)
-#' print(result)
-#' head(result$assignments)
+#' # a Newick file
+#' nwk <- system.file("extdata", "geophagus_raxml.nwk", package = "delimtools")
+#' res <- mptp(nwk, seed = 1, quiet = TRUE)
+#' print(res)
 #'
-#' library(ape)
-#' phy <- read.tree("tree.nwk")
-#' result <- mptp(phy)
+#' # the same tree read with treeio, as a treedata object
+#' if (requireNamespace("treeio", quietly = TRUE)) {
+#'   tr <- treeio::read.newick(nwk, node.label = "support")
+#'   res <- mptp(tr, seed = 1, quiet = TRUE)
+#' }
+#'
+#' # the same tree read with ape, as a phylo object
+#' phy <- ape::read.tree(nwk)
+#' res <- mptp(phy, seed = 1, quiet = TRUE)
+#' mptp_tbl(res)
+#' # the bundled tree (treedata) is also accepted: mptp(geophagus_raxml)
+#' # rooted on an outgroup, which is then removed:
+#' # mptp(nwk, outgroup = "MZ051794.1", outgroup_crop = TRUE)
 #' }
 #'
 #' @seealso \code{\link{mptp_mcmc}}, \code{\link{mptp_tbl}}
@@ -242,6 +254,8 @@ mptp <- function(tree,
                         quiet         = FALSE) {
 
   method    <- match.arg(method)
+  if (inherits(tree, "treedata"))
+    tree <- ape::as.phylo(tree)
   .mptp_rooting_notice(tree, outgroup)
   tmpfiles  <- new.env(parent = emptyenv())
   on.exit(if (!is.null(tmpfiles$path)) unlink(tmpfiles$path), add = TRUE)
@@ -272,8 +286,9 @@ mptp <- function(tree,
 #' Calls the mPTP MCMC engine directly via \code{.Call()}. Returns ML species
 #' assignments plus per-node posterior support values.
 #'
-#' @param tree A path to a Newick tree file (character) or a \code{phylo}
-#'   object from \pkg{ape}.  See \code{\link{mptp}} for details.
+#' @param tree A path to a Newick tree file (character), a \code{phylo}
+#'   object from \pkg{ape}, or a \code{treedata} object (\pkg{treeio}),
+#'   which is converted.  See \code{\link{mptp}} for details.
 #' @param method Coalescent rate model: \code{"multi"} (default) or
 #'   \code{"single"}.
 #' @param mcmc_steps Integer. Total MCMC steps per run (default 1,000,000).
@@ -308,17 +323,27 @@ mptp <- function(tree,
 #'
 #' @examples
 #' \dontrun{
-#' result <- mptp_mcmc(
-#'   "tree.nwk",
-#'   mcmc_steps    = 5000000L,
-#'   mcmc_burnin   = 500000L,
-#'   mcmc_runs     = 3L,
-#'   seed          = 42L,
-#'   outgroup      = "Outgroup1",
-#'   outgroup_crop = TRUE
-#' )
-#' print(result)
-#' head(result$support)
+#' # a Newick file (a short chain: use more steps, the default 1e6, and
+#' # several runs, mcmc_runs, in an analysis)
+#' nwk <- system.file("extdata", "geophagus_raxml.nwk", package = "delimtools")
+#' res <- mptp_mcmc(nwk, mcmc_steps = 100000L, mcmc_burnin = 10000L,
+#'                  seed = 1, quiet = TRUE)
+#' print(res)
+#'
+#' # the same tree read with treeio, as a treedata object
+#' if (requireNamespace("treeio", quietly = TRUE)) {
+#'   tr <- treeio::read.newick(nwk, node.label = "support")
+#'   res <- mptp_mcmc(tr, mcmc_steps = 100000L, mcmc_burnin = 10000L,
+#'                    seed = 1, quiet = TRUE)
+#' }
+#'
+#' # the same tree read with ape, as a phylo object
+#' phy <- ape::read.tree(nwk)
+#' res <- mptp_mcmc(phy, mcmc_steps = 100000L, mcmc_burnin = 10000L,
+#'                  seed = 1, quiet = TRUE)
+#' mptp_tbl(res)
+#' head(mptp_support(res))
+#' # the bundled tree (treedata) is also accepted: mptp_mcmc(geophagus_raxml)
 #' }
 #'
 #' @seealso \code{\link{mptp}}, \code{\link{mptp_tbl}}
@@ -341,6 +366,8 @@ mptp_mcmc <- function(tree,
                           quiet            = FALSE) {
 
   method   <- match.arg(method)
+  if (inherits(tree, "treedata"))
+    tree <- ape::as.phylo(tree)
   .mptp_rooting_notice(tree, outgroup)
   tmpfiles <- new.env(parent = emptyenv())
   on.exit(if (!is.null(tmpfiles$path)) unlink(tmpfiles$path), add = TRUE)

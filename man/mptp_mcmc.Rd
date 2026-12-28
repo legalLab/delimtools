@@ -24,8 +24,9 @@ mptp_mcmc(
 )
 }
 \arguments{
-\item{tree}{A path to a Newick tree file (character) or a \code{phylo}
-object from \pkg{ape}.  See \code{\link{mptp}} for details.}
+\item{tree}{A path to a Newick tree file (character), a \code{phylo}
+object from \pkg{ape}, or a \code{treedata} object (\pkg{treeio}),
+which is converted.  See \code{\link{mptp}} for details.}
 
 \item{method}{Coalescent rate model: \code{"multi"} (default) or
 \code{"single"}.}
@@ -80,17 +81,27 @@ assignments plus per-node posterior support values.
 }
 \examples{
 \dontrun{
-result <- mptp_mcmc(
-  "tree.nwk",
-  mcmc_steps    = 5000000L,
-  mcmc_burnin   = 500000L,
-  mcmc_runs     = 3L,
-  seed          = 42L,
-  outgroup      = "Outgroup1",
-  outgroup_crop = TRUE
-)
-print(result)
-head(result$support)
+# a Newick file (a short chain: use more steps, the default 1e6, and
+# several runs, mcmc_runs, in an analysis)
+nwk <- system.file("extdata", "geophagus_raxml.nwk", package = "delimtools")
+res <- mptp_mcmc(nwk, mcmc_steps = 100000L, mcmc_burnin = 10000L,
+                 seed = 1, quiet = TRUE)
+print(res)
+
+# the same tree read with treeio, as a treedata object
+if (requireNamespace("treeio", quietly = TRUE)) {
+  tr <- treeio::read.newick(nwk, node.label = "support")
+  res <- mptp_mcmc(tr, mcmc_steps = 100000L, mcmc_burnin = 10000L,
+                   seed = 1, quiet = TRUE)
+}
+
+# the same tree read with ape, as a phylo object
+phy <- ape::read.tree(nwk)
+res <- mptp_mcmc(phy, mcmc_steps = 100000L, mcmc_burnin = 10000L,
+                 seed = 1, quiet = TRUE)
+mptp_tbl(res)
+head(mptp_support(res))
+# the bundled tree (treedata) is also accepted: mptp_mcmc(geophagus_raxml)
 }
 
 }

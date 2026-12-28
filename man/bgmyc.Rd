@@ -23,7 +23,10 @@ bgmyc(
 )
 }
 \arguments{
-\item{tree}{An ultrametric, fully binary \code{\link[ape]{phylo}} object.}
+\item{tree}{An ultrametric, fully binary \code{\link[ape]{phylo}} object,
+or a \code{treedata} object (\pkg{treeio}, e.g. from
+\code{treeio::read.beast()}), which is converted with
+\code{ape::as.phylo()}.}
 
 \item{mcmc}{Integer. Total MCMC steps (default 11 000).}
 
@@ -95,14 +98,23 @@ verification was made by the authors.
 
 \examples{
 \dontrun{
-library(ape)
-phy <- as.phylo(geophagus_beast)
-result <- bgmyc(phy, mcmc = 11000, burnin = 1000, thinning = 100,
-                start = c(1, 0.5, 30))
-summary(result)
-head(result$assignments)
-bgmyc_tbl(result, ppcutoff = 0.95)
+# a BEAST (TreeAnnotator) tree read with treeio, as a treedata object
+tre <- system.file("extdata", "geophagus_beast.nex", package = "delimtools")
+if (requireNamespace("treeio", quietly = TRUE)) {
+  tr <- treeio::read.beast(tre)
+  set.seed(1)
+  res <- bgmyc(tr, quiet = TRUE)
+  summary(res)
 }
+
+# the same tree read with ape, as a phylo object
+phy <- ape::read.nexus(tre)
+set.seed(1)
+res <- bgmyc(phy, quiet = TRUE)
+bgmyc_tbl(res, ppcutoff = 0.95)
+# the bundled tree (treedata) is also accepted: bgmyc(geophagus_beast)
+}
+
 }
 \references{
 Reid N.M., Carstens B.C. 2012. Phylogenetic estimation error can decrease

@@ -128,7 +128,10 @@
 #' integer threshold \code{t}.  The prior is uniform on
 #' \code{[py1, py2] * [pc1, pc2] * \{t1, ..., t2\}}.
 #'
-#' @param tree An ultrametric, fully binary \code{\link[ape]{phylo}} object.
+#' @param tree An ultrametric, fully binary \code{\link[ape]{phylo}} object,
+#'   or a \code{treedata} object (\pkg{treeio}, e.g. from
+#'   \code{treeio::read.beast()}), which is converted with
+#'   \code{ape::as.phylo()}.
 #' @param mcmc Integer. Total MCMC steps (default 11 000).
 #' @param burnin Integer. Steps discarded as burn-in (default 1 000).
 #' @param thinning Integer. Thinning interval; every \code{thinning}-th
@@ -184,14 +187,23 @@
 #' @seealso \code{\link{bgmyc_tbl}}, \code{\link{gmyc}}, \code{\link{mptp_mcmc}}
 #' @examples
 #' \dontrun{
-#' library(ape)
-#' phy <- as.phylo(geophagus_beast)
-#' result <- bgmyc(phy, mcmc = 11000, burnin = 1000, thinning = 100,
-#'                 start = c(1, 0.5, 30))
-#' summary(result)
-#' head(result$assignments)
-#' bgmyc_tbl(result, ppcutoff = 0.95)
+#' # a BEAST (TreeAnnotator) tree read with treeio, as a treedata object
+#' tre <- system.file("extdata", "geophagus_beast.nex", package = "delimtools")
+#' if (requireNamespace("treeio", quietly = TRUE)) {
+#'   tr <- treeio::read.beast(tre)
+#'   set.seed(1)
+#'   res <- bgmyc(tr, quiet = TRUE)
+#'   summary(res)
 #' }
+#'
+#' # the same tree read with ape, as a phylo object
+#' phy <- ape::read.nexus(tre)
+#' set.seed(1)
+#' res <- bgmyc(phy, quiet = TRUE)
+#' bgmyc_tbl(res, ppcutoff = 0.95)
+#' # the bundled tree (treedata) is also accepted: bgmyc(geophagus_beast)
+#' }
+#'
 #' @export
 bgmyc <- function(tree,
                       mcmc     = 11000L,

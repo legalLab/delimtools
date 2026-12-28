@@ -7,7 +7,9 @@
 gmyc(tree, method = "single", interval = c(0, 5), quiet = TRUE, tol = 1e-06)
 }
 \arguments{
-\item{tree}{A \code{"phylo"} object (\pkg{ape}).}
+\item{tree}{A \code{"phylo"} object (\pkg{ape}), or a \code{treedata}
+object (\pkg{treeio}, e.g. from \code{treeio::read.beast()}), which is
+converted with \code{ape::as.phylo()}.}
 
 \item{method}{Analysis method: only \code{"single"} is implemented; any
 other value is an error.}
@@ -39,6 +41,24 @@ of real sequence datasets, and manual code review. All validation and output
 verification was made by the authors.
 }
 
+\examples{
+\dontrun{
+# a BEAST (TreeAnnotator) tree read with treeio, as a treedata object
+tre <- system.file("extdata", "geophagus_beast.nex", package = "delimtools")
+if (requireNamespace("treeio", quietly = TRUE)) {
+  tr <- treeio::read.beast(tre)
+  res <- gmyc(tr)
+  summary(res)
+}
+
+# the same tree read with ape, as a phylo object
+phy <- ape::read.nexus(tre)
+res <- gmyc(phy)
+gmyc_tbl(res)
+# the bundled tree (treedata) is also accepted: gmyc(geophagus_beast)
+}
+
+}
 \references{
 Fujisawa & Barraclough (2013). \emph{Syst. Biol.} 62(5), 707--724.
 }
