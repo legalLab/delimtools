@@ -20,7 +20,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' dna <- ape::read.FASTA(system.file("extdata", "geophagus.fasta",
+#' dna <- ape::read.FASTA(system.file("extdata", "geophagus_ali.fasta",
 #'                                    package = "delimtools"))
 #' net <- haplotypes::parsimnet(haplotypes::as.dna(as.matrix(dna)))
 #' parsimnet_tbl(dna, net)

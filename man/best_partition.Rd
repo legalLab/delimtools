@@ -33,8 +33,9 @@ ASAP result object.
 }
 \examples{
 \dontrun{
-result <- abgd("geophagus.fasta", model = "simple")
-best   <- best_partition(result)
+fas <- system.file("extdata", "geophagus_ali.fasta", package = "delimtools")
+best <- best_partition(abgd(fas))
 best$n_groups
+best_partition(asap(fas))$n_groups
 }
 }

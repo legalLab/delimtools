@@ -14,14 +14,22 @@
 #'
 #' @examples
 #' \dontrun{
-#' result <- ptp("tree.nwk", outgroup = "Outgroup1",
-#'                outgroup_crop = TRUE)
-#' print(result)
-#' head(result$assignments)
+#' # a Newick file
+#' nwk <- system.file("extdata", "geophagus_raxml.nwk", package = "delimtools")
+#' res <- ptp(nwk, seed = 1, quiet = TRUE)
+#' print(res)
 #'
-#' library(ape)
-#' phy <- read.tree("tree.nwk")
-#' result <- ptp(phy)
+#' # the same tree read with treeio, as a treedata object
+#' if (requireNamespace("treeio", quietly = TRUE)) {
+#'   tr <- treeio::read.newick(nwk, node.label = "support")
+#'   res <- ptp(tr, seed = 1, quiet = TRUE)
+#' }
+#'
+#' # the same tree read with ape, as a phylo object
+#' phy <- ape::read.tree(nwk)
+#' res <- ptp(phy, seed = 1, quiet = TRUE)
+#' ptp_tbl(res)
+#' # the bundled tree (treedata) is also accepted: ptp(geophagus_raxml)
 #' }
 #'
 #' @seealso \code{\link{mptp}}, \code{\link{ptp_tbl}}

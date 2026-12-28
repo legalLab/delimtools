@@ -91,14 +91,25 @@ N. Puillandre,  A. Lambert,  S. Brouillet,  G. Achaz (ASAP C engine)
 
 \examples{
 \dontrun{
-library(ape)
-seqs   <- read.dna("barcode.fasta", format = "fasta")
-result <- asap(seqs)
-result <- asap("barcode.fasta")   # aligned FASTA path also accepted
-print(result)
-bp <- best_partition(result)
-bp$n_groups   # number of species
-bp$partition  # assignment for each sequence
+# an aligned FASTA file
+fas <- system.file("extdata", "geophagus_ali.fasta", package = "delimtools")
+res <- asap(fas)
+print(res)
+best_partition(res)$n_groups   # number of groups of the best partition
+
+# the same alignment as a DNAbin object
+seqs <- ape::read.FASTA(fas)
+res <- asap(seqs)
+asap_tbl(res)
+
+# unaligned sequences, as a DNAbin object: the distances are computed
+# with kmer_dist()
+unali <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+seqs_unali <- ape::read.FASTA(unali)
+res_unali <- asap(seqs_unali)
+asap_tbl(res_unali)
+# the unaligned FASTA file is also accepted: asap(unali); and
+# asap(seqs, kmer = TRUE) uses kmer_dist() on the alignment
 }
 
 }

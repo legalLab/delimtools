@@ -72,7 +72,7 @@
 #'
 #' @examples
 #' \donttest{
-#' fas <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+#' fas <- system.file("extdata", "geophagus_ali.fasta", package = "delimtools")
 #' cons <- delim_consensus(geophagus_delims, n_match = 6)
 #' dc <- diagnostic_chars(fas, cons)
 #' dc

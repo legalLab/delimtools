@@ -17,7 +17,7 @@
 #'
 #' @examples
 #' \donttest{
-#' fas <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+#' fas <- system.file("extdata", "geophagus_ali.fasta", package = "delimtools")
 #' kot_tbl(kot(fas))
 #' }
 #'

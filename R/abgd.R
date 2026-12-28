@@ -116,17 +116,25 @@
 #'
 #' @examples
 #' \dontrun{
-#' # Equivalent to: abgd -a -d 3 geophagus.fasta
-#' result <- abgd("geophagus.fasta", model = "simple")
+#' # an aligned FASTA file
+#' fas <- system.file("extdata", "geophagus_ali.fasta", package = "delimtools")
+#' res <- abgd(fas)   # model = "simple" is equivalent to abgd -a -d 3
+#' res$initial[, c("prior", "n_groups")]
+#' res$recursive[, c("prior", "n_groups")]
 #'
-#' result$initial[, c("prior", "n_groups")]
-#' result$recursive[, c("prior", "n_groups")]
-#' result$recursive$partition[[1]]   # partition for the first prior
+#' # the same alignment as a DNAbin object
+#' seqs <- ape::read.FASTA(fas)
+#' res <- abgd(seqs)
+#' abgd_tbl(res)
 #'
-#' # Input from a DNAbin object
-#' library(ape)
-#' seqs   <- read.dna("geophagus.fasta", format = "fasta")
-#' result <- abgd(seqs, model = "simple")
+#' # unaligned sequences, as a DNAbin object: the distances are computed
+#' # with kmer_dist()
+#' unali <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+#' seqs_unali <- ape::read.FASTA(unali)
+#' res_unali <- abgd(seqs_unali)
+#' abgd_tbl(res_unali)
+#' # the unaligned FASTA file is also accepted: abgd(unali); and
+#' # abgd(seqs, kmer = TRUE) uses kmer_dist() on the alignment
 #' }
 #'
 #' @export
@@ -256,9 +264,10 @@ best_partition <- function(x, ...) UseMethod("best_partition")
 #'   \code{"initial"}.
 #' @examples
 #' \dontrun{
-#' result <- abgd("geophagus.fasta", model = "simple")
-#' best   <- best_partition(result)
+#' fas <- system.file("extdata", "geophagus_ali.fasta", package = "delimtools")
+#' best <- best_partition(abgd(fas))
 #' best$n_groups
+#' best_partition(asap(fas))$n_groups
 #' }
 #' @export
 best_partition.abgd <- function(x, pass = c("recursive", "initial"), ...) {

@@ -70,7 +70,7 @@ A SPART file with more than one spartition yields one column per spartition, nam
 \donttest{
 
 #' # get path to fasta file
-path_to_file <- system.file("extdata/geophagus.fasta", package = "delimtools")
+path_to_file <- system.file("extdata/geophagus_ali.fasta", package = "delimtools")
 
 # run ABGD
 abgd_df <- try( abgd_tbl(

@@ -114,11 +114,25 @@
 #' @seealso [tcs_tbl()], [parsimnet_tbl()].
 #'
 #' @examples
-#' \donttest{
-#' fas <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+#' \dontrun{
+#' # an aligned FASTA file
+#' fas <- system.file("extdata", "geophagus_ali.fasta", package = "delimtools")
 #' res <- tcs(fas)
 #' res
+#'
+#' # the same alignment as a DNAbin object
+#' seqs <- ape::read.FASTA(fas)
+#' res <- tcs(seqs)
 #' tcs_tbl(res)
+#'
+#' # unaligned sequences, as a DNAbin object: the distances are computed
+#' # with kmer_dist()
+#' unali <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+#' seqs_unali <- ape::read.FASTA(unali)
+#' res_unali <- tcs(seqs_unali)
+#' tcs_tbl(res_unali)
+#' # the unaligned FASTA file is also accepted: tcs(unali); and
+#' # tcs(seqs, kmer = TRUE) uses kmer_dist() on the alignment
 #' }
 #'
 #' @export

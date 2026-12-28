@@ -141,11 +141,25 @@ hidden Markov model of the COI protein; \code{resl()} does not filter or align
 sequences.
 }
 \examples{
-\donttest{
-fas <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+\dontrun{
+# an aligned FASTA file
+fas <- system.file("extdata", "geophagus_ali.fasta", package = "delimtools")
 res <- resl(fas)
 res
+
+# the same alignment as a DNAbin object
+seqs <- ape::read.FASTA(fas)
+res <- resl(seqs)
 resl_tbl(res)
+
+# unaligned sequences, as a DNAbin object: the distances are computed
+# with kmer_dist()
+unali <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+seqs_unali <- ape::read.FASTA(unali)
+res_unali <- resl(seqs_unali)
+resl_tbl(res_unali)
+# the unaligned FASTA file is also accepted: resl(unali); and
+# resl(seqs, kmer = TRUE) uses kmer_dist() on the alignment
 }
 
 }

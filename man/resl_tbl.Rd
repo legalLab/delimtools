@@ -32,7 +32,7 @@ matching the output of the other \verb{*_tbl()} functions.
 }
 \examples{
 \donttest{
-fas <- system.file("extdata", "geophagus.fasta", package = "delimtools")
+fas <- system.file("extdata", "geophagus_ali.fasta", package = "delimtools")
 resl_tbl(resl(fas))
 }
 

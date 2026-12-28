@@ -53,7 +53,7 @@
 #' \donttest{
 #' 
 #' #' # get path to fasta file
-#' path_to_file <- system.file("extdata/geophagus.fasta", package = "delimtools")
+#' path_to_file <- system.file("extdata/geophagus_ali.fasta", package = "delimtools")
 #' 
 #' # run ASAP
 #' asap_df <- try(asap_tbl(infile = path_to_file, exe= "/usr/local/bin/asap", model= 3))
