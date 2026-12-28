@@ -8,12 +8,18 @@
 #' @param delim Output from [delim_join].
 #' @param tr A [treedata][tidytree::treedata-class] object. Both phylogram and
 #' ultrametric trees are supported.
-#' @param consensus Logical. Should a consensus be estimated with
-#' [delim_consensus()]? By default it is the frequency-difference consensus;
-#' giving `n_match` selects the majority vote.
-#' @param n_match An Integer. If `consensus = TRUE`, threshold for a
-#' majority-vote consensus. If `NULL` (default), the frequency-difference
-#' consensus is used. See [delim_consensus] for details.
+#' @param consensus The consensus of the delimitations ([delim_consensus()])
+#' drawn as the last column: `FALSE` for none, or one of `"frequency"`
+#' (frequency-difference consensus), `"majority"` (majority vote per
+#' sample), `"loose"`, `"greedy"` or `"adams"`; see [delim_consensus()] for
+#' the methods. `TRUE` (default) is `"frequency"`, or `"majority"` if
+#' `n_match` is given.
+#' @param n_match An integer. Threshold of the `"majority"` consensus; if
+#' `NULL` (default), [delim_consensus()] sets one. Ignored, with a warning,
+#' by the other methods.
+#' @param level For the `"frequency"`, `"loose"` and `"greedy"` consensus:
+#' how nested groups are resolved, `"support"`, `"fine"` or `"coarse"`. If
+#' `NULL` (default), `"support"`. See [delim_consensus()].
 #' @param delim_order A character vector of species delimitation names ordered by user.
 #' Default to NULL.
 #' @param tbl_labs A [tbl_df][tibble::tbl_df] of customized labels for tree plotting. The
@@ -40,9 +46,13 @@
 #'
 #' @details
 #' `delim_autoplot()` is a wrapper for tree plotting with associated data implemented
-#' using `ggtree`, `ggplot2`, and `patchwork`. If `consensus = TRUE`,
-#' a consensus bar will be plotted next to the species delimitation plot,
-#' summarizing partitions across samples. If no consensus is reached, an "X" will be plotted instead.
+#' using `ggtree`, `ggplot2`, and `patchwork`. Unless `consensus = FALSE`,
+#' a consensus column, computed by [delim_consensus()] with the method given
+#' in `consensus`, is plotted next to the species delimitations,
+#' summarizing partitions across samples. Samples without a consensus are
+#' marked with an "X". Consensus groups found in no delimitation (as the
+#' `"adams"` consensus can give) have no colour in `col_vec` and are drawn
+#' in grey.
 #' An "X" also marks every sample without a group (`NA`) in a column of `delim`, with or
 #' without `consensus`: for example, the samples left without a consensus in a column added
 #' from [delim_consensus()].
@@ -65,6 +75,10 @@
 #' # view partitions using a phylogram
 #' p1 <- delim_autoplot(geophagus_delims, geophagus_raxml)
 #'
+#' # the greedy consensus, or none
+#' p_greedy <- delim_autoplot(geophagus_delims, geophagus_beast, consensus = "greedy")
+#' p_none <- delim_autoplot(geophagus_delims, geophagus_beast, consensus = FALSE)
+#'
 #' # show every epithet of the sequences collapsed into each haplotype
 #' labs <- geophagus_info |>
 #'   dplyr::mutate(labs = paste(gbAccession, "|", scientificName)) |>
@@ -78,10 +92,11 @@
 delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
                            delim_order = NULL, tbl_labs = NULL, col_vec = NULL,
                            hexpand = 0.1, widths = c(0.5, 0.2),
-                           species = NULL, hap_tbl = NULL) {
+                           species = NULL, hap_tbl = NULL, level = NULL) {
   
   # check if `patchwork` is installed
   rlang::check_installed("patchwork", reason = "to run `delim_autoplot` properly.")
+  cons_method <- .delim_plot_method(consensus, n_match, level)
 
   if (!methods::is(tr, "treedata")) {
     cli::cli_abort(c("Tree file must be from class {.cls treedata}.",
@@ -147,85 +162,59 @@ delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
     col_vec <- suppressWarnings(delimtools::delim_brewer(delim, package = NULL, palette = NULL, seed = NULL))
   }
 
-  if (consensus == TRUE) {
-    # reorder and turn into long format
-    delim_long <- delim |>
-      dplyr::arrange(match(labels, ggtree::get_taxa_name(pp))) |>
-      delimtools::delim_consensus(n_match = n_match) |>
-      dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>
-      tidyr::pivot_longer(
-        cols = -labels,
-        names_to = "method",
-        values_to = "spp",
-        cols_vary = "fastest"
-      ) |>
-      dplyr::mutate(
-        method = as.factor(.data$method) |> forcats::fct_inorder(),
-        spp = as.factor(.data$spp) |> forcats::fct_inorder(),
-        label = labels,
-        labels = as.factor(.data$labels) |> forcats::fct_inorder() |> forcats::fct_rev()
-      )
+  # reorder, add the consensus and turn into long format
+  delim <- delim |>
+    dplyr::arrange(match(labels, ggtree::get_taxa_name(pp))) |>
+    .delim_plot_consensus(cons_method, n_match = n_match, level = level)
+  delim_long <- delim |>
+    dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>
+    tidyr::pivot_longer(
+      cols = -labels,
+      names_to = "method",
+      values_to = "spp",
+      cols_vary = "fastest"
+    ) |>
+    dplyr::mutate(
+      method = as.factor(.data$method) |> forcats::fct_inorder(),
+      spp = as.factor(.data$spp) |> forcats::fct_inorder(),
+      label = labels,
+      labels = as.factor(.data$labels) |> forcats::fct_inorder() |> forcats::fct_rev()
+    )
 
-    delim_tile <- ggplot2::ggplot(delim_long, ggplot2::aes(x = .data$method, y = .data$labels, color = .data$spp, fill = .data$spp)) +
-      ggplot2::geom_tile(data = ~ subset(., !is.na(spp)), width = 0.5, show.legend = FALSE) +
-      ggplot2::geom_point(data = ~ subset(., is.na(spp)), shape = 4, color = "black", show.legend = FALSE) +
-      ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0, 0))) +
-      ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0, 0.5))) +
-      ggplot2::scale_fill_manual(values = col_vec, na.value = "transparent") +
-      ggplot2::scale_color_manual(values = col_vec, na.value = "transparent") +
-      ggplot2::theme(
-        axis.title = ggplot2::element_blank(),
-        axis.text.y = ggplot2::element_blank(),
-        axis.text.x = ggplot2::element_text(color = "black", size = 10),
-        axis.ticks.x = ggplot2::element_blank(),
-        axis.ticks.y = ggplot2::element_blank(),
-        panel.background = ggplot2::element_blank(),
-        panel.grid.major = ggplot2::element_blank(),
-        panel.grid.minor = ggplot2::element_blank()
-      )
-
-    pp2 <- pp +
-      ggplot2::coord_cartesian(xlim = ggfun::xrange(pp), ylim = ggfun::yrange(delim_tile), expand = FALSE) +
-      ggtree::geom_treescale(color = "grey50", linesize = 1, fontsize = 3, y = ggfun::yrange(delim_tile)[1])
-  } else {
-    delim_long <- delim |>
-      dplyr::arrange(match(labels, ggtree::get_taxa_name(pp))) |>
-      dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>
-      tidyr::pivot_longer(
-        cols = -labels,
-        names_to = "method",
-        values_to = "spp",
-        cols_vary = "fastest"
-      ) |>
-      dplyr::mutate(
-        method = as.factor(.data$method) |> forcats::fct_inorder(),
-        spp = as.factor(.data$spp) |> forcats::fct_inorder(),
-        label = labels,
-        labels = as.factor(.data$labels) |> forcats::fct_inorder() |> forcats::fct_rev()
-      )
-
-    delim_tile <- ggplot2::ggplot(delim_long, ggplot2::aes(x = .data$method, y = .data$labels, color = .data$spp, fill = .data$spp)) +
-      ggplot2::geom_tile(data = ~ subset(., !is.na(spp)), width = 0.5, show.legend = FALSE) +
-      ggplot2::geom_point(data = ~ subset(., is.na(spp)), shape = 4, color = "black", show.legend = FALSE) +
-      ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0, 0))) +
-      ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0, 0.5))) +
-      ggplot2::scale_fill_manual(values = col_vec, na.value = "transparent") +
-      ggplot2::scale_color_manual(values = col_vec, na.value = "transparent") +
-      ggplot2::theme(
-        axis.title = ggplot2::element_blank(),
-        axis.text.y = ggplot2::element_blank(),
-        axis.text.x = ggplot2::element_text(color = "black", size = 10),
-        axis.ticks.x = ggplot2::element_blank(),
-        axis.ticks.y = ggplot2::element_blank(),
-        panel.background = ggplot2::element_blank(),
-        panel.grid.major = ggplot2::element_blank(),
-        panel.grid.minor = ggplot2::element_blank()
-      )
-
-    pp2 <- pp +
-      ggplot2::coord_cartesian(xlim = ggfun::xrange(pp), ylim = ggfun::yrange(delim_tile), expand = FALSE) +
-      ggtree::geom_treescale(color = "grey50", linesize = 1, fontsize = 3, y = ggfun::yrange(delim_tile)[1])
+  # consensus groups found in no delimitation (such as those of "adams") have
+  # no colour in `col_vec`: they come last and are drawn in grey
+  if ("consensus" %in% names(delim)) {
+    groups <- unique(stats::na.omit(unlist(lapply(delim[setdiff(names(delim), c("labels", "consensus"))], as.character))))
+    new <- setdiff(unique(stats::na.omit(as.character(delim$consensus))), groups)
+    if (length(new)) {
+      delim_long$spp <- forcats::fct_relevel(delim_long$spp, new, after = Inf)
+      n_col <- nlevels(delim_long$spp) - length(new)
+      col_vec <- c(utils::head(col_vec, n_col), rep("grey50", length(new)))
+      cli::cli_inform(c("i" = "{length(new)} consensus group{?s} {?is/are} found in no delimitation and {?is/are} drawn in grey."))
+    }
   }
+
+  delim_tile <- ggplot2::ggplot(delim_long, ggplot2::aes(x = .data$method, y = .data$labels, color = .data$spp, fill = .data$spp)) +
+    ggplot2::geom_tile(data = ~ subset(., !is.na(spp)), width = 0.5, show.legend = FALSE) +
+    ggplot2::geom_point(data = ~ subset(., is.na(spp)), shape = 4, color = "black", show.legend = FALSE) +
+    ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0, 0))) +
+    ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0, 0.5))) +
+    ggplot2::scale_fill_manual(values = col_vec, na.value = "transparent") +
+    ggplot2::scale_color_manual(values = col_vec, na.value = "transparent") +
+    ggplot2::theme(
+      axis.title = ggplot2::element_blank(),
+      axis.text.y = ggplot2::element_blank(),
+      axis.text.x = ggplot2::element_text(color = "black", size = 10),
+      axis.ticks.x = ggplot2::element_blank(),
+      axis.ticks.y = ggplot2::element_blank(),
+      panel.background = ggplot2::element_blank(),
+      panel.grid.major = ggplot2::element_blank(),
+      panel.grid.minor = ggplot2::element_blank()
+    )
+
+  pp2 <- pp +
+    ggplot2::coord_cartesian(xlim = ggfun::xrange(pp), ylim = ggfun::yrange(delim_tile), expand = FALSE) +
+    ggtree::geom_treescale(color = "grey50", linesize = 1, fontsize = 3, y = ggfun::yrange(delim_tile)[1])
 
   x <- patchwork::wrap_plots(pp2, delim_tile, widths = widths)
 

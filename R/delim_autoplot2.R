@@ -18,8 +18,11 @@
 #'
 #' @details
 #' `delim_autoplot2()` is a wrapper for tree plotting with associated data implemented
-#' using `ggtree`, `ggplot2`, and `patchwork`. If `consensus = TRUE`, a consensus bar will be plotted next to the species delimitation plot,
-#' summarizing partitions across samples. If no consensus is reached, an "X" will be plotted instead.
+#' using `ggtree`, `ggplot2`, and `patchwork`. Unless `consensus = FALSE`, a consensus
+#' column, computed by [delim_consensus()] with the method given in `consensus`, is plotted
+#' next to the species delimitations, summarizing partitions across samples; samples
+#' without a consensus are marked with an "X". The consensus is computed from the
+#' delimitations only, not from the species names in `species`.
 #' An "X" also marks every sample without a group (`NA`) in a column of `delim`, with or
 #' without `consensus`: for example, the samples left without a consensus in a column added
 #' from [delim_consensus()].
@@ -72,10 +75,11 @@
 #'
 delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
                             delim_order = NULL, tbl_labs, species,
-                            hexpand = 0.1, widths = c(0.5, 0.2), hap_tbl = NULL) {
+                            hexpand = 0.1, widths = c(0.5, 0.2), hap_tbl = NULL, level = NULL) {
   
   # check if `patchwork` is installed
   rlang::check_installed("patchwork", reason = "to run `delim_autoplot` properly.")
+  cons_method <- .delim_plot_method(consensus, n_match, level)
 
   if (!methods::is(tr, "treedata")) {
     cli::cli_abort(c("Tree file must be from class {.cls treedata}.",
@@ -103,9 +107,9 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
   if (!is.null(hap_tbl)) {
     hl <- .delim_hap_labels(tbl_labs, species_col, hap_tbl, tidytree::tip.label(tr))
     tbl_labs <- hl$labs
-    species_of <- unname(hl$set[match(delim$labels, names(hl$set))])
+    species_of <- stats::setNames(unname(hl$set[match(delim$labels, names(hl$set))]), delim$labels)
   } else {
-    species_of <- tbl_labs[[species_col]][match(delim$labels, tbl_labs[[1]])]
+    species_of <- stats::setNames(tbl_labs[[species_col]][match(delim$labels, tbl_labs[[1]])], delim$labels)
   }
 
   if (ape::is.ultrametric(tr@phylo)) {
@@ -130,107 +134,58 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
     cli::cli_warn("Argument {.arg delim_order} not provided. Using default order from {.arg delim}.")
   }
 
-  if (consensus == TRUE) {
-    # reorder and turn into long format
-    delim_long <- delim |>
-      dplyr::mutate(species = species_of) |>
-      dplyr::arrange(match(.data$labels, ggtree::get_taxa_name(pp))) |>
-      delimtools::delim_consensus(n_match = n_match) |>
-      dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>
-      tidyr::pivot_longer(
-        cols = c(-labels, -species),
-        names_to = "method",
-        values_to = "spp",
-        cols_vary = "fastest"
-      ) |>
-      dplyr::mutate(
-        method = as.factor(.data$method) |> forcats::fct_inorder(),
-        spp = as.factor(.data$spp) |> forcats::fct_inorder(),
-        label = labels,
-        labels = as.factor(.data$labels) |> forcats::fct_inorder() |> forcats::fct_rev()
-      ) |>
-      dplyr::group_by(.data$spp) |>
-      dplyr::mutate(interaction = interaction(.data$method, .data$species, .data$spp)) |>
-      dplyr::ungroup() |>
-      dplyr::group_by(.data$method) |>
-      dplyr::arrange(.data$labels, .by_group = TRUE) |>
-      dplyr::mutate(is_monophyletic = .delim_is_monophyletic(tr@phylo, .data$label, .data$spp)) |>
-      dplyr::ungroup()
+  # reorder, add the consensus (before the species names, which are not a
+  # delimitation) and turn into long format
+  delim <- delim |>
+    dplyr::arrange(match(.data$labels, ggtree::get_taxa_name(pp))) |>
+    .delim_plot_consensus(cons_method, n_match = n_match, level = level)
+  delim_long <- delim |>
+    dplyr::mutate(species = unname(species_of[match(.data$labels, names(species_of))])) |>
+    dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>
+    tidyr::pivot_longer(
+      cols = c(-labels, -species),
+      names_to = "method",
+      values_to = "spp",
+      cols_vary = "fastest"
+    ) |>
+    dplyr::mutate(
+      method = as.factor(.data$method) |> forcats::fct_inorder(),
+      spp = as.factor(.data$spp) |> forcats::fct_inorder(),
+      label = labels,
+      labels = as.factor(.data$labels) |> forcats::fct_inorder() |> forcats::fct_rev()
+    ) |>
+    dplyr::group_by(.data$spp) |>
+    dplyr::mutate(interaction = interaction(.data$method, .data$species, .data$spp)) |>
+    dplyr::ungroup() |>
+    dplyr::group_by(.data$method) |>
+    dplyr::arrange(.data$labels, .by_group = TRUE) |>
+    dplyr::mutate(is_monophyletic = .delim_is_monophyletic(tr@phylo, .data$label, .data$spp)) |>
+    dplyr::ungroup()
 
-    # delim plot
-    delim_tile_bw <- ggplot2::ggplot(delim_long, ggplot2::aes(x = .data$method, y = .data$labels, fill = .data$is_monophyletic, color = .data$is_monophyletic, group = .data$interaction)) +
-      ggplot2::geom_line(lineend = "round", linejoin = "round", linewidth = 5, show.legend = FALSE) +
-      ggplot2::geom_point(data = ~ subset(., !is.na(spp)), shape = 21, size = 4.2, show.legend = FALSE) +
-      ggplot2::geom_point(data = ~ subset(., is.na(spp)), shape = 4, color = "black", show.legend = FALSE) +
-      ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0.5, 0.5))) +
-      ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0.5, 0.5))) +
-      ggplot2::scale_fill_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
-      ggplot2::scale_colour_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
-      ggplot2::theme(
-        axis.title = ggplot2::element_blank(),
-        axis.text.y = ggplot2::element_blank(),
-        axis.text.x = ggplot2::element_text(color = "black", size = 10),
-        axis.ticks.x = ggplot2::element_blank(),
-        axis.ticks.y = ggplot2::element_blank(),
-        panel.background = ggplot2::element_blank(),
-        panel.grid.major = ggplot2::element_blank(),
-        panel.grid.minor = ggplot2::element_blank()
-      )
+  # delim plot
+  delim_tile_bw <- ggplot2::ggplot(delim_long, ggplot2::aes(x = .data$method, y = .data$labels, fill = .data$is_monophyletic, color = .data$is_monophyletic, group = .data$interaction)) +
+    ggplot2::geom_line(lineend = "round", linejoin = "round", linewidth = 5, show.legend = FALSE) +
+    ggplot2::geom_point(data = ~ subset(., !is.na(spp)), shape = 21, size = 4.2, show.legend = FALSE) +
+    ggplot2::geom_point(data = ~ subset(., is.na(spp)), shape = 4, color = "black", show.legend = FALSE) +
+    ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0.5, 0.5))) +
+    ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0.5, 0.5))) +
+    ggplot2::scale_fill_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
+    ggplot2::scale_colour_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
+    ggplot2::theme(
+      axis.title = ggplot2::element_blank(),
+      axis.text.y = ggplot2::element_blank(),
+      axis.text.x = ggplot2::element_text(color = "black", size = 10),
+      axis.ticks.x = ggplot2::element_blank(),
+      axis.ticks.y = ggplot2::element_blank(),
+      panel.background = ggplot2::element_blank(),
+      panel.grid.major = ggplot2::element_blank(),
+      panel.grid.minor = ggplot2::element_blank()
+    )
 
-    # rescale tree plot
-    pp2 <- pp +
-      ggplot2::coord_cartesian(xlim = ggfun::xrange(pp), ylim = ggfun::yrange(delim_tile_bw), expand = FALSE) +
-      ggtree::geom_treescale(color = "grey50", linesize = 1, fontsize = 3, y = ggfun::yrange(delim_tile_bw)[1])
-  } else {
-    delim_long <- delim |>
-      dplyr::mutate(species = species_of) |>
-      dplyr::arrange(match(.data$labels, ggtree::get_taxa_name(pp))) |>
-      dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>
-      tidyr::pivot_longer(
-        cols = c(-labels, -species),
-        names_to = "method",
-        values_to = "spp",
-        cols_vary = "fastest"
-      ) |>
-      dplyr::mutate(
-        method = as.factor(.data$method) |> forcats::fct_inorder(),
-        spp = as.factor(.data$spp) |> forcats::fct_inorder(),
-        label = labels,
-        labels = as.factor(.data$labels) |> forcats::fct_inorder() |> forcats::fct_rev()
-      ) |>
-      dplyr::group_by(.data$spp) |>
-      dplyr::mutate(interaction = interaction(.data$method, .data$species, .data$spp)) |>
-      dplyr::ungroup() |>
-      dplyr::group_by(.data$method) |>
-      dplyr::arrange(.data$labels, .by_group = TRUE) |>
-      dplyr::mutate(is_monophyletic = .delim_is_monophyletic(tr@phylo, .data$label, .data$spp)) |>
-      dplyr::ungroup()
-
-    # delim plot
-    delim_tile_bw <- ggplot2::ggplot(delim_long, ggplot2::aes(x = .data$method, y = .data$labels, fill = .data$is_monophyletic, color = .data$is_monophyletic, group = .data$interaction)) +
-      ggplot2::geom_line(lineend = "round", linejoin = "round", linewidth = 5, show.legend = FALSE) +
-      ggplot2::geom_point(data = ~ subset(., !is.na(spp)), shape = 21, size = 4.2, show.legend = FALSE) +
-      ggplot2::geom_point(data = ~ subset(., is.na(spp)), shape = 4, color = "black", show.legend = FALSE) +
-      ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = c(0.5, 0.5))) +
-      ggplot2::scale_x_discrete(position = "top", expand = ggplot2::expansion(add = c(0.5, 0.5))) +
-      ggplot2::scale_fill_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
-      ggplot2::scale_colour_manual(values = c("FALSE" = "grey80", "TRUE" = "black"), na.value = "transparent") +
-      ggplot2::theme(
-        axis.title = ggplot2::element_blank(),
-        axis.text.y = ggplot2::element_blank(),
-        axis.text.x = ggplot2::element_text(color = "black", size = 10),
-        axis.ticks.x = ggplot2::element_blank(),
-        axis.ticks.y = ggplot2::element_blank(),
-        panel.background = ggplot2::element_blank(),
-        panel.grid.major = ggplot2::element_blank(),
-        panel.grid.minor = ggplot2::element_blank()
-      )
-
-    # rescale tree plot
-    pp2 <- pp +
-      ggplot2::coord_cartesian(xlim = ggfun::xrange(pp), ylim = ggfun::yrange(delim_tile_bw), expand = FALSE) +
-      ggtree::geom_treescale(color = "grey50", linesize = 1, fontsize = 3, y = ggfun::yrange(delim_tile_bw)[1])
-  }
+  # rescale tree plot
+  pp2 <- pp +
+    ggplot2::coord_cartesian(xlim = ggfun::xrange(pp), ylim = ggfun::yrange(delim_tile_bw), expand = FALSE) +
+    ggtree::geom_treescale(color = "grey50", linesize = 1, fontsize = 3, y = ggfun::yrange(delim_tile_bw)[1])
 
   x <- patchwork::wrap_plots(pp2, delim_tile_bw, widths = widths)
 

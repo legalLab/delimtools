@@ -14,7 +14,8 @@ delim_autoplot2(
   species,
   hexpand = 0.1,
   widths = c(0.5, 0.2),
-  hap_tbl = NULL
+  hap_tbl = NULL,
+  level = NULL
 )
 }
 \arguments{
@@ -23,13 +24,16 @@ delim_autoplot2(
 \item{tr}{A \link[tidytree:treedata-class]{treedata} object. Both phylogram and
 ultrametric trees are supported.}
 
-\item{consensus}{Logical. Should a consensus be estimated with
-\code{\link[=delim_consensus]{delim_consensus()}}? By default it is the frequency-difference consensus;
-giving \code{n_match} selects the majority vote.}
+\item{consensus}{The consensus of the delimitations (\code{\link[=delim_consensus]{delim_consensus()}})
+drawn as the last column: \code{FALSE} for none, or one of \code{"frequency"}
+(frequency-difference consensus), \code{"majority"} (majority vote per
+sample), \code{"loose"}, \code{"greedy"} or \code{"adams"}; see \code{\link[=delim_consensus]{delim_consensus()}} for
+the methods. \code{TRUE} (default) is \code{"frequency"}, or \code{"majority"} if
+\code{n_match} is given.}
 
-\item{n_match}{An Integer. If \code{consensus = TRUE}, threshold for a
-majority-vote consensus. If \code{NULL} (default), the frequency-difference
-consensus is used. See \link{delim_consensus} for details.}
+\item{n_match}{An integer. Threshold of the \code{"majority"} consensus; if
+\code{NULL} (default), \code{\link[=delim_consensus]{delim_consensus()}} sets one. Ignored, with a warning,
+by the other methods.}
 
 \item{delim_order}{A character vector of species delimitation names ordered by user.
 Default to NULL.}
@@ -54,6 +58,10 @@ Defaults to \code{c(0.5, 0.2)}.}
 epithet (\code{species}) of the sequences collapsed into it, as in
 \code{\link[=delim_autoplot]{delim_autoplot()}}, and the lines are broken where this set of epithets
 changes. \code{tbl_labs} must then hold every sequence, not only the tips.}
+
+\item{level}{For the \code{"frequency"}, \code{"loose"} and \code{"greedy"} consensus:
+how nested groups are resolved, \code{"support"}, \code{"fine"} or \code{"coarse"}. If
+\code{NULL} (default), \code{"support"}. See \code{\link[=delim_consensus]{delim_consensus()}}.}
 }
 \value{
 A \code{patchwork} object.
@@ -66,8 +74,11 @@ combined by \link[patchwork:wrap_plots]{wrap_plots}.
 }
 \details{
 \code{delim_autoplot2()} is a wrapper for tree plotting with associated data implemented
-using \code{ggtree}, \code{ggplot2}, and \code{patchwork}. If \code{consensus = TRUE}, a consensus bar will be plotted next to the species delimitation plot,
-summarizing partitions across samples. If no consensus is reached, an "X" will be plotted instead.
+using \code{ggtree}, \code{ggplot2}, and \code{patchwork}. Unless \code{consensus = FALSE}, a consensus
+column, computed by \code{\link[=delim_consensus]{delim_consensus()}} with the method given in \code{consensus}, is plotted
+next to the species delimitations, summarizing partitions across samples; samples
+without a consensus are marked with an "X". The consensus is computed from the
+delimitations only, not from the species names in \code{species}.
 An "X" also marks every sample without a group (\code{NA}) in a column of \code{delim}, with or
 without \code{consensus}: for example, the samples left without a consensus in a column added
 from \code{\link[=delim_consensus]{delim_consensus()}}.
