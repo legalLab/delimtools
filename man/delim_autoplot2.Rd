@@ -19,7 +19,7 @@ delim_autoplot2(
 )
 }
 \arguments{
-\item{delim}{Output from \link{delim_join}.}
+\item{delim}{Output from \link{join_delim}.}
 
 \item{tr}{A \link[tidytree:treedata-class]{treedata} object. Both phylogram and
 ultrametric trees are supported.}

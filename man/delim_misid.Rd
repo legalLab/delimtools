@@ -24,7 +24,7 @@ delim_misid(
 \arguments{
 \item{delim}{A data frame whose first column is \code{labels} (the haplotypes,
 as in \code{hap_tbl}, or the sequences) and whose other columns are partitions,
-such as the output of \code{\link[=delim_join]{delim_join()}} or \code{\link[=delim_consensus]{delim_consensus()}}.}
+such as the output of \code{\link[=join_delim]{join_delim()}} or \code{\link[=delim_consensus]{delim_consensus()}}.}
 
 \item{dna}{An object of class \link[ape:DNAbin]{DNAbin} with all the sequences
 (aligned), named as in \code{labels}.}

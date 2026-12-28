@@ -12,7 +12,7 @@ delim_consensus(
 )
 }
 \arguments{
-\item{delim}{Output from \code{\link[=delim_join]{delim_join()}}: a first column \code{labels} and one
+\item{delim}{Output from \code{\link[=join_delim]{join_delim()}}: a first column \code{labels} and one
 column per delimitation.}
 
 \item{n_match}{An integer. Threshold for \code{method = "majority"}. If not
@@ -57,7 +57,7 @@ the method), \code{selected} (in the consensus partition) and \code{labels}.
 }
 \description{
 \code{delim_consensus()} summarises several species delimitations of the same
-samples (the output of \code{\link[=delim_join]{delim_join()}}) as one partition. By default it
+samples (the output of \code{\link[=join_delim]{join_delim()}}) as one partition. By default it
 keeps the groups found more often than any group that conflicts with
 them (a frequency-difference consensus); other methods select groups in
 other ways, as consensus trees do with clades, or take a majority vote
@@ -74,10 +74,10 @@ of its groups nor a union of its groups.
 
 \strong{Majority vote} (\code{"majority"}). \code{delim_consensus()} iterates
 row-by-row, counting the number of matching species partition names
-across all species delimitation methods in \link{delim_join} output. If the
+across all species delimitation methods in \link{join_delim} output. If the
 sum of identical partition names is greater or equal \code{n_match}, the
 consensus column will be filled with its partition name. Otherwise,
-consensus column will be filled with \link[base:NA]{NA}. As \code{\link[=delim_join]{delim_join()}}
+consensus column will be filled with \link[base:NA]{NA}. As \code{\link[=join_delim]{join_delim()}}
 gives identical groups the same name, this keeps the groups found in at
 least \code{n_match} delimitations (a majority-rule consensus of groups); any
 disagreement among the others leaves their samples without a consensus.
@@ -99,7 +99,7 @@ groups are nested, between the larger group and the smaller ones (which
 must then cover it, so that no sample loses its group). Every group of
 the result is a group of at least one delimitation, and keeps its name
 (that of the first column having it). Names that are not unique across
-the delimitations (when \code{delim} does not come from \code{\link[=delim_join]{delim_join()}}, which
+the delimitations (when \code{delim} does not come from \code{\link[=join_delim]{join_delim()}}, which
 gives identical groups the same name and different groups different
 names) are replaced by \code{consensus_1}, \code{consensus_2}, ...
 Samples in no group kept get \code{NA} (no consensus); a message gives their
@@ -157,7 +157,7 @@ Jansson J., Shen C., Sung W.-K. 2016. Improved algorithms for
 constructing consensus trees. \emph{Journal of the ACM} 63: 28.
 }
 \seealso{
-\code{\link[=delim_join]{delim_join()}}, \code{\link[=diagnostic_chars]{diagnostic_chars()}}, \code{\link[=delim_compare]{delim_compare()}}.
+\code{\link[=join_delim]{join_delim()}}, \code{\link[=diagnostic_chars]{diagnostic_chars()}}, \code{\link[=compare_delim]{compare_delim()}}.
 }
 \author{
 Pedro S. Bittencourt, Tomas Hrbek

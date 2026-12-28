@@ -3,14 +3,14 @@
 #' @description
 #' `match_ratio()` uses the Match Ratio statistic of Ahrens et al. (2014) to
 #' compute agreement between all pairs of species delimitation partitions in
-#' [delim_join] output.
+#' [join_delim] output.
 #'
-#' @param delim Output from [delim_join].
+#' @param delim Output from [join_delim].
 #' @param sorted If output should be sorted by match ratio values. Default to TRUE.
 #'
 #' @details
 #' `match_ratio()` iterates between all species delimitation partitions in
-#' [delim_join] output and returns a [tbl_df][tibble::tbl_df]
+#' [join_delim] output and returns a [tbl_df][tibble::tbl_df]
 #' containing the following columns:
 #' \itemize{
 #'   \item \code{pairs} pairs of species delimitation methods analyzed.

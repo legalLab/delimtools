@@ -28,7 +28,7 @@
 #' has an ambiguous name and gets no group (`NA`), which [delim_autoplot()]
 #' and [delim_autoplot2()] draw as an "X". A message lists these haplotypes
 #' and their names. Groups are numbered as without haplotypes, by the sorted
-#' names of all sequences. [delim_join()] keeps the `NA` values rather than
+#' names of all sequences. [join_delim()] keeps the `NA` values rather than
 #' dropping the samples.
 #'
 #' With `collapse = FALSE`, the table has one row per sequence, as in

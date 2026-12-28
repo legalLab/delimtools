@@ -124,7 +124,7 @@ automatic implementation of the K/\eqn{\theta}{θ} method for species delimitati
 \emph{bioRxiv}. \doi{10.1101/2021.08.17.454531}
 }
 \seealso{
-\code{\link[=kot_tbl]{kot_tbl()}}, \code{\link[=delim_join]{delim_join()}}.
+\code{\link[=kot_tbl]{kot_tbl()}}, \code{\link[=join_delim]{join_delim()}}.
 }
 \author{
 Tomas Hrbek

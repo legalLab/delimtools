@@ -25,7 +25,7 @@ probable).}
 
 \item{names}{If \code{FALSE} (default), species are numbered \verb{1, 2, ...}, as
 in the other \verb{*_tbl()} functions, so the result can be combined with
-them by \code{\link[=delim_join]{delim_join()}}. If \code{TRUE}, species carry names: those of the
+them by \code{\link[=join_delim]{join_delim()}}. If \code{TRUE}, species carry names: those of the
 known species, and \code{new_1}, \code{new_2}, ... for the others.}
 }
 \value{
@@ -55,5 +55,5 @@ delineate_tbl(res, names = TRUE)
 
 }
 \seealso{
-\code{\link[=delineate]{delineate()}}, \code{\link[=unit_tree]{unit_tree()}}, \code{\link[=delim_join]{delim_join()}}.
+\code{\link[=delineate]{delineate()}}, \code{\link[=unit_tree]{unit_tree()}}, \code{\link[=join_delim]{join_delim()}}.
 }

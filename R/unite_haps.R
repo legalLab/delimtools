@@ -2,14 +2,14 @@
 #' 
 #' @description
 #' `unite_haps()` returns a single [tbl_df][tibble::tbl_df] combining all
-#' results from [hap_tbl] or [collapse_others] with results from [delim_join]
+#' results from [hap_tbl] or [collapse_others] with results from [join_delim]
 #' or [delim_consensus].
 #'
 #' `hap_unite()` is the original name of the same function, soon to be
 #' deprecated.
 #' 
 #' @param hap_tbl output from [hap_tbl] or [collapse_others]. 
-#' @param delim output from [delim_join] or [delim_consensus].
+#' @param delim output from [join_delim] or [delim_consensus].
 #' 
 #' @details
 #' Many functions in this package relies on the usage of unique haplotypes due to 
@@ -18,7 +18,7 @@
 #' which can be determined by using functions like [collapse_haps_aligned] or [collapse_haps]. Assuming that a 
 #' duplicated or identical sequence should share the same properties as the first 
 #' sequence of the group has, `unite_haps()` combines the output of [hap_tbl] 
-#' with the output of [delim_join]. Alternativelly, one may use [collapse_others] and
+#' with the output of [join_delim]. Alternativelly, one may use [collapse_others] and
 #' [delim_consensus] as well. This output may be used for downstream analysis or 
 #' to determine in which cluster a given sequence belongs.
 #' 

@@ -140,7 +140,7 @@
 #'
 #' Page R. 2026. Open RESL. \url{https://github.com/rdmpage/resl}
 #'
-#' @seealso [resl_tbl()], [delim_join()].
+#' @seealso [resl_tbl()], [join_delim()].
 #'
 #' @examples
 #' \donttest{

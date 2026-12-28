@@ -13,6 +13,6 @@ geophagus_beast
 \description{
 This is a Maximum Clade Credibility (MCC) tree containing unique haplotypes from
 \link{geophagus} estimated using BEAST2 v2.6.7. Unique haplotypes
-were select using \link{hap_collapse}.
+were select using \code{\link[=collapse_haps]{collapse_haps()}}.
 }
 \keyword{datasets}

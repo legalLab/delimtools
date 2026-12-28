@@ -1,11 +1,11 @@
 #' Compare Species Delimitation Partitions
 #'
 #' @description
-#' `delim_compare()` computes agreement indices between every pair of
+#' `compare_delim()` computes agreement indices between every pair of
 #' partitions in a table of species delimitations.
 #'
 #' @param delim A data frame whose first column is `labels` and whose other
-#'   columns are partitions, such as the output of [delim_join()], of any
+#'   columns are partitions, such as the output of [join_delim()], of any
 #'   `*_tbl()` function or of [read_spart()]. Group names do not need to be
 #'   consistent across columns.
 #' @param index Indices to compute; any of `"match_ratio"`, `"ctax"`,
@@ -130,10 +130,10 @@
 #'   [read_spart()].
 #'
 #' @examples
-#' delim_compare(geophagus_delims)
+#' compare_delim(geophagus_delims)
 #'
 #' @export
-delim_compare <- function(delim, index = c("match_ratio", "ctax", "rand", "adj_rand", "jaccard",
+compare_delim <- function(delim, index = c("match_ratio", "ctax", "rand", "adj_rand", "jaccard",
                                            "vi", "nvi", "ami", "cond_entropy"),
                           common = FALSE) {
   index <- match.arg(index, several.ok = TRUE)
@@ -248,7 +248,7 @@ delim_compare <- function(delim, index = c("match_ratio", "ctax", "rand", "adj_r
 #' delimitations, its number of groups, its entropy and the per-partition
 #' indices of LIMES (Ducasse et al. 2020): Rtax and mCtax.
 #'
-#' @inheritParams delim_compare
+#' @inheritParams compare_delim
 #'
 #' @details
 #' As in LIMES, samples without a group in every partition are removed
@@ -262,7 +262,7 @@ delim_compare <- function(delim, index = c("match_ratio", "ctax", "rand", "adj_r
 #'     other partitions in the table. `NA` when that refinement is a single
 #'     group.}
 #'   \item{`mctax`}{Mean Ctax of the partition with every other partition
-#'     (see [delim_compare()]), skipping undefined values; `NA` when there is
+#'     (see [compare_delim()]), skipping undefined values; `NA` when there is
 #'     none.}
 #'   \item{`entropy`}{Entropy of the partition in bits,
 #'     \eqn{-\sum_i (a_i/n) \log_2 (a_i/n)}{-sum(a_i/n log2(a_i/n))} for groups
@@ -277,8 +277,8 @@ delim_compare <- function(delim, index = c("match_ratio", "ctax", "rand", "adj_r
 #'   columns `delim`, `n` (samples used), `n_groups`, `rtax`, `mctax` and
 #'   `entropy`.
 #'
-#' @inherit delim_compare references
-#' @seealso [delim_compare()].
+#' @inherit compare_delim references
+#' @seealso [compare_delim()].
 #'
 #' @examples
 #' delim_summary(geophagus_delims)
@@ -319,7 +319,7 @@ delim_summary <- function(delim) {
 .check_delim_table <- function(delim, min_parts) {
   if (!is.data.frame(delim) || names(delim)[1] != "labels" || ncol(delim) < min_parts + 1L)
     cli::cli_abort(c("{.arg delim} must be a data frame with a first column {.field labels} and at least {min_parts} partition column{?s}.",
-                     "i" = "Use the output of {.fn delim_join}, of a {.fn *_tbl} function or of {.fn read_spart}."),
+                     "i" = "Use the output of {.fn join_delim}, of a {.fn *_tbl} function or of {.fn read_spart}."),
                    call = rlang::caller_env())
   invisible(delim)
 }

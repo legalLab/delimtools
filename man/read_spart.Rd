@@ -20,7 +20,7 @@ per spartition.
 \description{
 \code{read_spart()} reads a file in the matricial (text) SPART format
 (Miralles et al. 2022), as written by iTaxoTools, LIMES, ABGD, ASAP and
-\code{\link[=write_spart]{write_spart()}}, into the tibble used by \code{\link[=delim_join]{delim_join()}}.
+\code{\link[=write_spart]{write_spart()}}, into the tibble used by \code{\link[=join_delim]{join_delim()}}.
 }
 \details{
 Each spartition becomes one column. Subset numbers are returned as
@@ -40,5 +40,5 @@ exchange format for species partition information. \emph{Molecular Ecology
 Resources} 22: 430-438. \doi{10.1111/1755-0998.13470}
 }
 \seealso{
-\code{\link[=write_spart]{write_spart()}}, \code{\link[=delim_join]{delim_join()}}, \code{\link[=delim_compare]{delim_compare()}}.
+\code{\link[=write_spart]{write_spart()}}, \code{\link[=join_delim]{join_delim()}}, \code{\link[=compare_delim]{compare_delim()}}.
 }

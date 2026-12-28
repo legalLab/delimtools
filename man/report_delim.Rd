@@ -7,7 +7,7 @@
 report_delim(delim, verbose = TRUE)
 }
 \arguments{
-\item{delim}{Output from any \verb{*_tbl()} (e.g. \link{gmyc_tbl}), \link{delim_join} or \link{delim_consensus}.}
+\item{delim}{Output from any \verb{*_tbl()} (e.g. \link{gmyc_tbl}), \link{join_delim} or \link{delim_consensus}.}
 
 \item{verbose}{Logical. If TRUE, returns a message and a tabulated summary of \code{delim}.}
 }
@@ -21,7 +21,7 @@ an object of class \link[tibble:tbl_df]{tbl_df}].
 For each column in \code{delim}, \code{report_delim()} will calculate the
 number of unique partitions and print them to \code{Console}, using
 \link[dplyr:n_distinct]{n_distinct} with \code{na.rm = TRUE} whether \code{delim} is a single-method
-output from \verb{*_tbl()} or a multi-method output from \link{delim_join} or \link{delim_consensus}.
+output from \verb{*_tbl()} or a multi-method output from \link{join_delim} or \link{delim_consensus}.
 This is to prevent any columns with NA values from being interpreted as species partitions.
 }
 \examples{

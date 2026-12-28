@@ -107,7 +107,7 @@
 #' @description
 #' `read_spart()` reads a file in the matricial (text) SPART format
 #' (Miralles et al. 2022), as written by iTaxoTools, LIMES, ABGD, ASAP and
-#' [write_spart()], into the tibble used by [delim_join()].
+#' [write_spart()], into the tibble used by [join_delim()].
 #'
 #' @param file Path to a matricial SPART file. SPART-XML is not supported.
 #' @param delimname Optional. Column names for the partitions: `NULL`
@@ -123,7 +123,7 @@
 #' @return A [tbl_df][tibble::tbl_df] with a `labels` column and one column
 #'   per spartition.
 #'
-#' @seealso [write_spart()], [delim_join()], [delim_compare()].
+#' @seealso [write_spart()], [join_delim()], [compare_delim()].
 #'
 #' @references
 #' Miralles A., Ducasse J., Brouillet S., et al. 2022. SPART: A versatile and standardized data
@@ -160,7 +160,7 @@ read_spart <- function(file, delimname = NULL) {
 #' and [read_spart()].
 #'
 #' @param delim A data frame whose first column is `labels` and whose other
-#'   columns are partitions, such as the output of [delim_join()], of any
+#'   columns are partitions, such as the output of [join_delim()], of any
 #'   `*_tbl()` function or of [read_spart()].
 #' @param file Path of the file to write.
 #' @param project_name Project name written to the file.
@@ -179,7 +179,7 @@ read_spart <- function(file, delimname = NULL) {
 #' @return The path of the file, invisibly.
 #'
 #' @inherit read_spart references
-#' @seealso [read_spart()], [delim_join()].
+#' @seealso [read_spart()], [join_delim()].
 #'
 #' @examples
 #' f <- tempfile(fileext = ".spart")

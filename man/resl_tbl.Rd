@@ -38,5 +38,5 @@ resl_tbl(resl(fas))
 
 }
 \seealso{
-\code{\link[=resl]{resl()}}, \code{\link[=delim_join]{delim_join()}}.
+\code{\link[=resl]{resl()}}, \code{\link[=join_delim]{join_delim()}}.
 }

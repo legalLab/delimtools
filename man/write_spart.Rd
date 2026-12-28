@@ -8,7 +8,7 @@ write_spart(delim, file, project_name = "delimtools", date = Sys.time())
 }
 \arguments{
 \item{delim}{A data frame whose first column is \code{labels} and whose other
-columns are partitions, such as the output of \code{\link[=delim_join]{delim_join()}}, of any
+columns are partitions, such as the output of \code{\link[=join_delim]{join_delim()}}, of any
 \verb{*_tbl()} function or of \code{\link[=read_spart]{read_spart()}}.}
 
 \item{file}{Path of the file to write.}
@@ -47,5 +47,5 @@ exchange format for species partition information. \emph{Molecular Ecology
 Resources} 22: 430-438. \doi{10.1111/1755-0998.13470}
 }
 \seealso{
-\code{\link[=read_spart]{read_spart()}}, \code{\link[=delim_join]{delim_join()}}.
+\code{\link[=read_spart]{read_spart()}}, \code{\link[=join_delim]{join_delim()}}.
 }

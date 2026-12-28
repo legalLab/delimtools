@@ -164,7 +164,7 @@ University of Utrecht.
 Page R. 2026. Open RESL. \url{https://github.com/rdmpage/resl}
 }
 \seealso{
-\code{\link[=resl_tbl]{resl_tbl()}}, \code{\link[=delim_join]{delim_join()}}.
+\code{\link[=resl_tbl]{resl_tbl()}}, \code{\link[=join_delim]{join_delim()}}.
 }
 \author{
 Tomas Hrbek

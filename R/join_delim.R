@@ -1,8 +1,10 @@
 #' Join Multiple Species Delimitation Methods Outputs
 #'
 #' @description
-#' `delim_join()` returns a [tbl_df][tibble::tbl_df] of species delimitation
+#' `join_delim()` returns a [tbl_df][tibble::tbl_df] of species delimitation
 #' outputs whose partitions are consistent across different methods.
+#' `delim_join()` is the original name of the same function, soon to be
+#' deprecated.
 #'
 #' @param delim A [list][base::list] or [data.frame][base::data.frame] of multiple
 #' species delimitation methods outputs.
@@ -11,11 +13,11 @@
 #' within any of the species partitions used as input for analysis. Default to "df".
 #'
 #' @details
-#' `delim_join()` is a helper function to join multiple lists or columns of species
+#' `join_delim()` is a helper function to join multiple lists or columns of species
 #' delimitation outputs into a single [tbl_df][tibble::tbl_df] while keeping consistent
 #' identifications across multiple methods. Species delimitation outputs are in general a
 #' list or data frame of sample labels and its species partitions (Species 1, Species 2, etc.). These
-#' partition names may be or not the same across two or more methods. `delim_join()` standardizes
+#' partition names may be or not the same across two or more methods. `join_delim()` standardizes
 #' partition names across two or more species delimitation outputs while keeping its underlying structure intact.
 #'
 #' With a list, samples absent from any of the tables are dropped (and
@@ -68,7 +70,7 @@
 #' )
 #')
 #' # join delimitations
-#' all_delims <- try( delim_join(list(gmyc_df, bgmyc_df, locmin_df)) )
+#' all_delims <- try( join_delim(list(gmyc_df, bgmyc_df, locmin_df)) )
 #'
 #' # check
 #' try(all_delims)
@@ -76,7 +78,7 @@
 #' }
 #'
 #' @export
-delim_join <- function(delim, return = c("both", "df", "removed")) {
+join_delim <- function(delim, return = c("both", "df", "removed")) {
   
   # detect if user explicitly supplied `return`
   return_supplied <- "return" %in% names(match.call())
@@ -196,4 +198,10 @@ delim_join <- function(delim, return = c("both", "df", "removed")) {
          df = delim_df,
          removed = removed_tbl)
  
+}
+
+#' @rdname join_delim
+#' @export
+delim_join <- function(delim, return = c("both", "df", "removed")) {
+  if (missing(return)) join_delim(delim) else join_delim(delim, return = return)
 }

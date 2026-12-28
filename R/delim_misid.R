@@ -9,7 +9,7 @@
 #'
 #' @param delim A data frame whose first column is `labels` (the haplotypes,
 #'   as in `hap_tbl`, or the sequences) and whose other columns are partitions,
-#'   such as the output of [delim_join()] or [delim_consensus()].
+#'   such as the output of [join_delim()] or [delim_consensus()].
 #' @param dna An object of class [DNAbin][ape::DNAbin] with all the sequences
 #'   (aligned), named as in `labels`.
 #' @param labels Vector of sequence names.

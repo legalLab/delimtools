@@ -5,7 +5,7 @@
 #' with a customized tile plot using [geom_tile][ggplot2::geom_tile] combined by 
 #' [wrap_plots][patchwork::wrap_plots].
 #'
-#' @param delim Output from [delim_join].
+#' @param delim Output from [join_delim].
 #' @param tr A [treedata][tidytree::treedata-class] object. Both phylogram and
 #' ultrametric trees are supported.
 #' @param consensus The consensus of the delimitations ([delim_consensus()])

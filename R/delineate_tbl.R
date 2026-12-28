@@ -16,7 +16,7 @@
 #'   `"delineate"`.
 #' @param names If `FALSE` (default), species are numbered `1, 2, ...`, as
 #'   in the other `*_tbl()` functions, so the result can be combined with
-#'   them by [delim_join()]. If `TRUE`, species carry names: those of the
+#'   them by [join_delim()]. If `TRUE`, species carry names: those of the
 #'   known species, and `new_1`, `new_2`, ... for the others.
 #'
 #' @details
@@ -30,7 +30,7 @@
 #' @return A [tbl_df][tibble::tbl_df] with the columns `labels` and
 #'   `delimname`.
 #'
-#' @seealso [delineate()], [unit_tree()], [delim_join()].
+#' @seealso [delineate()], [unit_tree()], [join_delim()].
 #'
 #' @examples
 #' tr <- ape::read.tree(text = "((a:1,b:1):4,((c:2,d:2):1,(e:0.5,f:0.5):2.5):2);")

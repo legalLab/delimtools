@@ -7,7 +7,7 @@
 delim_brewer(delim, package = NULL, palette = NULL, seed = NULL)
 }
 \arguments{
-\item{delim}{Output from \link{delim_join}.}
+\item{delim}{Output from \link{join_delim}.}
 
 \item{package}{Package which contains color palettes. Available options are
 "RColorBrewer", "viridisLite" or "randomcoloR".}

@@ -50,7 +50,7 @@ carry more than one name
 has an ambiguous name and gets no group (\code{NA}), which \code{\link[=delim_autoplot]{delim_autoplot()}}
 and \code{\link[=delim_autoplot2]{delim_autoplot2()}} draw as an "X". A message lists these haplotypes
 and their names. Groups are numbered as without haplotypes, by the sorted
-names of all sequences. \code{\link[=delim_join]{delim_join()}} keeps the \code{NA} values rather than
+names of all sequences. \code{\link[=join_delim]{join_delim()}} keeps the \code{NA} values rather than
 dropping the samples.
 
 With \code{collapse = FALSE}, the table has one row per sequence, as in

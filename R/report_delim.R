@@ -3,14 +3,14 @@
 #' @description
 #' `report_delim()` reports the number of unique species partitions in `delim`.
 #'
-#' @param delim Output from any `*_tbl()` (e.g. [gmyc_tbl]), [delim_join] or [delim_consensus].
+#' @param delim Output from any `*_tbl()` (e.g. [gmyc_tbl]), [join_delim] or [delim_consensus].
 #' @param verbose Logical. If TRUE, returns a message and a tabulated summary of `delim`.
 #'
 #' @details
 #' For each column in `delim`, `report_delim()` will calculate the
 #' number of unique partitions and print them to `Console`, using
 #' [n_distinct][dplyr::n_distinct] with `na.rm = TRUE` whether `delim` is a single-method
-#' output from `*_tbl()` or a multi-method output from [delim_join] or [delim_consensus].
+#' output from `*_tbl()` or a multi-method output from [join_delim] or [delim_consensus].
 #' This is to prevent any columns with NA values from being interpreted as species partitions.
 #'
 #' @return

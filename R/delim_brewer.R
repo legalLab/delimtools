@@ -5,7 +5,7 @@
 #' color palettes from [RColorBrewer][RColorBrewer::brewer.pal], 
 #' [viridisLite][viridisLite::viridis.map] or [randomcoloR][randomcoloR::distinctColorPalette].
 #'
-#' @param delim Output from [delim_join].
+#' @param delim Output from [join_delim].
 #' @param package Package which contains color palettes. Available options are
 #' "RColorBrewer", "viridisLite" or "randomcoloR".
 #' @param palette A palette name. [brewer.pal][RColorBrewer::brewer.pal] for RColorBrewer

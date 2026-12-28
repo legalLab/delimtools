@@ -2,13 +2,13 @@
 #'
 #' @description
 #' `delim_consensus()` summarises several species delimitations of the same
-#' samples (the output of [delim_join()]) as one partition. By default it
+#' samples (the output of [join_delim()]) as one partition. By default it
 #' keeps the groups found more often than any group that conflicts with
 #' them (a frequency-difference consensus); other methods select groups in
 #' other ways, as consensus trees do with clades, or take a majority vote
 #' per sample.
 #'
-#' @param delim Output from [delim_join()]: a first column `labels` and one
+#' @param delim Output from [join_delim()]: a first column `labels` and one
 #'   column per delimitation.
 #' @param n_match An integer. Threshold for `method = "majority"`. If not
 #'   specified, returns a warning and the threshold will be defined as
@@ -51,10 +51,10 @@
 #'
 #' **Majority vote** (`"majority"`). `delim_consensus()` iterates
 #' row-by-row, counting the number of matching species partition names
-#' across all species delimitation methods in [delim_join] output. If the
+#' across all species delimitation methods in [join_delim] output. If the
 #' sum of identical partition names is greater or equal `n_match`, the
 #' consensus column will be filled with its partition name. Otherwise,
-#' consensus column will be filled with [NA][base::NA]. As [delim_join()]
+#' consensus column will be filled with [NA][base::NA]. As [join_delim()]
 #' gives identical groups the same name, this keeps the groups found in at
 #' least `n_match` delimitations (a majority-rule consensus of groups); any
 #' disagreement among the others leaves their samples without a consensus.
@@ -76,7 +76,7 @@
 #' must then cover it, so that no sample loses its group). Every group of
 #' the result is a group of at least one delimitation, and keeps its name
 #' (that of the first column having it). Names that are not unique across
-#' the delimitations (when `delim` does not come from [delim_join()], which
+#' the delimitations (when `delim` does not come from [join_delim()], which
 #' gives identical groups the same name and different groups different
 #' names) are replaced by `consensus_1`, `consensus_2`, ...
 #' Samples in no group kept get `NA` (no consensus); a message gives their
@@ -125,7 +125,7 @@
 #' @author
 #' Pedro S. Bittencourt, Tomas Hrbek
 #'
-#' @seealso [delim_join()], [diagnostic_chars()], [delim_compare()].
+#' @seealso [join_delim()], [diagnostic_chars()], [compare_delim()].
 #'
 #' @examples
 #'

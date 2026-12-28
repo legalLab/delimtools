@@ -106,7 +106,7 @@
 #' automatic implementation of the K/\eqn{\theta}{θ} method for species delimitation.
 #' \emph{bioRxiv}. \doi{10.1101/2021.08.17.454531}
 #'
-#' @seealso [kot_tbl()], [delim_join()].
+#' @seealso [kot_tbl()], [join_delim()].
 #'
 #' @examples
 #' \donttest{

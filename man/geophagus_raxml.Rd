@@ -13,6 +13,6 @@ geophagus_raxml
 \description{
 This is a Maximum Likelihood Estimation Tree containing unique haplotypes from
 \link{geophagus} estimated using RAxML-NG v. 1.1.0-master.
-Unique haplotypes were select using \link{hap_collapse}.
+Unique haplotypes were select using \code{\link[=collapse_haps]{collapse_haps()}}.
 }
 \keyword{datasets}

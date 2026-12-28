@@ -29,5 +29,5 @@ kot_tbl(kot(fas))
 
 }
 \seealso{
-\code{\link[=kot]{kot()}}, \code{\link[=delim_join]{delim_join()}}.
+\code{\link[=kot]{kot()}}, \code{\link[=join_delim]{join_delim()}}.
 }

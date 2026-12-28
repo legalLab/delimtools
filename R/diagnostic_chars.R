@@ -13,7 +13,7 @@
 #' @param x Path to an aligned FASTA file, or an aligned `DNAbin` object.
 #' @param delim A data frame with a first column `labels` and one or more
 #'   partition columns: the output of a `*_tbl()` function, of
-#'   [delim_join()] or of [delim_consensus()].
+#'   [join_delim()] or of [delim_consensus()].
 #' @param group Name of the partition column to use. Default: the only
 #'   partition column, or `"consensus"` when `delim` has one.
 #' @param gaps `"state"` (default) treats a gap as a fifth character state,
@@ -68,7 +68,7 @@
 #'   characters has a tibble with no rows. The attribute `"no_consensus"`
 #'   holds the labels of the sequences without a group.
 #'
-#' @seealso [delim_consensus()], [delim_join()].
+#' @seealso [delim_consensus()], [join_delim()].
 #'
 #' @examples
 #' \donttest{

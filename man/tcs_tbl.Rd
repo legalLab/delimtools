@@ -29,5 +29,5 @@ tcs_tbl(tcs(fas))
 
 }
 \seealso{
-\code{\link[=tcs]{tcs()}}, \code{\link[=delim_join]{delim_join()}}.
+\code{\link[=tcs]{tcs()}}, \code{\link[=join_delim]{join_delim()}}.
 }

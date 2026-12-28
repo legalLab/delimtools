@@ -13,7 +13,7 @@
 #' @return A [tbl_df][tibble::tbl_df] with the columns `labels` and
 #'   `delimname`.
 #'
-#' @seealso [tcs()], [delim_join()].
+#' @seealso [tcs()], [join_delim()].
 #'
 #' @examples
 #' \donttest{

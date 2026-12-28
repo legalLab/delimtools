@@ -12,14 +12,14 @@ hap_unite(hap_tbl, delim)
 \arguments{
 \item{hap_tbl}{output from \link{hap_tbl} or \link{collapse_others}.}
 
-\item{delim}{output from \link{delim_join} or \link{delim_consensus}.}
+\item{delim}{output from \link{join_delim} or \link{delim_consensus}.}
 }
 \value{
 an object of class \link[tibble:tbl_df]{tbl_df}.
 }
 \description{
 \code{unite_haps()} returns a single \link[tibble:tbl_df]{tbl_df} combining all
-results from \link{hap_tbl} or \link{collapse_others} with results from \link{delim_join}
+results from \link{hap_tbl} or \link{collapse_others} with results from \link{join_delim}
 or \link{delim_consensus}.
 
 \code{hap_unite()} is the original name of the same function, soon to be
@@ -32,7 +32,7 @@ Thus, these outputs will very often refer only to unique haplotypes within a giv
 which can be determined by using functions like \link{collapse_haps_aligned} or \link{collapse_haps}. Assuming that a
 duplicated or identical sequence should share the same properties as the first
 sequence of the group has, \code{unite_haps()} combines the output of \link{hap_tbl}
-with the output of \link{delim_join}. Alternativelly, one may use \link{collapse_others} and
+with the output of \link{join_delim}. Alternativelly, one may use \link{collapse_others} and
 \link{delim_consensus} as well. This output may be used for downstream analysis or
 to determine in which cluster a given sequence belongs.
 }

@@ -12,7 +12,7 @@ Incomplete Sampling in DNA-Based Species Delimitation. \emph{Systematic Biology}
 match_ratio(delim, sorted = TRUE)
 }
 \arguments{
-\item{delim}{Output from \link{delim_join}.}
+\item{delim}{Output from \link{join_delim}.}
 
 \item{sorted}{If output should be sorted by match ratio values. Default to TRUE.}
 }
@@ -22,11 +22,11 @@ an object of class \link[tibble:tbl_df]{tbl_df}.
 \description{
 \code{match_ratio()} uses the Match Ratio statistic of Ahrens et al. (2014) to
 compute agreement between all pairs of species delimitation partitions in
-\link{delim_join} output.
+\link{join_delim} output.
 }
 \details{
 \code{match_ratio()} iterates between all species delimitation partitions in
-\link{delim_join} output and returns a \link[tibble:tbl_df]{tbl_df}
+\link{join_delim} output and returns a \link[tibble:tbl_df]{tbl_df}
 containing the following columns:
 \itemize{
 \item \code{pairs} pairs of species delimitation methods analyzed.

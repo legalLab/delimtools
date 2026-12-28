@@ -18,7 +18,7 @@ diagnostic_chars(
 
 \item{delim}{A data frame with a first column \code{labels} and one or more
 partition columns: the output of a \verb{*_tbl()} function, of
-\code{\link[=delim_join]{delim_join()}} or of \code{\link[=delim_consensus]{delim_consensus()}}.}
+\code{\link[=join_delim]{join_delim()}} or of \code{\link[=delim_consensus]{delim_consensus()}}.}
 
 \item{group}{Name of the partition column to use. Default: the only
 partition column, or \code{"consensus"} when \code{delim} has one.}
@@ -95,5 +95,5 @@ dc[[1]]
 
 }
 \seealso{
-\code{\link[=delim_consensus]{delim_consensus()}}, \code{\link[=delim_join]{delim_join()}}.
+\code{\link[=delim_consensus]{delim_consensus()}}, \code{\link[=join_delim]{join_delim()}}.
 }
