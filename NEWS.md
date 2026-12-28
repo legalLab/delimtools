@@ -1,3 +1,60 @@
+# delimtools (development version 0.4.3.9034)
+
+## Changes
+
+* `delim_join()` is renamed `join_delim()`, and `delim_compare()` is renamed
+  `compare_delim()`, with the same arguments and output. `delim_join()` is
+  kept as an alias, soon to be deprecated; `delim_compare()`, never released,
+  has no alias. The source files and help pages are now `R/join_delim.R`,
+  `R/compare_delim.R`, `?join_delim` and `?compare_delim`; the help pages, the
+  error messages and the vignette use the new names.
+
+# delimtools (development version 0.4.3.9033)
+
+## Changes
+
+* `delim_autoplot()` and `delim_autoplot2()`: `consensus` now also takes the
+  name of a method of `delim_consensus()` (`"frequency"`, `"majority"`,
+  `"loose"`, `"greedy"` or `"adams"`), and the new argument `level` is passed
+  to it with `n_match`. `consensus = TRUE` (the default) is still the
+  frequency-difference consensus, or the majority vote if `n_match` is given,
+  and `consensus = FALSE` draws none, so existing calls give the same plots.
+  Consensus groups found in no delimitation (as the `"adams"` consensus can
+  give) are drawn in grey by `delim_autoplot()`. The code drawing the plots
+  with and without a consensus is now shared. The vignette and the README
+  name the method.
+
+## Bug fixes
+
+* `delim_autoplot2()` computed the consensus with the column of species
+  names (`species`) counted as one more delimitation, so it accepted
+  `n_match` one above the number of delimitations. The consensus now uses the
+  delimitations only; on the geophagus data the plots are unchanged for every
+  valid `n_match`.
+
+# delimtools (development version 0.4.3.9032)
+
+## New features
+
+* New `collapse_haps_tbl()`: collapses an alignment into haplotypes and
+  returns their table. On its own it gives the output of `hap_tbl()`;
+  given the sequence metadata (`data`), the column of sequence names
+  (`labels`) and the columns to summarise (`cols`), it also adds the
+  columns of `collapse_others()`, in one step.
+
+## Changes
+
+* `hap_collapse()` is renamed `collapse_haps()`, and `hap_unite()` is
+  renamed `unite_haps()`, with the same arguments and output, in line with
+  `collapse_haps_aligned()` and `collapse_haps_tbl()`. The old names are
+  kept as aliases, soon to be deprecated. The source files and help pages
+  are now `R/collapse_haps.R`, `R/unite_haps.R`, `?collapse_haps` and
+  `?unite_haps`; the help pages and the vignette use the new names.
+
+## Documentation
+
+* New help page `?collapse_haps_tbl`.
+
 # delimtools (development version 0.4.3.9031)
 
 ## New features
@@ -35,17 +92,11 @@
   partitions as with the alignment (ABGD at every prior); with
   `kmer = TRUE` on the alignment, `tcs()` gives the same numbers of
   differences for all 10,943 pairs within the connection limit.
-* New `collapse_haps_tbl()`: collapses an alignment into haplotypes and
-  returns their table. On its own it gives the output of `hap_tbl()`;
-  given the sequence metadata (`data`), the column of sequence names
-  (`labels`) and the columns to summarise (`cols`), it also adds the
-  columns of `collapse_others()`, in one step.
 
 ## Documentation
 
 * The help pages of `abgd()`, `asap()`, `kot()`, `tcs()` and `resl()`
   describe unaligned input, `kmer` and `kmer_args`.
-* New help page `?collapse_haps_tbl`.
 * The vignette subtitle gives the version as 0.4.3.9031.
 
 # delimtools (development version 0.4.3.9030)
@@ -1222,6 +1273,8 @@ uninitialised memory or refused to run:
   before.
 
 # delimtools 0.4.3
+
+## CRAN submission
 
 ## Bug fixes and CRAN compliance
 

@@ -36,7 +36,7 @@ under continuous human supervision. This porting process prioritized
 **fidelity to the original source code**: algorithms, likelihood
 functions, and core logic were preserved as closely as possible, with
 changes limited to what was strictly necessary for integration into the
-R/C ecosystem.
+R/C++ ecosystem.
 
 This change removes the Unix-only restriction that affected several
 functions in earlier versions, making the full `delimtools` pipeline
@@ -101,7 +101,7 @@ Latest stable version from CRAN
 install.packages("delimtools")
 ```
 
-Development version from GitHub:
+The latest tagged development version from GitHub:
 
 ``` r
 pak::pak("legalLab/delimtools")
@@ -112,10 +112,13 @@ install.packages("https://github.com/legalLab/delimtools/releases/download/v0.4.
 install.packages("https://github.com/legalLab/delimtools/releases/download/v0.4.3/delimtools_0.4.3.tgz", repos = NULL, type = "mac.binary")
 ```
 
-Or a specific version via renv:
+Or a specific tagged version or a branch:
 
 ``` r
-renv::install("legalLab/delimtools@v0.1.0")
+# tagged version v0.2.2
+pak::pak("legalLab/delimtools@v0.2.2")
+# the dev branch
+pak::pak("legalLab/delimtools@dev")
 ```
 
 ## Examples
@@ -150,8 +153,7 @@ cols <- delim_brewer(delim = geophagus_delims, package = "randomcoloR", seed = 4
 # plot
 delim_autoplot(delim = geophagus_delims, 
                tr = geophagus_beast, 
-               consensus = TRUE,
-               n_match = 4,
+               consensus = "frequency",
                delim_order = c("asap","abgd","locmin","gmyc","bgmyc","ptp", "mptp","morph"),
                tbl_labs = tip.tab, 
                col_vec = cols,
@@ -176,8 +178,8 @@ delim_autoplot(delim = geophagus_delims,
 
 ## Meta
 
-- Please [report here any issues or bugs or
-  suggestions](https://github.com/legalLab/delimtools/issues).
+- Please [report any issues or bugs or suggestions
+  here](https://github.com/legalLab/delimtools/issues).
 - License: MIT.
 - Get citation information for `delimtools` in R by running
   `citation(package='delimtools')`.
