@@ -121,7 +121,10 @@ by running in parallel using \link[future:plan]{plan}.
 
 \code{locmin_ci()} first checks that every two sequences of \code{dna} overlap,
 as \code{\link[=abgd]{abgd()}} does, and stops with a report of the groups of sequences
-that do not.
+that do not. Its distances are those of \link[ape:dist.dna]{dist.dna} with
+the arguments in \code{...}, so short overlaps are not checked, and by
+default (\code{pairwise.deletion = FALSE}) only the sites without a gap or N
+in any sequence are used; see \code{\link[=locmin_tbl]{locmin_tbl()}}.
 }
 \examples{
 \donttest{

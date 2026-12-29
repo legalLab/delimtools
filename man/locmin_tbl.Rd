@@ -36,10 +36,36 @@ to cluster samples within a given \code{threshold} into species partitions.
 \code{locmin_tbl()} turns these inputs into a tibble which matches
 the output from \link{gmyc_tbl} and \link{bgmyc_tbl}.
 
-If \code{distobj} has pairs without a distance (\code{NA} or \code{NaN}), usually
-sequences that do not overlap in the alignment, \code{locmin_tbl()} stops,
-listing the groups of sequences without a distance between them: one
-group of each such pair must be removed from the alignment.
+\strong{Distances.} \code{locmin_tbl()} clusters the distances it is given and
+cannot check the sequences behind them. If \code{distobj} has pairs without a
+distance (\code{NA} or \code{NaN}), usually sequences that do not overlap in the
+alignment, it stops, listing the groups of sequences without a distance
+between them: one group of each such pair must be removed from the
+alignment. \link[spider:localMinima]{localMinima} fails on such a matrix
+too ("'x' contains missing values").
+
+\code{\link[=kmer_dist]{kmer_dist()}} checks that every two sequences overlap before computing
+any distance, so none of its distances comes from sequences that do not
+overlap. Distances computed elsewhere, such as with
+\link[ape:dist.dna]{dist.dna}, are not checked. A matrix whose distances are
+all finite can still give a wrong threshold and wrong clusters, without
+any message:
+\itemize{
+\item two sequences that overlap by only a few sites get a distance
+from those sites alone, with \code{\link[=kmer_dist]{kmer_dist()}} too (two COI fragments
+sharing 10 sites of \code{geophagus} got 0.1 from
+\link[ape:dist.dna]{dist.dna}, for sequences 0.063 apart over their
+whole length);
+\item with \code{pairwise.deletion = FALSE}, the default of
+\link[ape:dist.dna]{dist.dna}, only the sites without a gap or N in any
+sequence are used: 345 of the 690 of \code{geophagus}, which moves its
+first local minimum from 0.0068 to 0.0098;
+\item undefined distances replaced by a number (for example
+\code{d[is.na(d)] <- 0}) are not detected.
+}
+With an alignment, use \code{pairwise.deletion = TRUE}, or compute the
+distances with \code{\link[=kmer_dist]{kmer_dist()}}; with either, check that the sequences
+overlap over enough sites.
 }
 \examples{
 # create a distance matrix

@@ -11,7 +11,10 @@
 #'
 #' `locmin_ci()` first checks that every two sequences of `dna` overlap,
 #' as [abgd()] does, and stops with a report of the groups of sequences
-#' that do not.
+#' that do not. Its distances are those of [dist.dna][ape::dist.dna] with
+#' the arguments in `...`, so short overlaps are not checked, and by
+#' default (`pairwise.deletion = FALSE`) only the sites without a gap or N
+#' in any sequence are used; see [locmin_tbl()].
 #'
 #' @author
 #' Pedro S. Bittencourt, Rupert A. Collins.

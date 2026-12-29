@@ -17,10 +17,36 @@
 #' `locmin_tbl()` turns these inputs into a tibble which matches
 #' the output from [gmyc_tbl] and [bgmyc_tbl].
 #'
-#' If `distobj` has pairs without a distance (`NA` or `NaN`), usually
-#' sequences that do not overlap in the alignment, `locmin_tbl()` stops,
-#' listing the groups of sequences without a distance between them: one
-#' group of each such pair must be removed from the alignment.
+#' **Distances.** `locmin_tbl()` clusters the distances it is given and
+#' cannot check the sequences behind them. If `distobj` has pairs without a
+#' distance (`NA` or `NaN`), usually sequences that do not overlap in the
+#' alignment, it stops, listing the groups of sequences without a distance
+#' between them: one group of each such pair must be removed from the
+#' alignment. [localMinima][spider::localMinima] fails on such a matrix
+#' too ("'x' contains missing values").
+#'
+#' [kmer_dist()] checks that every two sequences overlap before computing
+#' any distance, so none of its distances comes from sequences that do not
+#' overlap. Distances computed elsewhere, such as with
+#' [dist.dna][ape::dist.dna], are not checked. A matrix whose distances are
+#' all finite can still give a wrong threshold and wrong clusters, without
+#' any message:
+#' \itemize{
+#'   \item two sequences that overlap by only a few sites get a distance
+#'     from those sites alone, with [kmer_dist()] too (two COI fragments
+#'     sharing 10 sites of `geophagus` got 0.1 from
+#'     [dist.dna][ape::dist.dna], for sequences 0.063 apart over their
+#'     whole length);
+#'   \item with `pairwise.deletion = FALSE`, the default of
+#'     [dist.dna][ape::dist.dna], only the sites without a gap or N in any
+#'     sequence are used: 345 of the 690 of `geophagus`, which moves its
+#'     first local minimum from 0.0068 to 0.0098;
+#'   \item undefined distances replaced by a number (for example
+#'     `d[is.na(d)] <- 0`) are not detected.
+#' }
+#' With an alignment, use `pairwise.deletion = TRUE`, or compute the
+#' distances with [kmer_dist()]; with either, check that the sequences
+#' overlap over enough sites.
 #'
 #' @return
 #' An object of class [tbl_df][tibble::tbl_df].
