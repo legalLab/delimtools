@@ -139,6 +139,7 @@ size_t count_in(const std::vector<int>& v, int lo, int hi)
 struct KmerCompare {
   bool any = false;      /* at least one shared k-mer */
   int offset = 0;        /* position in b minus position in a */
+  int support = 0;       /* shared k-mers at that offset */
   double containment = 0;
 };
 
@@ -149,7 +150,7 @@ struct KmerCompare {
  * overlap that are shared, out of the sequence with fewer k-mers there.
  */
 KmerCompare compare_kmers(const KmerSet& A, const KmerSet& B, int la, int lb, int k,
-                          std::vector<std::pair<int, int>>& buf)
+                          std::vector<std::pair<int, int>>& buf, std::vector<int>& cnt)
 {
   KmerCompare out;
   buf.clear();
@@ -161,16 +162,22 @@ KmerCompare compare_kmers(const KmerSet& A, const KmerSet& B, int la, int lb, in
   }
   if (buf.empty()) return out;
   out.any = true;
-  std::sort(buf.begin(), buf.end());
-  int best = buf[0].first, best_n = 0;
-  for (size_t r = 0; r < buf.size();) {
-    size_t e = r;
-    while (e < buf.size() && buf[e].first == buf[r].first) e++;
-    const int cnt = (int)(e - r), off = buf[r].first;
-    if (cnt > best_n || (cnt == best_n && std::abs(off) < std::abs(best))) { best = off; best_n = cnt; }
-    r = e;
+  /* count the k-mers of each offset (off + la indexes cnt, as an offset
+   * lies in [1 - la, lb - 1]); the most common wins, then the one nearest
+   * 0, then the smaller (negative) one */
+  if ((int)cnt.size() < la + lb + 1) cnt.assign((size_t)(la + lb + 1), 0);
+  int best = 0, best_n = 0;
+  for (const auto& x : buf) {
+    const int off = x.first, c = ++cnt[(size_t)(off + la)];
+    if (c > best_n || (c == best_n && (std::abs(off) < std::abs(best) ||
+                                       (std::abs(off) == std::abs(best) && off < best)))) {
+      best = off;
+      best_n = c;
+    }
   }
+  for (const auto& x : buf) cnt[(size_t)(x.first + la)] = 0;
   out.offset = best;
+  out.support = best_n;
   /* the overlap, in the coordinates of a, and the k-mers starting in it */
   const int a0 = std::max(0, -best), a1 = std::min(la, lb - best);
   const size_t na = count_in(A.starts, a0, a1 - k);
@@ -184,6 +191,7 @@ KmerCompare compare_kmers(const KmerSet& A, const KmerSet& B, int la, int lb, in
 
 struct AlnCounts {
   int diff = 0, sites = 0, gaps = 0;
+  int a0 = 0, a1 = 0, b0 = 0, b1 = 0; /* a[a0, a1) aligned with b[b0, b1) (0-based) */
   int ag = 0, ct = 0;                 /* A<->G and C<->T transitions */
   long base[4] = {0, 0, 0, 0};        /* A, C, G, T of both sequences at the compared sites */
 };
@@ -318,6 +326,8 @@ public:
     }
 
     AlnCounts out;
+    out.a1 = bi;
+    out.b1 = bj;
     int i = bi, j = bj, state = 0;            /* 0 H, 1 E, 2 F */
     while (i > 0 && j > 0) {
       const unsigned char t = tb[at(i, j)];
@@ -351,6 +361,8 @@ public:
         if (!ext) state = 0;
       }
     }
+    out.a0 = i;
+    out.b0 = j;
     return out;
   }
 
@@ -427,6 +439,7 @@ SEXP kmer_dist(SEXP seqs_r, SEXP k_r, SEXP threshold_r, SEXP band_r, SEXP scores
   double pool[3] = {0, 0, 0};                 /* A<->G, C<->T, transversions */
   Aligner aligner(sc[0], sc[1], sc[2], sc[3]);
   std::vector<std::pair<int, int>> buf;
+  std::vector<int> cnt;
   R_xlen_t pos = 0;
   for (R_xlen_t j = 0; j < n; j++) {           /* dist order: column j, rows j+1..n-1 */
     check_user_interrupt();
@@ -440,7 +453,7 @@ SEXP kmer_dist(SEXP seqs_r, SEXP k_r, SEXP threshold_r, SEXP band_r, SEXP scores
       double c = NA_REAL, pk = 1.0;
       int lo = std::min(0, lb - la) - band, hi = std::max(0, lb - la) + band;
       if (!short_seq) {
-        const KmerCompare kc = compare_kmers(A, B, la, lb, k, buf);
+        const KmerCompare kc = compare_kmers(A, B, la, lb, k, buf, cnt);
         c = kc.containment;
         pk = c > 0 ? 1.0 - std::pow(c, 1.0 / k) : 1.0;
         if (kc.any) { lo = kc.offset - band; hi = kc.offset + band; }
@@ -518,6 +531,97 @@ SEXP kmer_dist(SEXP seqs_r, SEXP k_r, SEXP threshold_r, SEXP band_r, SEXP scores
   return result;
 }
 
+/* a sequence as 4-bit base sets (see base_mask) */
+std::vector<unsigned char> encode(const char* s)
+{
+  std::vector<unsigned char> v;
+  for (; *s; s++) v.push_back(base_mask(*s));
+  return v;
+}
+
+/* the reverse complement of a sequence of base sets */
+std::vector<unsigned char> revcomp(const std::vector<unsigned char>& v)
+{
+  std::vector<unsigned char> r(v.rbegin(), v.rend());
+  for (auto& m : r)                           /* A 1 <-> T 8, C 2 <-> G 4 */
+    m = (unsigned char)(((m & 1) << 3) | ((m & 2) << 1) | ((m & 4) >> 1) | ((m & 8) >> 3));
+  return r;
+}
+
+/*
+ * kmer_offsets_call(seqs, k): for every pair, in `dist` order (sequence a
+ * = row i, b = column j, i > j), the most common offset of their shared
+ * k-mers (position in b minus position in a; NA if they share none), its
+ * support (the number of shared k-mers at that offset), and support_rc,
+ * the same support with a reverse-complemented (equal to that with b
+ * reverse-complemented).
+ */
+SEXP kmer_offsets(SEXP seqs_r, SEXP k_r)
+{
+  const R_xlen_t n = Rf_xlength(seqs_r);
+  const int k = Rf_asInteger(k_r);
+  if (k < 1 || k > 32) throw RError("kmer_offsets_call: k must be between 1 and 32");
+  std::vector<std::vector<unsigned char>> seqs((size_t)n);
+  std::vector<KmerSet> kmers((size_t)n), kmers_rc((size_t)n);
+  for (R_xlen_t i = 0; i < n; i++) {
+    seqs[(size_t)i] = encode(CHAR(STRING_ELT(seqs_r, i)));
+    kmers[(size_t)i] = kmer_set(seqs[(size_t)i], k);
+    kmers_rc[(size_t)i] = kmer_set(revcomp(seqs[(size_t)i]), k);
+  }
+  const R_xlen_t np = n * (n - 1) / 2;
+  SEXP result = PROTECT(alloc_named_list({"offset", "support", "support_rc"}));
+  SEXP off_r = Rf_allocVector(INTSXP, np);
+  SET_VECTOR_ELT(result, 0, off_r);
+  SEXP sup_r = Rf_allocVector(INTSXP, np);
+  SET_VECTOR_ELT(result, 1, sup_r);
+  SEXP rc_r = Rf_allocVector(INTSXP, np);
+  SET_VECTOR_ELT(result, 2, rc_r);
+  int* off = INTEGER(off_r);
+  int* sup = INTEGER(sup_r);
+  int* suprc = INTEGER(rc_r);
+  std::vector<std::pair<int, int>> buf;
+  std::vector<int> cnt;
+  R_xlen_t pos = 0;
+  for (R_xlen_t j = 0; j < n; j++) {
+    check_user_interrupt();
+    for (R_xlen_t i = j + 1; i < n; i++, pos++) {
+      const KmerSet& A = kmers[(size_t)i];
+      const KmerSet& B = kmers[(size_t)j];
+      off[pos] = NA_INTEGER; sup[pos] = 0; suprc[pos] = 0;
+      if (A.km.empty() || B.km.empty()) continue;
+      const int la = (int)seqs[(size_t)i].size(), lb = (int)seqs[(size_t)j].size();
+      const KmerCompare kc = compare_kmers(A, B, la, lb, k, buf, cnt);
+      if (kc.any) { off[pos] = kc.offset; sup[pos] = kc.support; }
+      const KmerCompare kr = compare_kmers(kmers_rc[(size_t)i], B, la, lb, k, buf, cnt);
+      if (kr.any) suprc[pos] = kr.support;
+    }
+  }
+  UNPROTECT(1);
+  return result;
+}
+
+/*
+ * kmer_align_call(a, b, scores): overlap alignment of two sequences over
+ * every diagonal (no band).  Returns the integer vector offset (position
+ * in b minus position in a at the start of the alignment), sites, diff,
+ * gaps, a0, a1, b0, b1 (a[a0, a1) aligned with b[b0, b1), 0-based).
+ */
+SEXP kmer_align(SEXP a_r, SEXP b_r, SEXP scores_r)
+{
+  if (Rf_xlength(scores_r) != 4) throw RError("kmer_align_call: scores must have 4 values");
+  const int* sc = INTEGER(scores_r);
+  const std::vector<unsigned char> a = encode(CHAR(STRING_ELT(a_r, 0)));
+  const std::vector<unsigned char> b = encode(CHAR(STRING_ELT(b_r, 0)));
+  Aligner aligner(sc[0], sc[1], sc[2], sc[3]);
+  const AlnCounts ac = aligner.align(a, b, -(int)a.size(), (int)b.size());
+  SEXP out = PROTECT(Rf_allocVector(INTSXP, 8));
+  int* o = INTEGER(out);
+  o[0] = ac.b0 - ac.a0; o[1] = ac.sites; o[2] = ac.diff; o[3] = ac.gaps;
+  o[4] = ac.a0; o[5] = ac.a1; o[6] = ac.b0; o[7] = ac.b1;
+  UNPROTECT(1);
+  return out;
+}
+
 } // namespace
 
 extern "C" SEXP kmer_dist_call(SEXP seqs_r, SEXP k_r, SEXP threshold_r, SEXP band_r,
@@ -526,4 +630,14 @@ extern "C" SEXP kmer_dist_call(SEXP seqs_r, SEXP k_r, SEXP threshold_r, SEXP ban
   return guarded_call([&] {
     return kmer_dist(seqs_r, k_r, threshold_r, band_r, scores_r, indels_r, model_r, counts_r);
   });
+}
+
+extern "C" SEXP kmer_offsets_call(SEXP seqs_r, SEXP k_r)
+{
+  return guarded_call([&] { return kmer_offsets(seqs_r, k_r); });
+}
+
+extern "C" SEXP kmer_align_call(SEXP a_r, SEXP b_r, SEXP scores_r)
+{
+  return guarded_call([&] { return kmer_align(a_r, b_r, scores_r); });
 }

@@ -26,6 +26,8 @@ SEXP components_call(SEXP, SEXP, SEXP);
 
 /* kmer_dist_r.cpp */
 SEXP kmer_dist_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
+SEXP kmer_offsets_call(SEXP, SEXP);
+SEXP kmer_align_call(SEXP, SEXP, SEXP);
 
 /* delineate_r.cpp */
 SEXP delineate_loglik_call(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
@@ -55,6 +57,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"dist_call",             (DL_FUNC)&dist_call,              5},
     {"components_call",       (DL_FUNC)&components_call,        3},
     {"kmer_dist_call",        (DL_FUNC)&kmer_dist_call,         8},
+    {"kmer_offsets_call",     (DL_FUNC)&kmer_offsets_call,      2},
+    {"kmer_align_call",       (DL_FUNC)&kmer_align_call,        3},
     {"delineate_loglik_call",   (DL_FUNC)&delineate_loglik_call,   7},
     {"delineate_marginal_call", (DL_FUNC)&delineate_marginal_call, 7},
     {"delineate_enum_call",     (DL_FUNC)&delineate_enum_call,     9},
