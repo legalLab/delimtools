@@ -7,22 +7,43 @@
 boot_dna(dna, block = 1)
 }
 \arguments{
-\item{dna}{an object of class \link[ape:DNAbin]{DNAbin}.}
+\item{dna}{an aligned \link[ape:DNAbin]{DNAbin} object (a matrix, or a list of
+sequences of the same length), or a path to an aligned FASTA file.}
 
 \item{block}{integer. Number of columns to be resampled together. Default to 1.}
 }
 \value{
-a \link[ape:DNAbin]{DNAbin} object.
+a \link[ape:DNAbin]{DNAbin} matrix, with the attribute \code{discarded}:
+the number of bootstrap alignments discarded before it was drawn.
 }
 \description{
-\code{boot_dna()} generates random bootstrap alignments for confidence interval estimation
+\code{boot_dna()} generates a random bootstrap alignment for confidence interval estimation
 using \link{confidence_intervals}. Thus, it is meant to be an internal function of this package.
+}
+\details{
+The columns of the alignment are resampled with replacement, singly or in
+blocks of \code{block} contiguous columns (the last block of an alignment whose
+length is not a multiple of \code{block} is shorter); blocks are drawn until the
+bootstrap alignment has as many columns as the original.
+
+The alignment must pass the overlap check of \code{\link[=abgd]{abgd()}} and the other
+distance-based methods: every two sequences overlap. A bootstrap
+alignment can still lose every column shared by two sequences that
+overlap by few sites, or every column of a short sequence; their distance
+is then undefined. Such a bootstrap alignment is discarded and the
+columns are drawn again, until a bootstrap alignment can be kept; a
+warning says how many were discarded. As every two sequences overlap,
+all of them share at least one column, and a draw that includes it is
+always kept, so most draws are (about 63 percent or more). After 10
+discarded draws in a row, \code{boot_dna()} warns that the dataset is fragile,
+naming the two sequences with the shortest overlap, and stops.
+\code{\link[=locmin_ci]{locmin_ci()}} does the same for each of its bootstrap alignments.
 }
 \examples{
 boot <- boot_dna(geophagus)
 
 }
 \author{
-Pedro S. Bittencourt
+Pedro S. Bittencourt, Tomas Hrbek
 }
 \keyword{internal}

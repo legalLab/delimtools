@@ -11,7 +11,11 @@
 #'
 #' `locmin_ci()` first checks that every two sequences of `dna` overlap,
 #' as [abgd()] does, and stops with a report of the groups of sequences
-#' that do not. Its distances are those of [dist.dna][ape::dist.dna] with
+#' that do not. A bootstrap alignment (see [boot_dna()]) in which two
+#' sequences that overlap by few sites lose every column in common, or in
+#' which a pair has no distance, is discarded and drawn again, so the
+#' interval always uses `reps` bootstrap alignments; a warning says how many
+#' were discarded. Its distances are those of [dist.dna][ape::dist.dna] with
 #' the arguments in `...`, so short overlaps are not checked, and by
 #' default (`pairwise.deletion = FALSE`) only the sites without a gap or N
 #' in any sequence are used; see [locmin_tbl()].
@@ -128,11 +132,25 @@ bgmyc_ci <- function(tr, posterior, ppcutoff = 0.05, mcmc, burnin,
 #' @export
 #' @rdname confidence_intervals
 locmin_ci <- function(dna, block = 1, reps = 100, threshold = 0.01, haps = NULL, ...) {
-  .check_overlap(.read_aligned_dna(dna, arg = "dna"), arg = "dna")
+  dna <- .read_aligned_dna(dna, arg = "dna")
+  .check_block(block, ncol(dna))
+  span <- .check_overlap(dna, arg = "dna")
   mat <- ape::dist.dna(dna, ...)
+  # a pair without a distance in the alignment itself (no shared base, or
+  # too divergent for the model) would have none in any bootstrap alignment
+  .check_dist_defined(mat, arg = "dna")
 
-  boot_dist <- purrr::map(seq(1, reps), ~ delimtools::boot_dna(dna, block)) |>
-    purrr::map(ape::dist.dna, ...)
+  # bootstrap alignments; one in which two sequences no longer overlap, or
+  # a pair has no distance, is discarded and drawn again
+  dist_fun <- function(x) ape::dist.dna(x, ...)
+  discarded <- c(empty = 0L, apart = 0L, undefined = 0L)
+  boot_dist <- vector("list", reps)
+  for (r in seq_len(reps)) {
+    b <- .boot_draw(dna, span, block, dist_fun = dist_fun)
+    boot_dist[[r]] <- b$dist
+    discarded <- discarded + b$discarded
+  }
+  .warn_discarded(discarded, kept = reps)
 
   dist_ls <- append(boot_dist, list(mat), after = 0)
 
@@ -177,6 +195,7 @@ locmin_ci <- function(dna, block = 1, reps = 100, threshold = 0.01, haps = NULL,
     ) |>
       purrr::list_c()
   }
+  locmin_res
 }
 
 #' @inheritParams mptp_tbl

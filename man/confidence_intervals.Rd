@@ -77,7 +77,8 @@ species). Defaults: \code{t1 = 2}, \code{t2 = NULL} (auto: \code{Nnode - 1}).}
 \item{start}{Numeric vector of length 3. Starting values for
 \code{py}, \code{pc}, and \code{t} (default \code{c(1, 0.5, 50)}).}
 
-\item{dna}{an object of class \link[ape:DNAbin]{DNAbin}.}
+\item{dna}{an aligned \link[ape:DNAbin]{DNAbin} object (a matrix, or a list of
+sequences of the same length), or a path to an aligned FASTA file.}
 
 \item{block}{integer. Number of columns to be resampled together. Default to 1.}
 
@@ -121,7 +122,11 @@ by running in parallel using \link[future:plan]{plan}.
 
 \code{locmin_ci()} first checks that every two sequences of \code{dna} overlap,
 as \code{\link[=abgd]{abgd()}} does, and stops with a report of the groups of sequences
-that do not. Its distances are those of \link[ape:dist.dna]{dist.dna} with
+that do not. A bootstrap alignment (see \code{\link[=boot_dna]{boot_dna()}}) in which two
+sequences that overlap by few sites lose every column in common, or in
+which a pair has no distance, is discarded and drawn again, so the
+interval always uses \code{reps} bootstrap alignments; a warning says how many
+were discarded. Its distances are those of \link[ape:dist.dna]{dist.dna} with
 the arguments in \code{...}, so short overlaps are not checked, and by
 default (\code{pairwise.deletion = FALSE}) only the sites without a gap or N
 in any sequence are used; see \code{\link[=locmin_tbl]{locmin_tbl()}}.
