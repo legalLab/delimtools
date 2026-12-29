@@ -1,3 +1,190 @@
+# delimtools (development version 0.4.3.9042)
+
+## Changes
+
+* `boot_dna()` takes an aligned `DNAbin` matrix, a list of sequences of the
+  same length, or the path to an aligned FASTA file, as the distance-based
+  delimitation methods do, and the alignment must pass their overlap check.
+  A bootstrap alignment in which two sequences no longer share a column, or
+  a sequence keeps none, would give undefined distances: it is discarded and
+  the columns are drawn again until one can be kept. A warning says how many
+  were discarded, and the result has their number as the attribute
+  `discarded`. After 10 discarded draws in a row, a warning says the dataset
+  is fragile and names the pair of sequences with the shortest overlap, and
+  `boot_dna()` stops. With `block = 1`, a bootstrap alignment that needs no
+  new draw is the same as before for the same seed.
+* `locmin_ci()` does the same for each of its `reps` bootstrap alignments,
+  so the interval always uses `reps` of them, and one warning gives the
+  number discarded. It also discards and draws again a bootstrap alignment
+  whose distances include `NA` or `NaN`, and stops if the distances of the
+  alignment itself do. It also accepts a FASTA path, and returns its result
+  visibly. On `geophagus` its results are unchanged.
+* `block` is checked: it must be a whole number between 1 and the number of
+  columns.
+
+## Bug fixes
+
+* `boot_dna()` and `locmin_ci()` failed on a `DNAbin` matrix ("object 'mat'
+  not found"); only a list of sequences worked.
+* With `block > 1`, when the length of the alignment was not a multiple of
+  `block`, the blocks were wrong: with 690 columns and `block = 7`, the last
+  one ran backwards from column 687 to column 7 (681 columns), and the
+  bootstrap alignment had 693 columns, with a warning. Blocks are now runs of
+  `block` columns (the last one shorter), drawn until the bootstrap alignment
+  has as many columns as the original; results with `block > 1` differ from
+  before.
+
+# delimtools (development version 0.4.3.9041)
+
+## Documentation
+
+* The help pages of `locmin_tbl()` and `locmin_ci()`, and the Local Minima
+  section of the vignette, explain which distances can give a wrong
+  threshold. Pairs without a distance (`NA` or `NaN`, such as sequences
+  that do not overlap) stop `locmin_tbl()` and `spider::localMinima()`, but
+  finite distances that mislead are not detected: those of sequences that
+  overlap by only a few sites (from `ape::dist.dna()` or `kmer_dist()`),
+  those of `ape::dist.dna()` with its default `pairwise.deletion = FALSE`,
+  which uses only the sites without a gap or N in any sequence (345 of the
+  690 of `geophagus`, moving the first local minimum from 0.0068 to
+  0.0098), and undefined distances replaced by a number. The vignette also
+  explains the overlap check of `kmer_dist()`.
+
+# delimtools (development version 0.4.3.9040)
+
+## Changes
+
+* `kmer_dist()` runs the overlap check of the delimitation methods before
+  computing any distance, on unaligned sequences (placed by their k-mers)
+  and on alignments (by their columns), and stops with the same report.
+  Before, it gave sequences that do not overlap a large k-mer distance,
+  which looked valid to the functions that use the distances, such as
+  `locmin_tbl()`. On `geophagus` (the alignment, the unaligned sequences,
+  and both FASTA files) its distances are unchanged.
+
+# delimtools (development version 0.4.3.9039)
+
+## Changes
+
+* `abgd()`, `asap()`, `tcs()`, `kot()` and `resl()` check that unaligned
+  sequences overlap too. Unaligned sequences, which have no common sites,
+  are first placed against each other: the most common offset of the k-mers
+  (k = 8) that two sequences share counts when at least 4 k-mers agree on
+  it, and a maximum spanning tree of these pairs, from the longest sequence,
+  gives each sequence its position. A sequence that cannot be placed this
+  way is aligned against the longest sequence. The analysis stops, with a
+  report, if a sequence cannot be placed, is in the opposite orientation to
+  the others (reverse complement), or does not overlap another, and `tcs()`
+  warns about pairs that overlap by fewer than `min_overlap` sites, as for
+  an alignment. Before, sequences that do not overlap got a large k-mer
+  distance (about 0.45 for fragments of COI that share no site), without a
+  warning. On `geophagus` without gaps, every sequence is placed by the
+  k-mers at the column of the alignment, and the results of the five methods
+  are unchanged.
+
+# delimtools (development version 0.4.3.9038)
+
+## Changes
+
+* `abgd()`, `asap()`, `tcs()`, `kot()` and `resl()`, given an alignment
+  (also with `kmer = TRUE`), and `locmin_ci()` and `delim_misid()` check
+  that every two sequences overlap. A pair that does not overlap (one
+  sequence ends before the other begins) has no distance, so the analysis
+  stops with a report: the sequences with the same non-overlapping partners
+  form a group, and the report gives each group's sequences and sites,
+  which groups do not overlap which, and the largest set of sequences that
+  all overlap one another. One group of each pair must be removed. Before,
+  `abgd()`, `tcs()`, `kot()` and `resl()` stopped at the first such pair
+  with the distance engine's message, `asap()` listed every pair, and
+  `delim_misid()` went on with `NaN` distances. Unaligned sequences are not
+  checked.
+
+* `locmin_tbl()` stops if `distobj` has pairs without a distance (`NA` or
+  `NaN`), with the groups of sequences without a distance between them;
+  before, `spider` failed with "'x' contains missing values".
+
+* In an alignment, the 5' and 3' ends of a sequence that hold only `-`, `?`
+  or `N` are missing data; within the sequence, `-` is a deletion and `?`
+  or `N` an ambiguous base. A message says when `?` or `N` code the missing
+  ends (best coded `-`) or `?` an ambiguous base (best coded `N`), and a
+  sequence without any base stops the analysis.
+
+* `tcs()` gains `min_overlap` (default `100`): pairs of aligned sequences
+  that overlap by fewer sites give a warning, since TCS counts differences
+  and a short overlap can join sequences of different networks.
+
+* `tcs(gaps = "fifth")` and `diagnostic_chars(gaps = "state")` take as
+  missing the whole unsequenced ends (runs of `-`, `?` and `N`), not only
+  their leading and trailing runs of `-`. Results on `geophagus` are
+  unchanged.
+
+## Bug fixes
+
+* `abgd()` stopped on an alignment with `?` ("Your data contains at least
+  one other symbol than ATGC-+NMRWSYKVHDBNZ"); `?` is now read as `N`, with
+  the same result as `N`.
+
+# delimtools (development version 0.4.3.9037)
+
+## Documentation
+
+* The help pages of `ptp()`, `mptp()` and `mptp_mcmc()` cite PTP (Zhang et
+  al. 2013) and mPTP (Kapli et al. 2017), and that of `ptp_tbl()` cites PTP;
+  they had no references. The reference of `mptp_tbl()` is corrected
+  (Kapli P., 2017) and has its DOI.
+
+# delimtools (development version 0.4.3.9036)
+
+## Documentation
+
+* The aligned sequences in `inst/extdata` are now `geophagus_ali.fasta`,
+  and `geophagus.fasta` holds the same sequences unaligned (without gaps).
+  The examples that read the alignment (`abgd()`, `best_partition()`,
+  `abgd_tbl()`, `asap_tbl()`, `tcs()`, `tcs_tbl()`, `kot()`, `kot_tbl()`,
+  `resl()`, `resl_tbl()`, `diagnostic_chars()` and `parsimnet_tbl()`) read
+  `geophagus_ali.fasta`.
+
+* The examples of the distance-based methods `abgd()`, `asap()`, `tcs()`,
+  `kot()` and `resl()` follow one pattern: the method on the aligned FASTA
+  file (`geophagus_ali.fasta`), on the same alignment as a `DNAbin` object,
+  and on the unaligned sequences (`geophagus.fasta`) as a `DNAbin` object,
+  with its `*_tbl()` table; they note that the unaligned FASTA file is also
+  accepted and that `kmer = TRUE` uses `kmer_dist()` on an alignment. The
+  examples of `abgd()`, `asap()` and `best_partition()` used placeholder
+  files. These examples are in `\dontrun{}`, so `R CMD check` does not run
+  them: on the unaligned sequences, computing the k-mer distances takes 5 to
+  13 s per method.
+
+# delimtools (development version 0.4.3.9035)
+
+## Changes
+
+* `mptp()`, `ptp()` and `mptp_mcmc()` accept a `treedata` object (for
+  example from `treeio::read.newick()`), which they convert with
+  `ape::as.phylo()`, as `gmyc()` and `bgmyc()` already did; before, they
+  stopped with an error. The help pages of the five functions say so.
+
+## Documentation
+
+* The examples of the tree-based methods `gmyc()`, `bgmyc()`, `mptp()`,
+  `ptp()` and `mptp_mcmc()` follow one pattern: the bundled tree read with
+  `treeio` (`read.beast()` or `read.newick()`, as a `treedata` object) and
+  with `ape` (`read.nexus()` or `read.tree()`, as a `phylo` object), and,
+  for the three mPTP functions, the Newick file itself, with the `*_tbl()`
+  table. `gmyc()` had no examples, and those of `bgmyc()`, `mptp()`, `ptp()`
+  and `mptp_mcmc()` used placeholder files. These examples are in
+  `\dontrun{}`, like those of the distance-based methods (0.4.3.9036).
+
+* The vignette reads the alignment, the unaligned sequences and the trees
+  from `inst/extdata` (`ape::read.FASTA()`, `treeio::read.beast()`,
+  `treeio::read.newick()`), noting that the trees can also be read with
+  `ape`; the objects read are identical to the bundled datasets. The
+  `treedata` trees are given directly to `gmyc()`, `bgmyc()`, `mptp()` and
+  `ptp()`. It has new examples of `collapse_haps_tbl()`, of `kmer_dist()`
+  and the unaligned input of the distance methods (section "Unaligned
+  sequences"), of `unite_haps()`, and of a consensus method in
+  `delim_autoplot2()`.
+
 # delimtools (development version 0.4.3.9034)
 
 ## Changes
