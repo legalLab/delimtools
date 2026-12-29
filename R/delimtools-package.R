@@ -19,6 +19,8 @@ utils::globalVariables(c(
   "dist_call",
   "components_call",
   "kmer_dist_call",
+  "kmer_offsets_call",
+  "kmer_align_call",
   "delineate_loglik_call",
   "delineate_marginal_call",
   "delineate_enum_call",

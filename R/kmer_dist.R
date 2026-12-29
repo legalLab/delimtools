@@ -323,13 +323,14 @@ kmer_dist <- function(x, k = 8, threshold = 0.08, band = 16,
 #' ungapped for the k-mer method, with a message when they were found to be
 #' unaligned; otherwise the aligned `DNAbin` matrix, as `.read_aligned_dna()`.
 #'
-#' An alignment is checked with `.check_overlap()`, which stops if two of
-#' its sequences do not overlap.
+#' An alignment is checked with `.check_overlap()`, and unaligned sequences
+#' with `.check_overlap_unaligned()`, which place them by their shared
+#' k-mers; both stop if two sequences do not overlap.
 #'
 #' @return A list with `kmer` (logical), either `dna` (aligned matrix) or
 #'   `seqs` (named character vector of ungapped upper-case sequences), and
-#'   `span` (the sequenced span of each aligned sequence, from
-#'   `.check_overlap()`; `NULL` for unaligned sequences).
+#'   `span` (the sequenced span of each sequence: columns of the
+#'   alignment, or approximate positions for unaligned sequences).
 #' @keywords internal
 #' @noRd
 .delim_input <- function(x, kmer = FALSE, arg = "x", call = rlang::caller_env()) {
@@ -351,7 +352,9 @@ kmer_dist <- function(x, k = 8, threshold = 0.08, band = 16,
     cli::cli_inform(c("i" = "The sequences of {.arg {arg}} are not aligned (they differ in length).",
                       "i" = "Computing the distances with {.fn kmer_dist} (k-mers and pairwise alignment)."))
     if (is.null(names(x))) names(x) <- paste0("seq", seq_along(x))
-    return(list(kmer = TRUE, seqs = .unaligned_seqs(x, arg = arg), span = NULL))
+    seqs <- .unaligned_seqs(x, arg = arg)
+    span <- .check_overlap_unaligned(seqs, arg = arg, call = call)
+    return(list(kmer = TRUE, seqs = seqs, span = span))
   }
   # an alignment: every pair of sequences must overlap, with k-mers or not
   dna <- .read_aligned_dna(x, arg = arg)

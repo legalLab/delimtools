@@ -148,7 +148,14 @@ the earlier end. If any two do not overlap, their distance is undefined,
 and \code{resl()} stops, listing the groups of sequences that do not
 overlap, which groups do not overlap which, and the largest set of
 sequences that all overlap one another: one group of each such pair must
-be removed. Unaligned sequences are not checked.
+be removed.
+Unaligned sequences have no common sites, so they are first placed
+against each other by the offsets of the k-mers (k = 8) that they share,
+counting a pair only when at least 4 k-mers agree on its offset; a
+sequence that cannot be placed this way is aligned against the longest
+sequence. The analysis also stops if a sequence cannot be placed, or is
+in the opposite orientation to the others (reverse complement); the
+positions in the report are then approximate.
 }
 \examples{
 \dontrun{

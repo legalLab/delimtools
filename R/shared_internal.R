@@ -314,11 +314,24 @@
                    call = call)
   }
 
-  s <- sp$start
-  e <- sp$end
+  .stop_if_apart(lab, sp$start, sp$end, arg = arg, call = call)
+  invisible(sp)
+}
+
+
+#' Stop if any two spans do not overlap, with the report of the groups
+#'
+#' @param lab Sequence names.
+#' @param s,e First and last site (or position) of each sequence.
+#' @param where How the sites are named in the report.
+#' @param note An extra line for the report, or `NULL`.
+#' @keywords internal
+#' @noRd
+.stop_if_apart <- function(lab, s, e, arg = "x", call = rlang::caller_env(),
+                           where = "sites", note = NULL) {
   n <- length(s)
   right <- n - findInterval(e, sort(s))       # sequences starting after this one ends
-  if (!any(right > 0L)) return(invisible(sp))
+  if (!any(right > 0L)) return(invisible(NULL))
   left <- findInterval(s - 1L, sort(e))       # sequences ending before this one starts
   n_pairs <- sum(right)
 
@@ -335,8 +348,8 @@
 
   lines <- vapply(seq_len(ng), function(g) {
     m <- members[[g]]
-    sprintf("Group %d: %d sequence%s, sites %d-%d (%s); does not overlap group%s %s.",
-            g, length(m), if (length(m) > 1L) "s" else "", min(s[m]), max(e[m]),
+    sprintf("Group %d: %d sequence%s, %s %d-%d (%s); does not overlap group%s %s.",
+            g, length(m), if (length(m) > 1L) "s" else "", where, min(s[m]), max(e[m]),
             .some_names(lab[m]), if (sum(apart[g, ]) > 1L) "s" else "",
             paste(which(apart[g, ]), collapse = ", "))
   }, character(1))
@@ -345,18 +358,20 @@
     lines <- c(lines[seq_len(max_lines)], sprintf("... and %d more groups.", ng - max_lines))
   }
 
-  cover <- cumsum(tabulate(s, ncol(dna) + 1L) - tabulate(e + 1L, ncol(dna) + 1L))
+  top <- max(e)
+  cover <- cumsum(tabulate(s, top + 1L) - tabulate(e + 1L, top + 1L))
   best <- which.max(cover)
   keep <- s <= best & e >= best
-
   left_out <- .some_names(lab[!keep], 10L)
-  cli::cli_abort(c(
+  msg <- c(
     "{n_pairs} pair{?s} of sequences of {.arg {arg}} {cli::qty(n_pairs)}do{?es/} not overlap (one ends before the other begins), so {cli::qty(n_pairs)}{?its/their} distance{?s} can't be computed.",
     "Groups of sequences that do not overlap:",
     stats::setNames(.cli_esc(lines), rep("*", length(lines))),
     "i" = "Remove one group of each pair that does not overlap (for example with {.fn drop_sequences}), and run again.",
-    "i" = "The largest set of sequences that all overlap one another has {sum(keep)} of the {n} (those covering site {best}); it leaves out {left_out}."
-  ), call = call)
+    "i" = "The largest set of sequences that all overlap one another has {sum(keep)} of the {n} (those covering {sub('s$', '', where)} {best}); it leaves out {left_out}."
+  )
+  if (!is.null(note)) msg <- c(msg, "i" = .cli_esc(note))
+  cli::cli_abort(msg, call = call)
 }
 
 
@@ -428,4 +443,188 @@
     stats::setNames(.cli_esc(lines), rep("*", length(lines))),
     "i" = "Remove one group of each pair from the alignment (for example with {.fn drop_sequences}), and compute the distances again."
   ), call = call)
+}
+
+
+#' Place unaligned sequences on one axis and check that they overlap
+#'
+#' Unaligned sequences have no common columns, so their positions are
+#' inferred. The most common offset of the k-mers (k = 8) that two
+#' sequences share places one against the other; it counts only when at
+#' least `min_support` k-mers agree on it (chance matches between sequences
+#' that do not overlap scatter over offsets, rarely more than one at the
+#' same offset, whereas sequences up to about 35 percent apart keep many).
+#' These pairs are the edges of a graph: from the longest sequence, a
+#' maximum spanning tree (by support) gives each sequence its start. A
+#' sequence that no such edge reaches is aligned against the longest
+#' sequence (overlap alignment over every diagonal, scores `scores`), as it
+#' is and reverse-complemented; it is placed if the alignment covers at
+#' least `min_sites` sites with at most `max_p` differences (gap sites
+#' counted as differences), and its own k-mer partners are then placed from
+#' it. A sequence that shares more k-mers with another when
+#' reverse-complemented (k-mers of inverted repeats can place it) is
+#' reversed if its reverse complement aligns to that sequence, better than
+#' it does. Reversed sequences (the minority orientation) and sequences
+#' still not placed stop the analysis. Otherwise the spans (from the first
+#' to the last base that is not `N` or `?`) go through the same check as an
+#' alignment.
+#'
+#' @param seqs Named character vector of ungapped upper-case sequences.
+#' @return A data frame with `label`, `start`, `end` (approximate
+#'   positions, 1 at the first position of any sequence) and `placed`
+#'   (`"root"`, `"kmer"` or `"alignment"`), invisibly.
+#' @keywords internal
+#' @noRd
+.check_overlap_unaligned <- function(seqs, arg = "x", call = rlang::caller_env(),
+                                     k = 8L, min_support = 4L, min_sites = 50L, max_p = 0.4,
+                                     scores = c(1L, -1L, -4L, -1L)) {
+  lab <- names(seqs)
+  n <- length(seqs)
+  len <- nchar(seqs)
+  first <- as.integer(regexpr("[^N?]", seqs))                  # 1-based; -1 if none
+  last <- len - nchar(sub(".*[^N?]", "", seqs))                # without trailing N or ?
+  empty <- first < 0L
+  if (any(empty)) {
+    n_e <- sum(empty)
+    cli::cli_abort(c("{n_e} sequence{?s} of {.arg {arg}} {cli::qty(n_e)}{?has/have} no base (only {.val N} or {.val ?}).",
+                     "x" = "{.val {lab[empty]}}",
+                     "i" = "Remove {cli::qty(n_e)}{?it/them} (for example with {.fn drop_sequences}) and run again."),
+                   call = call)
+  }
+  blen <- last - first + 1L
+  if (n < 2L) {
+    return(invisible(data.frame(label = lab, start = 1L, end = blen, placed = "root")))
+  }
+
+  ko <- .Call(kmer_offsets_call, unname(seqs), as.integer(k))
+  sym <- function(v) { m <- matrix(0L, n, n); m[lower.tri(m)] <- v; m + t(m) }
+  S0 <- sym(ko$support)                        # forward support
+  R0 <- sym(ko$support_rc)                     # support with one reverse-complemented
+  O <- matrix(0L, n, n)                        # O[i, j]: position in j minus position in i
+  O[lower.tri(O)] <- ko$offset
+  O[upper.tri(O)] <- -t(O)[upper.tri(O)]
+  aligns <- function(a, b) {                   # overlap alignment of b against a
+    al <- .Call(kmer_align_call, a, b, as.integer(scores))
+    p <- if (al[2L] + al[4L] > 0) (al[3L] + al[4L]) / (al[2L] + al[4L]) else 1
+    list(ok = al[2L] >= min_sites && p <= max_p, p = p, offset = al[1L])
+  }
+  root <- which.max(blen)
+
+  # ---- 1. orientation. Each pair votes forward or reverse by its larger
+  # support; a maximum spanning tree on the margin |forward - reverse|
+  # propagates the orientation (k-mers of inverted repeats give small
+  # margins). The minority orientation is confirmed by alignment.
+  M <- abs(S0 - R0)
+  M[pmax(S0, R0) < min_support] <- 0L
+  sg <- sign(S0 - R0)
+  orient <- rep(NA_integer_, n)                # 1: as the longest; -1: reverse complement
+  orient[root] <- 1L
+  bm <- M[root, ]
+  par <- rep(root, n)
+  repeat {
+    cand <- which(is.na(orient) & bm > 0)
+    if (!length(cand)) break
+    v <- cand[which.max(bm[cand])]
+    orient[v] <- orient[par[v]] * sg[par[v], v]
+    upd <- M[v, ] > bm & is.na(orient)
+    bm[upd] <- M[v, upd]
+    par[upd] <- v
+  }
+  known <- !is.na(orient)
+  major <- if (sum(orient[known] == -1L) > sum(orient[known] == 1L)) -1L else 1L
+  rev <- logical(n)
+  for (v in which(known & orient != major)) {  # confirm against a partner of the majority
+    mates <- which(known & orient == major)
+    w <- mates[which.max(pmax(S0[v, mates], R0[v, mates]))]
+    rv <- aligns(seqs[[w]], .revcomp_chr(seqs[[v]]))
+    if (!rv$ok) next
+    fv <- aligns(seqs[[w]], seqs[[v]])
+    if (!fv$ok || rv$p < fv$p) rev[v] <- TRUE
+  }
+  .stop_reversed <- function(rev) {
+    n_r <- sum(rev)
+    cli::cli_abort(c(
+      "{n_r} sequence{?s} of {.arg {arg}} {cli::qty(n_r)}{?is/are} in the opposite orientation to the others (reverse complement).",
+      "x" = "{.val {lab[rev]}}",
+      "i" = "Reverse-complement {cli::qty(n_r)}{?it/them} (for example with {.fn ape::complement}) and run again."
+    ), call = call)
+  }
+  if (any(rev)) .stop_reversed(rev)
+
+  # ---- 2. placement: a maximum spanning tree on the forward support, from
+  # the longest sequence; a sequence it does not reach is aligned against
+  # the longest, as it is and reverse-complemented
+  S <- S0
+  S[S < min_support] <- 0L
+  start <- rep(NA_real_, n)                    # position of the first character of each sequence
+  placed <- rep(NA_character_, n)
+  failed <- logical(n)
+  best <- numeric(n)
+  parent <- integer(n)
+  add <- function(v) {
+    upd <- S[v, ] > best & is.na(placed)
+    best[upd] <<- S[v, upd]
+    parent[upd] <<- v
+  }
+  start[root] <- 0
+  placed[root] <- "root"
+  add(root)
+  by_len <- order(-blen)
+  repeat {
+    cand <- which(is.na(placed) & best > 0)
+    if (length(cand)) {
+      v <- cand[which.max(best[cand])]
+      p <- parent[v]
+      start[v] <- start[p] - O[p, v]
+      placed[v] <- "kmer"
+      add(v)
+      next
+    }
+    rest <- by_len[is.na(placed[by_len]) & !failed[by_len]]
+    if (!length(rest)) break
+    u <- rest[1L]
+    fw <- aligns(seqs[[root]], seqs[[u]])
+    if (fw$ok) {
+      start[u] <- start[root] - fw$offset
+      placed[u] <- "alignment"
+      add(u)
+    } else {
+      if (aligns(seqs[[root]], .revcomp_chr(seqs[[u]]))$ok) rev[u] <- TRUE
+      failed[u] <- TRUE
+    }
+  }
+  if (any(rev)) .stop_reversed(rev)
+
+  lost <- is.na(placed)
+  if (any(lost)) {
+    n_l <- sum(lost)
+    cli::cli_abort(c(
+      "{n_l} sequence{?s} of {.arg {arg}} could not be placed against the others, so {cli::qty(n_l)}{?its/their} overlap with them is unknown.",
+      "x" = "{.val {lab[lost]}}",
+      "i" = "{cli::qty(n_l)}{?It shares/They share} fewer than {min_support} k-mers at one offset with every placed sequence, and {cli::qty(n_l)}{?does/do} not align to the longest sequence ({.val {lab[root]}}), in either orientation, over at least {min_sites} sites with at most {100 * max_p}% differences.",
+      "i" = "{cli::qty(n_l)}{?It/They} may not overlap the others, come from another region or gene, or be too divergent. Remove {cli::qty(n_l)}{?it/them} (for example with {.fn drop_sequences}), or align the sequences and use the alignment."
+    ), call = call)
+  }
+  n_al <- sum(placed == "alignment")
+  if (n_al) {
+    cli::cli_inform(c("i" = "{n_al} sequence{?s} of {.arg {arg}} placed by alignment against the longest sequence ({.val {lab[root]}}), as {cli::qty(n_al)}{?it shares/they share} too few k-mers with the others."))
+  }
+
+  s <- start + first
+  e <- start + last
+  shift <- 1 - min(s)
+  s <- as.integer(s + shift)
+  e <- as.integer(e + shift)
+  .stop_if_apart(lab, s, e, arg = arg, call = call, where = "positions",
+                 note = "The sequences are not aligned: positions are approximate, from the offsets of their shared k-mers.")
+  invisible(data.frame(label = lab, start = s, end = e, placed = placed, row.names = NULL,
+                       stringsAsFactors = FALSE))
+}
+
+
+#' Reverse complement of a sequence string (IUPAC codes)
+#' @keywords internal
+#' @noRd
+.revcomp_chr <- function(x) {
+  chartr("ACGTURYKMBDHVN?", "TGCAAYRMKVHDBN?", intToUtf8(rev(utf8ToInt(x))))
 }
