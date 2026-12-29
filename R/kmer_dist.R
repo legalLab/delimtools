@@ -122,6 +122,21 @@
 #' distance of 0) if they pass `threshold`; the `sites` column of the
 #' `details` table shows the overlap.
 #'
+#' **Overlap.** Two sequences that do not overlap have no distance, but
+#' their k-mer distance would be large and look valid (chance matches give
+#' fragments of COI that share no site a distance of about 0.45). So before
+#' computing any distance, `kmer_dist()` checks that every two sequences
+#' overlap, as [abgd()], [asap()], [tcs()], [kot()] and [resl()] do, and
+#' stops with a report of the groups of sequences that do not. Sequences of
+#' the same length are taken as an alignment: the 5' and 3' ends that hold
+#' only `-`, `?` or `N` are missing data, and two sequences overlap over the
+#' sites between the later start and the earlier end. Unaligned sequences
+#' are first placed against each other by the offsets of the k-mers (k = 8)
+#' that they share, counting a pair only when at least 4 k-mers agree on its
+#' offset; a sequence that cannot be placed this way is aligned against the
+#' longest sequence. The check also stops if a sequence cannot be placed, or
+#' is in the opposite orientation to the others (reverse complement).
+#'
 #' @return
 #' A [dist][stats::dist] object, with the sequence names as labels and the
 #' attributes `n_aligned` (the number of pairs aligned) and, for `"K80"`
@@ -196,8 +211,14 @@ kmer_dist <- function(x, k = 8, threshold = 0.08, band = 16,
                      "i" = "Gaps are not substitutions, so they have no place in {.val {model}}."))
   }
 
+  if (is.character(x) && length(x) == 1L && !is.na(x) && file.exists(x)) {
+    x <- tryCatch(ape::read.FASTA(x, type = "DNA"),
+                  error = function(e) cli::cli_abort(c("{.arg x} could not be read as a FASTA file.",
+                                                       "x" = "{conditionMessage(e)}")))
+  }
   seqs <- .unaligned_seqs(x)
   if (length(seqs) < 2L) cli::cli_abort("{.arg x} must hold at least two sequences.")
+  .kmer_dist_check(x, seqs)          # stops if two sequences do not overlap
   res <- .kmer_run(seqs, settings, model = model, indels = indels, counts = details)
   labs <- res$labels
   n <- length(labs)
@@ -230,6 +251,32 @@ kmer_dist <- function(x, k = 8, threshold = 0.08, band = 16,
     gaps = res$gaps
   )
   list(dist = out, pairs = pairs)
+}
+
+
+#' Overlap check of the input of kmer_dist()
+#'
+#' Sequences of the same length (a `DNAbin` matrix, or a list or character
+#' vector of equal lengths) are an alignment and get `.check_overlap()`;
+#' others are placed by their k-mers with `.check_overlap_unaligned()`, as
+#' in `.delim_input()`.
+#'
+#' @param x The input of [kmer_dist()], already read if it was a file.
+#' @param seqs Its ungapped sequences, from `.unaligned_seqs()`.
+#' @keywords internal
+#' @noRd
+.kmer_dist_check <- function(x, seqs, arg = "x", call = rlang::caller_env()) {
+  dna <- NULL
+  if (inherits(x, "DNAbin")) {
+    if (is.matrix(x) || length(unique(lengths(x))) == 1L) dna <- .read_aligned_dna(x, arg = arg)
+  } else if (is.character(x) && length(unique(nchar(x))) == 1L) {
+    m <- do.call(rbind, strsplit(tolower(x), "", fixed = TRUE))
+    rownames(m) <- names(seqs)
+    dna <- ape::as.DNAbin(m)
+  }
+  if (is.null(dna)) .check_overlap_unaligned(seqs, arg = arg, call = call)
+  else .check_overlap(dna, arg = arg, call = call)
+  invisible(NULL)
 }
 
 

@@ -156,6 +156,21 @@ every pair 1 s at 100 bp and 3.5 s at 240 bp.
 Two sequences overlapping by only a few sites are aligned (and may get a
 distance of 0) if they pass \code{threshold}; the \code{sites} column of the
 \code{details} table shows the overlap.
+
+\strong{Overlap.} Two sequences that do not overlap have no distance, but
+their k-mer distance would be large and look valid (chance matches give
+fragments of COI that share no site a distance of about 0.45). So before
+computing any distance, \code{kmer_dist()} checks that every two sequences
+overlap, as \code{\link[=abgd]{abgd()}}, \code{\link[=asap]{asap()}}, \code{\link[=tcs]{tcs()}}, \code{\link[=kot]{kot()}} and \code{\link[=resl]{resl()}} do, and
+stops with a report of the groups of sequences that do not. Sequences of
+the same length are taken as an alignment: the 5' and 3' ends that hold
+only \code{-}, \verb{?} or \code{N} are missing data, and two sequences overlap over the
+sites between the later start and the earlier end. Unaligned sequences
+are first placed against each other by the offsets of the k-mers (k = 8)
+that they share, counting a pair only when at least 4 k-mers agree on its
+offset; a sequence that cannot be placed this way is aligned against the
+longest sequence. The check also stops if a sequence cannot be placed, or
+is in the opposite orientation to the others (reverse complement).
 }
 \examples{
 # unaligned sequences: 80 sequences of the geophagus alignment without gaps
