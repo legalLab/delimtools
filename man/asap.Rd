@@ -75,6 +75,17 @@ by a C++ port of the original C code (asap_core.c, asap_common.c) that
 reproduces its results exactly; only the Python/graphical dependencies are
 replaced.
 }
+\details{
+\strong{Overlap.} In an alignment, the 5' and 3' ends of a sequence that
+hold only \code{-}, \verb{?} or \code{N} are missing data (best coded \code{-}); within the
+sequence, \code{-} is a deletion and \verb{?} or \code{N} an ambiguous base (best coded
+\code{N}). Two sequences overlap over the sites between the later start and
+the earlier end. If any two do not overlap, their distance is undefined,
+and \code{asap()} stops, listing the groups of sequences that do not
+overlap, which groups do not overlap which, and the largest set of
+sequences that all overlap one another: one group of each such pair must
+be removed. Unaligned sequences are not checked.
+}
 \section{AI Disclaimer}{
 
 

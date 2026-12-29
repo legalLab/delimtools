@@ -42,6 +42,9 @@
 #'   `threshold`, `band` and `scores`. Default: its defaults, except that
 #'   `threshold` is raised to twice the connection limit over the length of
 #'   the shortest sequence when that is larger than 0.08.
+#' @param min_overlap Minimum overlap, in sites, of two aligned sequences.
+#'   Pairs that overlap by fewer sites give a warning (see Details).
+#'   Default: `100`; `0` turns the warning off.
 #'
 #' @details
 #' The number of differences between two sequences is counted at the sites
@@ -84,6 +87,18 @@
 #' }
 #' With the same connection limit and gaps as missing, the numbers of
 #' differences and the networks are identical.
+#'
+#' **Overlap.** In an alignment, the 5' and 3' ends of a sequence that hold
+#' only `-`, `?` or `N` are missing data (best coded `-`); within the
+#' sequence, `-` is a deletion and `?` or `N` an ambiguous base (best coded
+#' `N`). Two sequences overlap over the sites between the later start and
+#' the earlier end. If any two do not overlap, their number of differences
+#' is undefined, and `tcs()` stops, listing the groups of sequences that do
+#' not overlap: one group of each such pair must be removed. As TCS counts
+#' differences rather than proportions, a short overlap gives few
+#' differences and can join sequences of different networks, so pairs that
+#' overlap by fewer than `min_overlap` sites give a warning. Unaligned
+#' sequences are not checked.
 #'
 #' @return An object of class `"tcs"`: a list with
 #' \describe{
@@ -137,8 +152,11 @@
 #'
 #' @export
 tcs <- function(x, prob = 0.95, gaps = c("missing", "fifth"), conlimit = NULL,
-                seqlength = NULL, kmer = FALSE, kmer_args = list()) {
+                seqlength = NULL, kmer = FALSE, kmer_args = list(), min_overlap = 100) {
   gaps <- match.arg(gaps)
+  if (!is.numeric(min_overlap) || length(min_overlap) != 1L || is.na(min_overlap) || min_overlap < 0)
+    cli::cli_abort(c("{.arg min_overlap} must be a single non-negative number.",
+                     "x" = "You've supplied {.val {min_overlap}}."))
   if (!is.numeric(prob) || length(prob) != 1L || is.na(prob) || prob < 0.01 || prob > 0.99)
     cli::cli_abort(c("{.arg prob} must be a single number in [0.01, 0.99].",
                      "x" = "You've supplied {.val {prob}}."))
@@ -147,6 +165,7 @@ tcs <- function(x, prob = 0.95, gaps = c("missing", "fifth"), conlimit = NULL,
                     "i" = "Using a connection limit of {.val {conlimit}} difference{?s}."))
 
   input <- .delim_input(x, kmer)
+  .warn_short_overlap(input$span, min_overlap)
   if (input$kmer) {
     if (is.null(seqlength)) seqlength <- max(nchar(input$seqs))
   } else {
@@ -282,18 +301,18 @@ print.tcs <- function(x, ...) {
   num / den
 }
 
-#' Treat leading and trailing gaps of each sequence as missing (N)
+#' Treat the missing ends of each sequence as missing (N)
+#'
+#' The ends outside the sequenced span of `.seq_span()` (runs of `-`, `?`
+#' or `N`) become `n`, so that gaps there are not counted as deletions.
 #' @keywords internal
 #' @noRd
 .end_gaps_missing <- function(dna) {
   ch <- as.character(dna)
-  for (i in seq_len(nrow(ch))) {
-    g <- ch[i, ] == "-"
-    if (!any(g)) next
-    r <- rle(g)
-    n <- length(r$lengths)
-    if (r$values[1]) ch[i, seq_len(r$lengths[1])] <- "n"
-    if (r$values[n]) ch[i, (ncol(ch) - r$lengths[n] + 1):ncol(ch)] <- "n"
-  }
+  sp <- .seq_span(dna)
+  cols <- col(ch)
+  ends <- cols < sp$start | cols > sp$end        # start, end recycled by row
+  ends[is.na(ends)] <- TRUE
+  ch[ends] <- "n"
   ape::as.DNAbin(ch)
 }

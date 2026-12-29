@@ -17,6 +17,11 @@
 #' `locmin_tbl()` turns these inputs into a tibble which matches
 #' the output from [gmyc_tbl] and [bgmyc_tbl].
 #'
+#' If `distobj` has pairs without a distance (`NA` or `NaN`), usually
+#' sequences that do not overlap in the alignment, `locmin_tbl()` stops,
+#' listing the groups of sequences without a distance between them: one
+#' group of each such pair must be removed from the alignment.
+#'
 #' @return
 #' An object of class [tbl_df][tibble::tbl_df].
 #'
@@ -51,6 +56,7 @@ locmin_tbl <- function(distobj, threshold = 0.01, haps = NULL, delimname = "locm
   
   if(methods::is(distobj, "dist")){
     
+    .check_dist_defined(distobj)
     labs <- labels(distobj)
     clu <- spider::tclust(distobj, threshold) |>
       purrr::map(~labs[.x])

@@ -101,6 +101,16 @@
 #' the prior, and metadata such as a locality outside the native range,
 #' separate them. The result depends on the delimitation used as lineages.
 #'
+#' **Overlap.** In an alignment, the 5' and 3' ends of a sequence that
+#' hold only `-`, `?` or `N` are missing data (best coded `-`); within the
+#' sequence, `-` is a deletion and `?` or `N` an ambiguous base (best coded
+#' `N`). Two sequences overlap over the sites between the later start and
+#' the earlier end. If any two do not overlap, their distance is undefined,
+#' and `delim_misid()` stops, listing the groups of sequences that do not
+#' overlap, which groups do not overlap which, and the largest set of
+#' sequences that all overlap one another: one group of each such pair must
+#' be removed.
+#'
 #' @return
 #' An object of class [tbl_df][tibble::tbl_df], one row per case and event,
 #' ordered by decreasing `p_misid`: `type` (`"displaced"` or
@@ -164,6 +174,7 @@ delim_misid <- function(delim, dna, labels, sppVector, partition = NULL, trees =
   if (!inherits(dna, "DNAbin")) {
     cli::cli_abort("{.arg dna} must be an object of class {.cls DNAbin}, not {.cls {class(dna)}}.")
   }
+  .check_overlap(.read_aligned_dna(dna, arg = "dna"), arg = "dna")
   if (missing(labels) || missing(sppVector) || length(labels) != length(sppVector)) {
     cli::cli_abort("{.arg labels} and {.arg sppVector} must be given, with the same length.")
   }

@@ -35,6 +35,11 @@ determine possible thresholds for any distance matrix and \link[spider:tclust]{t
 to cluster samples within a given \code{threshold} into species partitions.
 \code{locmin_tbl()} turns these inputs into a tibble which matches
 the output from \link{gmyc_tbl} and \link{bgmyc_tbl}.
+
+If \code{distobj} has pairs without a distance (\code{NA} or \code{NaN}), usually
+sequences that do not overlap in the alignment, \code{locmin_tbl()} stops,
+listing the groups of sequences without a distance between them: one
+group of each such pair must be removed from the alignment.
 }
 \examples{
 # create a distance matrix

@@ -107,6 +107,16 @@
 #' hidden Markov model of the COI protein; `resl()` does not filter or align
 #' sequences.
 #'
+#' **Overlap.** In an alignment, the 5' and 3' ends of a sequence that
+#' hold only `-`, `?` or `N` are missing data (best coded `-`); within the
+#' sequence, `-` is a deletion and `?` or `N` an ambiguous base (best coded
+#' `N`). Two sequences overlap over the sites between the later start and
+#' the earlier end. If any two do not overlap, their distance is undefined,
+#' and `resl()` stops, listing the groups of sequences that do not
+#' overlap, which groups do not overlap which, and the largest set of
+#' sequences that all overlap one another: one group of each such pair must
+#' be removed. Unaligned sequences are not checked.
+#'
 #' @return An object of class `"resl"`: a list with
 #' \describe{
 #'   \item{`partition`}{Integer vector of final clusters, named by sample.}

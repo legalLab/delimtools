@@ -323,8 +323,13 @@ kmer_dist <- function(x, k = 8, threshold = 0.08, band = 16,
 #' ungapped for the k-mer method, with a message when they were found to be
 #' unaligned; otherwise the aligned `DNAbin` matrix, as `.read_aligned_dna()`.
 #'
-#' @return A list with `kmer` (logical) and either `dna` (aligned matrix) or
-#'   `seqs` (named character vector of ungapped upper-case sequences).
+#' An alignment is checked with `.check_overlap()`, which stops if two of
+#' its sequences do not overlap.
+#'
+#' @return A list with `kmer` (logical), either `dna` (aligned matrix) or
+#'   `seqs` (named character vector of ungapped upper-case sequences), and
+#'   `span` (the sequenced span of each aligned sequence, from
+#'   `.check_overlap()`; `NULL` for unaligned sequences).
 #' @keywords internal
 #' @noRd
 .delim_input <- function(x, kmer = FALSE, arg = "x", call = rlang::caller_env()) {
@@ -345,13 +350,14 @@ kmer_dist <- function(x, k = 8, threshold = 0.08, band = 16,
   if (unaligned) {
     cli::cli_inform(c("i" = "The sequences of {.arg {arg}} are not aligned (they differ in length).",
                       "i" = "Computing the distances with {.fn kmer_dist} (k-mers and pairwise alignment)."))
+    if (is.null(names(x))) names(x) <- paste0("seq", seq_along(x))
+    return(list(kmer = TRUE, seqs = .unaligned_seqs(x, arg = arg), span = NULL))
   }
-  if (unaligned || kmer) {
-    if (is.null(names(x)) && !is.matrix(x)) names(x) <- paste0("seq", seq_along(x))
-    if (is.matrix(x) && is.null(rownames(x))) rownames(x) <- paste0("seq", seq_len(nrow(x)))
-    return(list(kmer = TRUE, seqs = .unaligned_seqs(x, arg = arg)))
-  }
-  list(kmer = FALSE, dna = .read_aligned_dna(x, arg = arg))
+  # an alignment: every pair of sequences must overlap, with k-mers or not
+  dna <- .read_aligned_dna(x, arg = arg)
+  span <- .check_overlap(dna, arg = arg, call = call)
+  if (kmer) return(list(kmer = TRUE, seqs = .unaligned_seqs(dna, arg = arg), span = span))
+  list(kmer = FALSE, dna = dna, span = span)
 }
 
 #' k-mer distances for a delimitation method

@@ -74,6 +74,16 @@
 #' already holds several species. Clade support (Birky uses NJ bootstrap
 #' support of at least 70 percent) is not taken into account.
 #'
+#' **Overlap.** In an alignment, the 5' and 3' ends of a sequence that
+#' hold only `-`, `?` or `N` are missing data (best coded `-`); within the
+#' sequence, `-` is a deletion and `?` or `N` an ambiguous base (best coded
+#' `N`). Two sequences overlap over the sites between the later start and
+#' the earlier end. If any two do not overlap, their distance is undefined,
+#' and `kot()` stops, listing the groups of sequences that do not
+#' overlap, which groups do not overlap which, and the largest set of
+#' sequences that all overlap one another: one group of each such pair must
+#' be removed. Unaligned sequences are not checked.
+#'
 #' @return An object of class `"kot"`: a list with
 #' \describe{
 #'   \item{`partition`}{Integer vector of species numbers, named by sample.}

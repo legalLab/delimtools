@@ -224,3 +224,208 @@
   if (is.null(level)) level <- "support"
   delimtools::delim_consensus(delim, n_match = n_match, method = method, level = level)
 }
+
+
+#' Sequenced span of each aligned sequence
+#'
+#' The 5' and 3' ends of an aligned sequence that hold only `-`, `?` or `N`
+#' are missing data (not sequenced); in a clean alignment they are `-`.
+#' Within the span, `-` is a deletion and `?` or `N` an ambiguous base (in a
+#' clean alignment `N`).
+#'
+#' @param dna Aligned `DNAbin` matrix, with row names.
+#' @return A data frame with `label`, `start` and `end` (the columns of the
+#'   first and last base; `NA` for a sequence without a base), `end_ambig`
+#'   (`?` or `N` in the missing ends) and `inner_q` (`?` within the span).
+#' @keywords internal
+#' @noRd
+.seq_span <- function(dna) {
+  ch <- toupper(as.character(dna))
+  if (!is.matrix(ch)) ch <- matrix(ch, nrow = 1L)
+  nc <- ncol(ch)
+  base <- ch != "-" & ch != "?" & ch != "N"
+  has <- rowSums(base) > 0L
+  start <- max.col(base + 0L, ties.method = "first")
+  end <- nc + 1L - max.col(base[, nc:1L, drop = FALSE] + 0L, ties.method = "first")
+  start[!has] <- NA_integer_
+  end[!has] <- NA_integer_
+  cols <- col(ch)
+  inside <- cols >= start & cols <= end          # start, end recycled by row
+  inside[is.na(inside)] <- FALSE
+  lab <- rownames(dna)
+  if (is.null(lab)) lab <- paste0("seq", seq_len(nrow(ch)))
+  data.frame(label = lab, start = as.integer(start), end = as.integer(end),
+             end_ambig = rowSums((ch == "?" | ch == "N") & !inside) > 0L,
+             inner_q = rowSums(ch == "?" & inside) > 0L,
+             row.names = NULL, stringsAsFactors = FALSE)
+}
+
+
+#' Escape braces for cli
+#' @keywords internal
+#' @noRd
+.cli_esc <- function(x) gsub("}", "}}", gsub("{", "{{", x, fixed = TRUE), fixed = TRUE)
+
+#' Names for a report line: the first `m`, then how many more
+#' @keywords internal
+#' @noRd
+.some_names <- function(x, m = 5L) {
+  if (length(x) > m) paste0(paste(x[seq_len(m)], collapse = ", "), " and ", length(x) - m, " more")
+  else paste(x, collapse = ", ")
+}
+
+
+#' Stop if any two sequences of an alignment do not overlap
+#'
+#' Two aligned sequences overlap when their sequenced spans (see
+#' `.seq_span()`) share at least one column; otherwise their distance is
+#' undefined. The non-overlapping pairs form a graph; sequences with the
+#' same set of non-overlapping partners form a group, and the report lists
+#' the groups, which groups do not overlap which, and the largest set of
+#' sequences that all overlap one another (those covering the most covered
+#' column: spans that overlap pairwise share a column).
+#'
+#' Also informs when `?` or `N` code the missing ends (best coded `-`) or
+#' `?` codes ambiguous bases within a sequence (best coded `N`), and stops
+#' if a sequence has no base.
+#'
+#' @param dna Aligned `DNAbin` matrix, with row names.
+#' @param arg Name of the argument, for the messages.
+#' @return The span table of `.seq_span()`, invisibly.
+#' @keywords internal
+#' @noRd
+.check_overlap <- function(dna, arg = "x", call = rlang::caller_env()) {
+  sp <- .seq_span(dna)
+  lab <- sp$label
+  if (any(sp$end_ambig)) {
+    n_amb <- sum(sp$end_ambig)
+    cli::cli_inform(c("i" = "{n_amb} sequence{?s} of {.arg {arg}} {cli::qty(n_amb)}{?has/have} {.val ?} or {.val N} at {?its/their} 5' or 3' end: taken as missing data (the ends of an aligned sequence are best coded {.val -})."))
+  }
+  if (any(sp$inner_q)) {
+    n_q <- sum(sp$inner_q)
+    cli::cli_inform(c("i" = "{n_q} sequence{?s} of {.arg {arg}} {cli::qty(n_q)}{?has/have} {.val ?} within {cli::qty(n_q)}{?it/them}: taken as ambiguous bases (best coded {.val N})."))
+  }
+  empty <- is.na(sp$start)
+  if (any(empty)) {
+    n_e <- sum(empty)
+    cli::cli_abort(c("{n_e} sequence{?s} of {.arg {arg}} {cli::qty(n_e)}{?has/have} no base (only {.val -}, {.val ?} or {.val N}).",
+                     "x" = "{.val {lab[empty]}}",
+                     "i" = "Remove {cli::qty(n_e)}{?it/them} (for example with {.fn drop_sequences}) and run again."),
+                   call = call)
+  }
+
+  s <- sp$start
+  e <- sp$end
+  n <- length(s)
+  right <- n - findInterval(e, sort(s))       # sequences starting after this one ends
+  if (!any(right > 0L)) return(invisible(sp))
+  left <- findInterval(s - 1L, sort(e))       # sequences ending before this one starts
+  n_pairs <- sum(right)
+
+  # sequences with the same counts have the same non-overlapping partners
+  inv <- which(right > 0L | left > 0L)
+  key <- paste(right[inv], left[inv])
+  grp_first <- tapply(s[inv], key, min)
+  keys <- names(sort(grp_first))
+  members <- lapply(keys, function(k) inv[key == k])
+  rep_i <- vapply(members, `[`, integer(1), 1L)
+  apart <- outer(e[rep_i], s[rep_i], `<`)
+  apart <- apart | t(apart)
+  ng <- length(keys)
+
+  lines <- vapply(seq_len(ng), function(g) {
+    m <- members[[g]]
+    sprintf("Group %d: %d sequence%s, sites %d-%d (%s); does not overlap group%s %s.",
+            g, length(m), if (length(m) > 1L) "s" else "", min(s[m]), max(e[m]),
+            .some_names(lab[m]), if (sum(apart[g, ]) > 1L) "s" else "",
+            paste(which(apart[g, ]), collapse = ", "))
+  }, character(1))
+  max_lines <- 10L
+  if (ng > max_lines) {
+    lines <- c(lines[seq_len(max_lines)], sprintf("... and %d more groups.", ng - max_lines))
+  }
+
+  cover <- cumsum(tabulate(s, ncol(dna) + 1L) - tabulate(e + 1L, ncol(dna) + 1L))
+  best <- which.max(cover)
+  keep <- s <= best & e >= best
+
+  left_out <- .some_names(lab[!keep], 10L)
+  cli::cli_abort(c(
+    "{n_pairs} pair{?s} of sequences of {.arg {arg}} {cli::qty(n_pairs)}do{?es/} not overlap (one ends before the other begins), so {cli::qty(n_pairs)}{?its/their} distance{?s} can't be computed.",
+    "Groups of sequences that do not overlap:",
+    stats::setNames(.cli_esc(lines), rep("*", length(lines))),
+    "i" = "Remove one group of each pair that does not overlap (for example with {.fn drop_sequences}), and run again.",
+    "i" = "The largest set of sequences that all overlap one another has {sum(keep)} of the {n} (those covering site {best}); it leaves out {left_out}."
+  ), call = call)
+}
+
+
+#' Warn about pairs of aligned sequences that overlap by few sites
+#'
+#' @param span The span table of `.check_overlap()`.
+#' @param min_overlap Minimum number of columns.
+#' @param method Name of the method, for the message.
+#' @keywords internal
+#' @noRd
+.warn_short_overlap <- function(span, min_overlap, arg = "x", method = "TCS") {
+  if (is.null(span) || min_overlap <= 0 || nrow(span) < 2L) return(invisible(NULL))
+  s <- span$start
+  e <- span$end
+  ov <- outer(e, e, pmin) - outer(s, s, pmax) + 1L
+  short <- ov < min_overlap & upper.tri(ov)
+  if (!any(short)) return(invisible(NULL))
+  idx <- which(short, arr.ind = TRUE)
+  o <- order(ov[idx])
+  idx <- idx[o, , drop = FALSE]
+  shown <- utils::head(seq_len(nrow(idx)), 10L)
+  lines <- sprintf("%s and %s: %d site%s", span$label[idx[shown, 1]], span$label[idx[shown, 2]],
+                   ov[idx[shown, , drop = FALSE]], ifelse(ov[idx[shown, , drop = FALSE]] == 1L, "", "s"))
+  if (nrow(idx) > length(shown)) lines <- c(lines, sprintf("... and %d more pairs.", nrow(idx) - length(shown)))
+  cli::cli_warn(c(
+    "{nrow(idx)} pair{?s} of sequences of {.arg {arg}} {cli::qty(nrow(idx))}overlap{?s/} by fewer than {min_overlap} sites.",
+    "i" = "{method} counts differences, so a short overlap gives few differences and can join sequences that belong to different networks.",
+    stats::setNames(.cli_esc(lines), rep("*", length(lines)))
+  ))
+  invisible(idx)
+}
+
+
+#' Stop if a distance matrix has pairs without a distance
+#'
+#' For the functions that take distances rather than sequences. Pairs with
+#' an `NA` or `NaN` distance (usually sequences that do not overlap in the
+#' alignment) form a graph; sequences with the same set of such partners
+#' form a group, and the report lists the groups and which groups have no
+#' distance to which.
+#'
+#' @param d A `dist` object.
+#' @keywords internal
+#' @noRd
+.check_dist_defined <- function(d, arg = "distobj", call = rlang::caller_env()) {
+  if (!anyNA(d)) return(invisible(NULL))
+  m <- is.na(as.matrix(d))
+  diag(m) <- FALSE
+  lab <- rownames(m)
+  if (is.null(lab)) lab <- as.character(seq_len(nrow(m)))
+  n_pairs <- sum(m[upper.tri(m)])
+  inv <- which(rowSums(m) > 0L)
+  key <- apply(m[inv, , drop = FALSE], 1L, function(r) paste(which(r), collapse = ","))
+  keys <- unique(key)
+  members <- lapply(keys, function(k) inv[key == k])
+  rep_i <- vapply(members, `[`, integer(1), 1L)
+  apart <- m[rep_i, rep_i, drop = FALSE]
+  ng <- length(keys)
+  lines <- vapply(seq_len(ng), function(g) {
+    mm <- members[[g]]
+    sprintf("Group %d: %d sequence%s (%s); no distance to group%s %s.",
+            g, length(mm), if (length(mm) > 1L) "s" else "", .some_names(lab[mm]),
+            if (sum(apart[g, ]) > 1L) "s" else "", paste(which(apart[g, ]), collapse = ", "))
+  }, character(1))
+  if (ng > 10L) lines <- c(lines[1:10], sprintf("... and %d more groups.", ng - 10L))
+  cli::cli_abort(c(
+    "{n_pairs} pair{?s} of sequences in {.arg {arg}} {cli::qty(n_pairs)}{?has/have} no distance ({.val NA} or {.val NaN}), usually because the sequences do not overlap in the alignment.",
+    "Groups of sequences without a distance between them:",
+    stats::setNames(.cli_esc(lines), rep("*", length(lines))),
+    "i" = "Remove one group of each pair from the alignment (for example with {.fn drop_sequences}), and compute the distances again."
+  ), call = call)
+}

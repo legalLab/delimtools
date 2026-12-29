@@ -9,6 +9,10 @@
 #' posterior trees are provided. As an alternative, these analyses can be sped up significantly
 #' by running in parallel using [plan][future::plan].
 #'
+#' `locmin_ci()` first checks that every two sequences of `dna` overlap,
+#' as [abgd()] does, and stops with a report of the groups of sequences
+#' that do not.
+#'
 #' @author
 #' Pedro S. Bittencourt, Rupert A. Collins.
 #'
@@ -121,6 +125,7 @@ bgmyc_ci <- function(tr, posterior, ppcutoff = 0.05, mcmc, burnin,
 #' @export
 #' @rdname confidence_intervals
 locmin_ci <- function(dna, block = 1, reps = 100, threshold = 0.01, haps = NULL, ...) {
+  .check_overlap(.read_aligned_dna(dna, arg = "dna"), arg = "dna")
   mat <- ape::dist.dna(dna, ...)
 
   boot_dist <- purrr::map(seq(1, reps), ~ delimtools::boot_dna(dna, block)) |>

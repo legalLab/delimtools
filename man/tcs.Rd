@@ -11,7 +11,8 @@ tcs(
   conlimit = NULL,
   seqlength = NULL,
   kmer = FALSE,
-  kmer_args = list()
+  kmer_args = list(),
+  min_overlap = 100
 )
 }
 \arguments{
@@ -46,6 +47,10 @@ amplicons). See Details.}
 \code{threshold}, \code{band} and \code{scores}. Default: its defaults, except that
 \code{threshold} is raised to twice the connection limit over the length of
 the shortest sequence when that is larger than 0.08.}
+
+\item{min_overlap}{Minimum overlap, in sites, of two aligned sequences.
+Pairs that overlap by fewer sites give a warning (see Details).
+Default: \code{100}; \code{0} turns the warning off.}
 }
 \value{
 An object of class \code{"tcs"}: a list with
@@ -109,6 +114,18 @@ which \code{tcs()} does not need to do.
 }
 With the same connection limit and gaps as missing, the numbers of
 differences and the networks are identical.
+
+\strong{Overlap.} In an alignment, the 5' and 3' ends of a sequence that hold
+only \code{-}, \verb{?} or \code{N} are missing data (best coded \code{-}); within the
+sequence, \code{-} is a deletion and \verb{?} or \code{N} an ambiguous base (best coded
+\code{N}). Two sequences overlap over the sites between the later start and
+the earlier end. If any two do not overlap, their number of differences
+is undefined, and \code{tcs()} stops, listing the groups of sequences that do
+not overlap: one group of each such pair must be removed. As TCS counts
+differences rather than proportions, a short overlap gives few
+differences and can join sequences of different networks, so pairs that
+overlap by fewer than \code{min_overlap} sites give a warning. Unaligned
+sequences are not checked.
 }
 \examples{
 \dontrun{

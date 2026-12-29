@@ -83,6 +83,17 @@
 #'   two methods give distances that typically differ by 1 to 4 percent, which can
 #'   change the partitions.
 #'
+#' @details
+#' **Overlap.** In an alignment, the 5' and 3' ends of a sequence that
+#' hold only `-`, `?` or `N` are missing data (best coded `-`); within the
+#' sequence, `-` is a deletion and `?` or `N` an ambiguous base (best coded
+#' `N`). Two sequences overlap over the sites between the later start and
+#' the earlier end. If any two do not overlap, their distance is undefined,
+#' and `abgd()` stops, listing the groups of sequences that do not
+#' overlap, which groups do not overlap which, and the largest set of
+#' sequences that all overlap one another: one group of each such pair must
+#' be removed. Unaligned sequences are not checked.
+#'
 #' @return A named list with the following elements:
 #' \describe{
 #'   \item{\code{initial}}{A data.frame with one row per prior (initial
@@ -191,6 +202,12 @@ abgd <- function(x,
     writeLines(lines, file)
   } else {
     dna <- input$dna
+    # ? is an ambiguous base, which the engine reads only as N
+    u <- unclass(dna)
+    if (any(u == as.raw(2))) {                       # ape's codes: ? 02, N f0
+      u[u == as.raw(2)] <- as.raw(240)
+      dna <- structure(u, class = "DNAbin")
+    }
     file <- tempfile(fileext = ".fasta")
     ape::write.dna(dna, file, format = "fasta", colsep = "", nbcol = -1)
     on.exit(unlink(file), add = TRUE)

@@ -151,6 +151,16 @@ them as a ranking of the cases. With a single marker, a misidentified
 sample and a recently introgressed individual give the same evidence; only
 the prior, and metadata such as a locality outside the native range,
 separate them. The result depends on the delimitation used as lineages.
+
+\strong{Overlap.} In an alignment, the 5' and 3' ends of a sequence that
+hold only \code{-}, \verb{?} or \code{N} are missing data (best coded \code{-}); within the
+sequence, \code{-} is a deletion and \verb{?} or \code{N} an ambiguous base (best coded
+\code{N}). Two sequences overlap over the sites between the later start and
+the earlier end. If any two do not overlap, their distance is undefined,
+and \code{delim_misid()} stops, listing the groups of sequences that do not
+overlap, which groups do not overlap which, and the largest set of
+sequences that all overlap one another: one group of each such pair must
+be removed.
 }
 \examples{
 \donttest{

@@ -99,6 +99,16 @@ pair; its documentation and Birky (2013) describe the closest one, which
 is what \code{kot()} uses. Results can therefore differ from KoT's when a side
 already holds several species. Clade support (Birky uses NJ bootstrap
 support of at least 70 percent) is not taken into account.
+
+\strong{Overlap.} In an alignment, the 5' and 3' ends of a sequence that
+hold only \code{-}, \verb{?} or \code{N} are missing data (best coded \code{-}); within the
+sequence, \code{-} is a deletion and \verb{?} or \code{N} an ambiguous base (best coded
+\code{N}). Two sequences overlap over the sites between the later start and
+the earlier end. If any two do not overlap, their distance is undefined,
+and \code{kot()} stops, listing the groups of sequences that do not
+overlap, which groups do not overlap which, and the largest set of
+sequences that all overlap one another: one group of each such pair must
+be removed. Unaligned sequences are not checked.
 }
 \examples{
 \dontrun{

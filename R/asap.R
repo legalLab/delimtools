@@ -47,42 +47,6 @@
 
 
 # =============================================================================
-# .asap_check_overlap -- reject sequence pairs with no shared informative site
-# Mirrors abgd's check_compat() guard: a pair that shares no non-gap/non-N
-# site has an undefined distance under every model (the "simple" C path
-# falls back to 1.0 to avoid crashing; ape::dist.dna() returns NaN, which
-# would otherwise be silently zeroed out below as if the pair were
-# identical). Caught here, up front, with a clear error instead.
-# =============================================================================
-
-#' @keywords internal
-.asap_check_overlap <- function(x) {
-  mat   <- toupper(as.character(as.matrix(x)))
-  nseq  <- nrow(mat)
-  taxa  <- rownames(mat)
-  if (is.null(taxa)) taxa <- paste0("seq", seq_len(nseq))
-  valid <- matrix(!(mat %in% c("-", "N", "+")), nrow = nseq)
-
-  bad <- character(0)
-  for (i in seq_len(nseq - 1L)) {
-    for (j in seq.int(i + 1L, nseq)) {
-      if (!any(valid[i, ] & valid[j, ]))
-        bad <- c(bad, paste0(taxa[i], " and ", taxa[j]))
-    }
-  }
-
-  if (length(bad) > 0)
-    cli::cli_abort(c(
-      "ASAP: {length(bad)} sequence pair{?s} share{?s/} no site without a gap or N, so {?its/their} distance can't be computed:",
-      "x" = "{.val {bad}}",
-      "i" = "Check your alignment for sparse or disjoint regions."
-    ), call = NULL)
-
-  invisible(TRUE)
-}
-
-
-# =============================================================================
 # Converts symmetric matrix to lower-triangular vector
 # order: a=1..n, b=0..(a-1) -> a*(a-1)/2 + b  (zero-based, same as C)
 # =============================================================================
@@ -189,6 +153,17 @@
 #' @param kmer_args A named list of arguments for [kmer_dist()]: \code{k},
 #'   \code{threshold}, \code{band} and \code{scores}. Default: its defaults.
 #'
+#' @details
+#' **Overlap.** In an alignment, the 5' and 3' ends of a sequence that
+#' hold only `-`, `?` or `N` are missing data (best coded `-`); within the
+#' sequence, `-` is a deletion and `?` or `N` an ambiguous base (best coded
+#' `N`). Two sequences overlap over the sites between the later start and
+#' the earlier end. If any two do not overlap, their distance is undefined,
+#' and `asap()` stops, listing the groups of sequences that do not
+#' overlap, which groups do not overlap which, and the largest set of
+#' sequences that all overlap one another: one group of each such pair must
+#' be removed. Unaligned sequences are not checked.
+#'
 #' @return A list of class \code{"asap"} with:
 #' \describe{
 #'   \item{\code{partitions}}{data.frame sorted by ascending ASAP-score.}
@@ -263,7 +238,6 @@ asap <- function(x,
     mat <- .delim_kmer(input$seqs, kmer_args, model = km_model)$dist
   } else {
     x <- input$dna
-    .asap_check_overlap(x)
     if (is.null(len_seq)) len_seq <- ncol(x)
     if (model == "simple") {
       mat <- .dist_simple(x)
