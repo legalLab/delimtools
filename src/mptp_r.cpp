@@ -81,6 +81,8 @@ std::unique_ptr<RTree> load_tree(const char* treefile, const Options& opt)
  * Species assignment of every tip from node->event: a new species starts
  * whenever a coalescent subtree is entered from a speciation node (or the
  * root); a coalescent tip below a speciation node is a singleton species.
+ * Events below a coalescent node are ignored: the ML delimitation does not set
+ * them, and after an MCMC they are those of its last state.
  */
 SEXP build_assignments(RNode* root)
 {
@@ -117,7 +119,6 @@ SEXP build_assignments(RNode* root)
       cur_sp = ++sp_counter;
       in_coal = 1;
     }
-    if (node->event == EVENT_SPECIATION) in_coal = 0;
 
     stack.push_back(Frame{node->right, cur_sp, in_coal});
     stack.push_back(Frame{node->left, cur_sp, in_coal});

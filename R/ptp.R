@@ -42,7 +42,7 @@
 #' delimitation under maximum likelihood and Markov chain Monte Carlo.
 #' \emph{Bioinformatics} 33: 1630-1638. \doi{10.1093/bioinformatics/btx025}
 #'
-#' @seealso \code{\link{mptp}}, \code{\link{ptp_tbl}}
+#' @seealso \code{\link{mptp}}, \code{\link{ptp_mcmc}}, \code{\link{ptp_tbl}}
 #' @export
 ptp <- function(tree,
                  method        = c("single", "multi"),

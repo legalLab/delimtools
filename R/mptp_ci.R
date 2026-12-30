@@ -39,8 +39,8 @@
 #' @param delimname Character. Name of the delimitation column; the
 #'   consensus is named `"{delimname}_consensus"`. Default to `"mptp"` or
 #'   `"ptp"`.
-#' @param ... Further arguments of [mptp()]: `outgroup` (here one or more
-#'   tips, see Details), `outgroup_crop`, `pvalue` and `seed`.
+#' @param ... Further arguments of [mptp()]: `outgroup` (one or more tips,
+#'   see Details), `outgroup_crop`, `pvalue` and `seed`.
 #' @inheritParams locmin_ci
 #'
 #' @details
@@ -58,15 +58,14 @@
 #' **Rooting.** The delimitation depends on the root, so trees rooted in
 #' different places give different groups for that reason alone, and wider
 #' intervals. Give `outgroup`, one tip or several that form a clade in every
-#' tree: all the trees, also those already rooted, are then rooted on it
-#' (unlike [mptp()], which ignores the outgroup of a rooted tree). Without
-#' it, rooted trees keep their root, with a warning if the roots differ, and
-#' mPTP roots each unrooted tree on its longest terminal branch, which can be
-#' another in each, also with a warning.
+#' tree: all the trees, also those already rooted, are then rooted on it.
+#' Without it, rooted trees keep their root, with a warning if the roots
+#' differ, and mPTP roots each unrooted tree on its longest terminal branch,
+#' which can be another in each, also with a warning.
 #'
 #' **Significance.** When the likelihood ratio test of a tree is not
-#' significant at `pvalue`, it is taken as one group, as `n_species` of
-#' [mptp()] says. The number of such bootstrap trees is reported in a message.
+#' significant at `pvalue`, its delimitation is one group, as in [mptp()].
+#' The number of such bootstrap trees is reported in a message.
 #'
 #' @return
 #' An object of class `delim_ci`, a [tbl_df][tibble::tbl_df] with the
@@ -153,7 +152,7 @@ mptp_ci <- function(bootstraps, tree = NULL, method = c("multi", "single"),
   if (is.null(dots$outgroup)) {
     .check_ci_roots(boots, ml)
   } else {
-    # mPTP uses an outgroup only for unrooted trees
+    # checked here for all the trees, before any is delimited
     all_trees <- .root_free(c(ml, boots), dots$outgroup, has_tree = !is.null(ml))
     dots$outgroup <- paste(dots$outgroup, collapse = ",")
     if (!is.null(ml)) ml <- all_trees[1L]
@@ -169,8 +168,6 @@ mptp_ci <- function(bootstraps, tree = NULL, method = c("multi", "single"),
     thr <- if (multiple) smallest(tr) else minbr
     m <- do.call(mptp, c(list(tr, method = method, minbr = thr, quiet = TRUE), dots))
     group <- stats::setNames(m$assignments[[2L]], m$assignments$labels)
-    # mptp() still gives the groups that its test rejects
-    if (!m$lrt_passed) group[] <- 1L
     list(group = group, threshold = thr, passed = m$lrt_passed)
   }
 
@@ -316,7 +313,8 @@ mptp_ci <- function(bootstraps, tree = NULL, method = c("multi", "single"),
   outgroup <- unlist(strsplit(outgroup, ",", fixed = TRUE))
   lost <- setdiff(outgroup, trees[[1L]]$tip.label)
   if (length(lost)) {
-    cli::cli_abort("{.arg outgroup} is not in the trees: {.val {lost}}.", call = call)
+    where <- if (length(trees) == 1L) "{.arg tree}" else "the trees"
+    cli::cli_abort(paste0("{.arg outgroup} is not in ", where, ": {.val {lost}}."), call = call)
   }
   trees <- lapply(trees, function(t) if (ape::is.rooted(t)) ape::unroot(t) else t)
   if (length(outgroup) > 1L) {

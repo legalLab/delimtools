@@ -25,8 +25,11 @@ both accepted.}
 \item{method}{Coalescent rate model: \code{"multi"} (default, recommended)
 or \code{"single"}.}
 
-\item{outgroup}{Character. Name of the outgroup taxon used for rooting an
-unrooted tree (optional; if omitted, the longest tip branch is used).}
+\item{outgroup}{Character. Optional. Label of the outgroup, or labels of
+several tips that form a clade. The tree is rooted in the middle of the
+branch of the outgroup, also when it is already rooted elsewhere. If
+omitted, a rooted tree keeps its root, and an unrooted tree is rooted on
+its longest tip branch.}
 
 \item{outgroup_crop}{Logical. If \code{TRUE}, removes the outgroup after
 rooting (default \code{FALSE}).}
@@ -54,7 +57,9 @@ An object of class \code{"mptp_ml"}, a list with:
 \item{\code{edge_count}}{Integer. Edges longer than \code{minbr}.}
 \item{\code{total_edges}}{Integer. Total edges in the tree.}
 \item{\code{assignments}}{Data frame with columns \code{labels} and
-\code{mptp} (integer index; \code{ptp} when \code{method = "single"}).}
+\code{mptp} (integer index; \code{ptp} when \code{method = "single"}).
+When the LRT is not significant, all the tips are in one group, and a
+message says so.}
 }
 }
 \description{

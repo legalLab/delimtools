@@ -89,8 +89,8 @@ must exist, and existing files are overwritten. It also works with
 \code{plot = FALSE}, which then only does not draw the figure on the
 screen. Default \code{NULL}: no file.}
 
-\item{...}{Further arguments of \code{\link[=mptp]{mptp()}}: \code{outgroup} (here one or more
-tips, see Details), \code{outgroup_crop}, \code{pvalue} and \code{seed}.}
+\item{...}{Further arguments of \code{\link[=mptp]{mptp()}}: \code{outgroup} (one or more tips,
+see Details), \code{outgroup_crop}, \code{pvalue} and \code{seed}.}
 }
 \value{
 An object of class \code{delim_ci}, a \link[tibble:tbl_df]{tbl_df} with the
@@ -132,15 +132,14 @@ trees are concerned. As advised for \code{\link[=mptp]{mptp()}}, use unique hapl
 \strong{Rooting.} The delimitation depends on the root, so trees rooted in
 different places give different groups for that reason alone, and wider
 intervals. Give \code{outgroup}, one tip or several that form a clade in every
-tree: all the trees, also those already rooted, are then rooted on it
-(unlike \code{\link[=mptp]{mptp()}}, which ignores the outgroup of a rooted tree). Without
-it, rooted trees keep their root, with a warning if the roots differ, and
-mPTP roots each unrooted tree on its longest terminal branch, which can be
-another in each, also with a warning.
+tree: all the trees, also those already rooted, are then rooted on it.
+Without it, rooted trees keep their root, with a warning if the roots
+differ, and mPTP roots each unrooted tree on its longest terminal branch,
+which can be another in each, also with a warning.
 
 \strong{Significance.} When the likelihood ratio test of a tree is not
-significant at \code{pvalue}, it is taken as one group, as \code{n_species} of
-\code{\link[=mptp]{mptp()}} says. The number of such bootstrap trees is reported in a message.
+significant at \code{pvalue}, its delimitation is one group, as in \code{\link[=mptp]{mptp()}}.
+The number of such bootstrap trees is reported in a message.
 }
 \examples{
 \donttest{

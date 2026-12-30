@@ -25,8 +25,11 @@ both accepted.}
 \item{method}{Coalescent rate model: \code{"multi"} (default, recommended)
 or \code{"single"}.}
 
-\item{outgroup}{Character. Name of the outgroup taxon used for rooting an
-unrooted tree (optional; if omitted, the longest tip branch is used).}
+\item{outgroup}{Character. Optional. Label of the outgroup, or labels of
+several tips that form a clade. The tree is rooted in the middle of the
+branch of the outgroup, also when it is already rooted elsewhere. If
+omitted, a rooted tree keeps its root, and an unrooted tree is rooted on
+its longest tip branch.}
 
 \item{outgroup_crop}{Logical. If \code{TRUE}, removes the outgroup after
 rooting (default \code{FALSE}).}
@@ -82,7 +85,7 @@ delimitation under maximum likelihood and Markov chain Monte Carlo.
 \emph{Bioinformatics} 33: 1630-1638. \doi{10.1093/bioinformatics/btx025}
 }
 \seealso{
-\code{\link{mptp}}, \code{\link{ptp_tbl}}
+\code{\link{mptp}}, \code{\link{ptp_mcmc}}, \code{\link{ptp_tbl}}
 }
 \author{
 Tomas Hrbek
