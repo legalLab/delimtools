@@ -63,33 +63,6 @@
   comat / n_samp
 }
 
-#' Internal: point-estimate partition from co-occurrence matrix
-
-#' @keywords internal
-.bgmyc_point <- function(probmat, tip_labels, ppcutoff, colname = "bgmyc") {
-  n      <- nrow(probmat)
-  parent <- seq_len(n)
-
-  for (i in seq_len(n - 1L)) {
-    for (j in (i + 1L):n) {
-      if (probmat[i, j] >= ppcutoff) {
-        ri <- i; while (parent[ri] != ri) ri <- parent[ri]
-        rj <- j; while (parent[rj] != rj) rj <- parent[rj]
-        if (ri != rj) parent[ri] <- rj
-      }
-    }
-  }
-
-  comp  <- vapply(seq_len(n),
-                  function(x) { while (parent[x] != x) x <- parent[x]; x },
-                  integer(1L))
-  sp_id <- as.integer(factor(comp, levels = unique(comp)))
-
-  stats::setNames(
-    data.frame(tip_labels, sp_id, stringsAsFactors = FALSE),
-    c("labels", colname)
-  )
-}
 
 #' Internal: co-occurrence probability matrix from a legacy singlebgmyc object
 #'

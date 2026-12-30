@@ -121,17 +121,3 @@ locmin_tbl <- function(distobj, threshold = NULL, haps = NULL, delimname = "locm
   
   return(locmin_df)
 }
-
-
-#' First local minimum of a distance matrix
-#'
-#' @param d A `dist` object without undefined distances.
-#' @return The first local minimum of `spider::localMinima()`, or `NA` if
-#'   there is none.
-#' @keywords internal
-#' @noRd
-.first_local_min <- function(d) {
-  # quietly(): localMinima() prints its result
-  res <- purrr::quietly(spider::localMinima)(d)$result$localMinima
-  if (length(res)) res[[1]] else NA_real_
-}

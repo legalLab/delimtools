@@ -306,19 +306,3 @@ print.tcs <- function(x, ...) {
     stats::integrate(f, qmax, hi, rel.tol = 1e-10)$value
   num / den
 }
-
-#' Treat the missing ends of each sequence as missing (N)
-#'
-#' The ends outside the sequenced span of `.seq_span()` (runs of `-`, `?`
-#' or `N`) become `n`, so that gaps there are not counted as deletions.
-#' @keywords internal
-#' @noRd
-.end_gaps_missing <- function(dna) {
-  ch <- as.character(dna)
-  sp <- .seq_span(dna)
-  cols <- col(ch)
-  ends <- cols < sp$start | cols > sp$end        # start, end recycled by row
-  ends[is.na(ends)] <- TRUE
-  ch[ends] <- "n"
-  ape::as.DNAbin(ch)
-}

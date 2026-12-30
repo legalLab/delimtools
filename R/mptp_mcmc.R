@@ -1,7 +1,7 @@
 # ── Internal: call the C++ engine ──────────────────────────────────────────────
 
 # The checks of the tree, the rooting, .build_mptp_ml() and .mptp_one_group()
-# are shared with mptp(), in mptp.R.
+# are shared with mptp(), in shared_internal.R.
 #' @keywords internal
 .mptp_call_mcmc <- function(tree_file, outfile, outgroup, method,
                              minbr, pvalue, quiet, seed, crop,

@@ -10,43 +10,6 @@
 
 
 # =============================================================================
-# Simple_Dist -- faithful to distancesimple() in oldfns.c
-# d(a,b) = v / (L - ncor)   [no Laplace correction, as in the original]
-# Executed in C++ via .Call() for performance equivalent to the original
-# =============================================================================
-
-#' @keywords internal
-.dist_simple <- function(dnabin) {
-  mat_char <- toupper(as.character(as.matrix(dnabin)))
-  taxa     <- rownames(mat_char)
-  nseq     <- nrow(mat_char)
-  L        <- ncol(mat_char)
-
-  # Flat vector of ASCII codes (row-major: sequence a × position i)
-  seq_ints <- utf8ToInt(
-    paste(apply(mat_char, 1L, paste, collapse = ""), collapse = "")
-  )
-
-  # Call C: returns npairs = nseq*(nseq-1)/2 distances
-  dist_vec <- .Call(asap_dist_call,
-                    as.integer(seq_ints),
-                    as.integer(nseq),
-                    as.integer(L))
-
-  # Rebuild symmetric matrix (order a>b, a*(a-1)/2+b zero-based)
-  d_mat <- matrix(0.0, nseq, nseq, dimnames = list(taxa, taxa))
-  k <- 1L
-  for (a in seq_len(nseq)) {
-    for (b in seq_len(a - 1L)) {
-      d_mat[a, b] <- d_mat[b, a] <- dist_vec[k]
-      k <- k + 1L
-    }
-  }
-  d_mat
-}
-
-
-# =============================================================================
 # Converts symmetric matrix to lower-triangular vector
 # order: a=1..n, b=0..(a-1) -> a*(a-1)/2 + b  (zero-based, same as C)
 # =============================================================================
@@ -63,63 +26,6 @@
     }
   }
   vec
-}
-
-
-# =============================================================================
-# .read_aligned_dna -- shared input validation for asap() and abgd()
-# Accepts a path to an aligned FASTA file or an ape::DNAbin matrix.
-# Distance matrices are deliberately rejected.
-# =============================================================================
-
-#' @keywords internal
-# hint: further bullets for the "not aligned" error (cli markup)
-.read_aligned_dna <- function(x, arg = "x", hint = NULL) {
-  if (!requireNamespace("ape", quietly = TRUE))
-    cli::cli_abort("Package {.pkg ape} is required.", call = NULL)
-
-  if (is.character(x) && length(x) == 1L && !is.na(x)) {
-    if (!file.exists(x))
-      cli::cli_abort("File not found: {.file {x}}.", call = NULL)
-    x <- tryCatch(
-      ape::read.dna(x, format = "fasta"),
-      error = function(e)
-        cli::cli_abort(c("{.arg {arg}} could not be read as a FASTA file.",
-                         "x" = "{conditionMessage(e)}"), call = NULL)
-    )
-  } else if (!inherits(x, "DNAbin")) {
-    cli::cli_abort(c("{.arg {arg}} must be a path to an aligned FASTA file or a {.cls DNAbin} object.",
-                     "x" = "You've supplied an input of class {.cls {class(x)}}; distance matrices are not accepted."),
-                   call = NULL)
-  }
-
-  if (!is.matrix(x)) {
-    # DNAbin objects can be stored in list form (e.g. from ape::read.FASTA())
-    # even when every sequence has the same length -- list-vs-matrix is a
-    # storage detail, not an alignment property. as.matrix.DNAbin() itself
-    # errors iff the sequences actually differ in length, which is the real
-    # "not aligned" condition.
-    x <- tryCatch(
-      as.matrix(x),
-      error = function(e)
-        cli::cli_abort(c("Sequences in {.arg {arg}} are not aligned (they differ in length).", hint),
-                       call = NULL)
-    )
-  }
-  if (is.null(rownames(x)))
-    rownames(x) <- paste0("seq", seq_len(nrow(x)))
-  x
-}
-
-
-#' Distances of asap() for an alignment
-#' @keywords internal
-#' @noRd
-.asap_dist <- function(x, model = "simple", pairwise.deletion = TRUE) {
-  mat <- if (model == "simple") .dist_simple(x)
-         else as.matrix(ape::dist.dna(x, model = model, pairwise.deletion = pairwise.deletion))
-  mat[!is.finite(mat)] <- 0
-  mat
 }
 
 

@@ -313,17 +313,6 @@ delim_summary <- function(delim) {
 }
 
 
-#' Check a labels + partitions table
-#' @keywords internal
-#' @noRd
-.check_delim_table <- function(delim, min_parts) {
-  if (!is.data.frame(delim) || names(delim)[1] != "labels" || ncol(delim) < min_parts + 1L)
-    cli::cli_abort(c("{.arg delim} must be a data frame with a first column {.field labels} and at least {min_parts} partition column{?s}.",
-                     "i" = "Use the output of {.fn join_delim}, of a {.fn *_tbl} function or of {.fn read_spart}."),
-                   call = rlang::caller_env())
-  invisible(delim)
-}
-
 #' Keep the samples with a group in every partition
 #' @keywords internal
 #' @noRd
