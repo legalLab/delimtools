@@ -103,7 +103,8 @@
 #'   \describe{
 #'     \item{\code{support}}{Data frame with columns \code{node_label} and
 #'       \code{support} (0–1); posterior probability of each inner node being
-#'       a coalescent root.}
+#'       a speciation node, that is, of its two descendant lineages being
+#'       different species.}
 #'     \item{\code{mcmc_steps}}{Integer.}
 #'     \item{\code{mcmc_sample}}{Integer.}
 #'     \item{\code{mcmc_burnin}}{Integer.}
