@@ -1,12 +1,17 @@
-# Bootstrap of the distance-based delimitations: the core shared by
-# locmin_ci(), abgd_ci(), asap_ci(), tcs_ci(), kot_ci() and resl_ci().
+# The core shared by the bootstraps of delimitations.
+#
+# .ci_summary() turns the delimitations of the data and of its bootstrap
+# replicates into the result: names of the groups, consensus, numbers of
+# groups, support and figure. It is used by all of them: by mptp_ci() and
+# ptp_ci(), whose replicates are bootstrap trees, and through .delim_ci() by
+# the distance-based ones, locmin_ci(), abgd_ci(), asap_ci(), tcs_ci(),
+# kot_ci() and resl_ci(), whose replicates are resampled alignments.
 #
 # Each of these functions gives .delim_ci() two functions: `observe`, which
 # delimits the alignment and finds the threshold, and `fit`, which delimits
 # one bootstrap alignment at that threshold (or, with threshold =
-# "multiple", at one of its own). Everything else is common: the input and
-# overlap checks, the bootstrap alignments, the names of the groups, the
-# consensus, the summaries, the support and the figure.
+# "multiple", at one of its own). The input and overlap checks and the
+# bootstrap alignments are common.
 
 
 # Help page shared by abgd_ci(), asap_ci(), tcs_ci(), kot_ci() and resl_ci(),
@@ -96,7 +101,8 @@
 #' @author
 #' Tomas Hrbek.
 #'
-#' @seealso [locmin_ci()], [confidence_intervals] for GMYC, bGMYC and mPTP.
+#' @seealso [locmin_ci()], [mptp_ci()] for PTP and mPTP on bootstrap trees,
+#'   [confidence_intervals] for GMYC and bGMYC.
 #'
 #' @examples
 #' \donttest{
@@ -127,10 +133,6 @@ NULL
 .delim_ci <- function(dna, block, reps, haps, method, level, n_match, conf_level,
                       plot, delimname, plot_file, title, thr_name, observe, fit, dist_fun,
                       prep = NULL, refit = FALSE, unaligned, call = rlang::caller_env()) {
-  methods <- c("frequency", "majority", "loose", "greedy", "adams")
-  if (is.null(method)) method <- if (is.null(n_match)) "frequency" else "majority"
-  method <- match.arg(method, methods)
-  level <- match.arg(level, c("support", "fine", "coarse"))
   dna <- .read_aligned_dna(dna, arg = "dna", hint = c(
     "x" = "The bootstrap resamples the columns of an alignment, which unaligned sequences do not have.",
     "i" = "Align the sequences first to get the interval, the consensus and the group support.",
@@ -138,23 +140,7 @@ NULL
   ))
   .check_block(block, ncol(dna), call = call)
   reps <- .check_count(reps, "reps", min = 2L, call = call)
-  if (method == "majority") {
-    if (is.null(n_match)) n_match <- floor(reps / 2) + 1L
-    n_match <- .check_count(n_match, "n_match", min = 1L, max = reps, call = call)
-  } else if (!is.null(n_match)) {
-    cli::cli_warn("{.arg n_match} is only used by {.code method = \"majority\"}, and is ignored.")
-    n_match <- NULL
-  }
-  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
-      conf_level <= 0 || conf_level >= 1) {
-    cli::cli_abort("{.arg conf_level} must be one number between 0 and 1.", call = call)
-  }
-  if (!is.character(delimname) || length(delimname) != 1L || is.na(delimname) ||
-      delimname %in% c("labels", "")) {
-    cli::cli_abort("{.arg delimname} must be one name other than {.val labels}.", call = call)
-  }
-
-  plot_file <- .check_plot_file(plot_file, call = call)
+  opt <- .check_ci_args(method, level, n_match, conf_level, delimname, plot_file, reps, call = call)
 
   span <- .check_overlap(dna, arg = "dna")
   d_obs <- dist_fun(dna)
@@ -175,44 +161,123 @@ NULL
   for (r in seq_len(reps)) {
     b <- .boot_draw(x0, span, block, dist_fun = dist_fun, call = call)
     discarded <- discarded + b$discarded
-    # the messages of a method would come once per replicate: messages are
-    # dropped, and each distinct warning is given once, with its number
-    msg <- character(0)
-    f <- withCallingHandlers(
-      fit(b$dna, b$dist, o$threshold),
-      message = function(m) invokeRestart("muffleMessage"),
-      warning = function(w) {
-        # its first line; the bullets below it are advice
-        msg <<- c(msg, strsplit(conditionMessage(w), "\n")[[1L]][1L])
-        invokeRestart("muffleWarning")
-      })
-    warned <- c(warned, unique(msg))
-    thr_boot[r] <- f$threshold
-    boot[[r]] <- unname(f$group[match(labs, names(f$group))])
+    f <- .fit_quietly(fit(b$dna, b$dist, o$threshold))
+    warned <- c(warned, f$warnings)
+    thr_boot[r] <- f$value$threshold
+    boot[[r]] <- unname(f$value$group[match(labs, names(f$value$group))])
   }
   .warn_discarded(discarded, kept = reps)
-  if (length(warned)) {
-    tab <- sort(table(warned), decreasing = TRUE)
-    txt <- .cli_esc(paste0(as.vector(tab), " of ", reps, ": ", names(tab)))
-    cli::cli_warn(c("Warnings in the delimitation of the bootstrap alignments:",
-                    stats::setNames(utils::head(txt, 5L), rep("i", min(5L, length(txt))))))
-  }
+  .warn_replicates(warned, reps, "bootstrap alignments")
 
+  out <- .ci_summary(labs, unname(obs), boot, opt, plot = plot, title = title,
+                     threshold = c(o$threshold, thr_boot), thr_name = thr_name, refit = refit,
+                     data_name = "alignment", boot_name = "bootstrap alignments")
+  attr(out, "block") <- block
+  attr(out, "discarded") <- discarded
+  out
+}
+
+
+#' Check the arguments common to all the bootstraps of delimitations
+#'
+#' @param method Consensus method, `NULL` if not given by the user.
+#' @param reps Number of replicates.
+#' @param arg Name of the argument of the consensus method.
+#' @return A list with the checked values.
+#' @keywords internal
+#' @noRd
+.check_ci_args <- function(method, level, n_match, conf_level, delimname, plot_file, reps,
+                           arg = "method", call = rlang::caller_env()) {
+  if (is.null(method)) method <- if (is.null(n_match)) "frequency" else "majority"
+  method <- rlang::arg_match0(method, c("frequency", "majority", "loose", "greedy", "adams"),
+                              arg_nm = arg, error_call = call)
+  level <- match.arg(level, c("support", "fine", "coarse"))
+  if (method == "majority") {
+    if (is.null(n_match)) n_match <- floor(reps / 2) + 1L
+    n_match <- .check_count(n_match, "n_match", min = 1L, max = reps, call = call)
+  } else if (!is.null(n_match)) {
+    cli::cli_warn("{.arg n_match} is only used by {.code {arg} = \"majority\"}, and is ignored.")
+    n_match <- NULL
+  }
+  if (!is.numeric(conf_level) || length(conf_level) != 1L || is.na(conf_level) ||
+      conf_level <= 0 || conf_level >= 1) {
+    cli::cli_abort("{.arg conf_level} must be one number between 0 and 1.", call = call)
+  }
+  if (!is.character(delimname) || length(delimname) != 1L || is.na(delimname) ||
+      delimname %in% c("labels", "")) {
+    cli::cli_abort("{.arg delimname} must be one name other than {.val labels}.", call = call)
+  }
+  list(method = method, level = level, n_match = n_match, conf_level = conf_level,
+       delimname = delimname, plot_file = .check_plot_file(plot_file, call = call))
+}
+
+
+#' Delimit one bootstrap replicate without its messages and warnings
+#'
+#' They would come once per replicate: messages are dropped, and the first
+#' lines of the warnings returned (the bullets below them are advice).
+#' @return A list with `value` and `warnings`.
+#' @keywords internal
+#' @noRd
+.fit_quietly <- function(expr) {
+  msg <- character(0)
+  value <- withCallingHandlers(
+    expr,
+    message = function(m) invokeRestart("muffleMessage"),
+    warning = function(w) {
+      msg <<- c(msg, strsplit(conditionMessage(w), "\n")[[1L]][1L])
+      invokeRestart("muffleWarning")
+    })
+  list(value = value, warnings = unique(msg))
+}
+
+
+#' Give each distinct warning of the replicates once, with its number
+#' @keywords internal
+#' @noRd
+.warn_replicates <- function(warned, reps, boot_name) {
+  if (!length(warned)) return(invisible(NULL))
+  tab <- sort(table(warned), decreasing = TRUE)
+  txt <- .cli_esc(paste0(as.vector(tab), " of ", reps, ": ", names(tab)))
+  cli::cli_warn(c("Warnings in the delimitation of the {boot_name}:",
+                  stats::setNames(utils::head(txt, 5L), rep("i", min(5L, length(txt))))))
+}
+
+
+#' Consensus, numbers of groups, support and figure of bootstrap delimitations
+#'
+#' @param labs Sample labels.
+#' @param obs Groups of the samples in the delimitation of the data, or
+#'   `NULL` if there is none: the support is then that of the consensus.
+#' @param boot List of the groups of the samples in each replicate.
+#' @param opt Result of `.check_ci_args()`.
+#' @param threshold Thresholds of the data (if delimited) and the replicates.
+#' @param title,thr_name Names of the method and of its threshold, for print.
+#' @param refit Is the threshold found again for each replicate?
+#' @param data_name,boot_name Names of the data and the replicates, for print.
+#' @return See `locmin_ci()`.
+#' @keywords internal
+#' @noRd
+.ci_summary <- function(labs, obs, boot, opt, plot, title, threshold, thr_name, refit,
+                        data_name, boot_name) {
+  reps <- length(boot)
+  has_obs <- !is.null(obs)
   # one table, so that join_delim() names every group the same way
   boot_names <- paste0("boot_", seq_len(reps))
   names(boot) <- boot_names
-  wide <- tibble::tibble(labels = labs, observed = unname(obs), !!!boot)
+  all_names <- c(if (has_obs) "observed", boot_names)
+  wide <- tibble::tibble(labels = labs, !!!c(if (has_obs) list(observed = obs), boot))
   joined <- join_delim(wide)
-  # numbered from the groups of the alignment, then those of the replicates
-  old <- unique(unlist(joined[, c("observed", boot_names)], use.names = FALSE))
+  # numbered from the groups of the data, then those of the replicates
+  old <- unique(unlist(joined[, all_names], use.names = FALSE))
   joined[-1L] <- lapply(joined[-1L], function(g) paste0("sp", match(g, old)))
   reps_tbl <- joined[, c("labels", boot_names)]
 
-  cons <- suppressMessages(delim_consensus(reps_tbl, n_match = n_match, method = method, level = level))
+  cons <- suppressMessages(delim_consensus(reps_tbl, n_match = opt$n_match, method = opt$method, level = opt$level))
   consensus <- cons$consensus[match(joined$labels, cons$labels)]
   # "adams" makes and names groups of its own: give those that a
   # delimitation has their name there, and the others new names
-  if (method == "adams") {
+  if (opt$method == "adams") {
     set_of <- function(g) vapply(split(joined$labels, g), function(m) paste(sort(m), collapse = "\r"), "")
     known <- unlist(lapply(unname(as.list(joined[-1L])), set_of))
     sets <- set_of(consensus)
@@ -222,42 +287,43 @@ NULL
   }
 
   # numbers of groups
-  counts <- vapply(joined[, c("observed", boot_names)], function(x) length(unique(x)), integer(1))
-  bc <- counts[-1L]
+  counts <- vapply(joined[, all_names], function(x) length(unique(x)), integer(1))
+  bc <- counts[boot_names]
+  conf_level <- opt$conf_level
   q <- stats::quantile(bc, c((1 - conf_level) / 2, 1 - (1 - conf_level) / 2), names = FALSE, type = 1)
-  count_summary <- tibble::tibble(observed = counts[[1L]], mean = mean(bc), median = stats::median(bc),
+  count_summary <- tibble::tibble(observed = if (has_obs) counts[[1L]] else NA_integer_, mean = mean(bc), median = stats::median(bc),
                                   sd = stats::sd(bc), lower = q[1], upper = q[2],
                                   min = min(bc), max = max(bc), conf_level = conf_level)
 
   # support of groups and samples
-  sup <- .group_support(joined$labels, joined$observed, consensus, reps_tbl[, boot_names])
+  sup <- .group_support(joined$labels, if (has_obs) joined$observed, consensus, reps_tbl[, boot_names])
 
-  out_name_c <- paste0(delimname, "_consensus")
-  out <- tibble::tibble(labels = joined$labels, !!delimname := joined$observed,
-                        !!out_name_c := consensus)
+  out <- tibble::tibble(labels = joined$labels)
+  if (has_obs) out[[opt$delimname]] <- joined$observed
+  out[[paste0(opt$delimname, "_consensus")]] <- consensus
+  words <- c(title = title, threshold = thr_name, refit = if (refit) "yes" else "no",
+             data = data_name, replicates = boot_name)
 
   fig <- NULL
-  if (isTRUE(plot) || !is.null(plot_file)) {
-    fig <- .delim_ci_plot(counts, count_summary, sup$groups, title)
+  if (isTRUE(plot) || !is.null(opt$plot_file)) {
+    shown <- if (has_obs) sup$groups[sup$groups$observed, ] else sup$groups
+    fig <- .delim_ci_plot(bc, count_summary, shown, words)
     if (isTRUE(plot) && !is.null(fig)) print(fig)
-    if (!is.null(plot_file)) .save_delim_ci_plot(fig, plot_file, sum(sup$groups$observed))
+    if (!is.null(opt$plot_file)) .save_delim_ci_plot(fig, opt$plot_file, nrow(shown))
   }
 
   class(out) <- c("delim_ci", class(out))
-  attr(out, "counts") <- stats::setNames(as.integer(counts), c("observed", boot_names))
+  attr(out, "counts") <- stats::setNames(as.integer(counts), all_names)
   attr(out, "count_summary") <- count_summary
   attr(out, "group_support") <- sup$groups
   attr(out, "sample_support") <- sup$samples
   attr(out, "replicates") <- reps_tbl
-  attr(out, "threshold") <- stats::setNames(c(o$threshold, thr_boot), c("observed", boot_names))
-  attr(out, "method") <- method
-  attr(out, "n_match") <- n_match
+  attr(out, "threshold") <- stats::setNames(threshold, all_names)
+  attr(out, "method") <- opt$method
+  attr(out, "n_match") <- opt$n_match
   attr(out, "reps") <- reps
-  attr(out, "block") <- block
-  attr(out, "discarded") <- discarded
   attr(out, "plot") <- fig
-  attr(out, "delimitation") <- c(title = title, threshold = thr_name,
-                                 refit = if (refit) "yes" else "no")
+  attr(out, "delimitation") <- words
   out
 }
 
@@ -324,7 +390,8 @@ NULL
 #'
 #' @param labels Sample labels.
 #' @param observed,consensus Group names of the samples (`NA` allowed in
-#'   `consensus`), named as in `boot` (from `join_delim()`).
+#'   `consensus`), named as in `boot` (from `join_delim()`). If `observed` is
+#'   `NULL`, the support of a sample is that of its consensus group.
 #' @param boot Data frame of bootstrap partitions, one column each.
 #' @return A list with the tibbles `groups` and `samples`.
 #' @keywords internal
@@ -332,6 +399,7 @@ NULL
 .group_support <- function(labels, observed, consensus, boot) {
   boot <- as.data.frame(boot)
   reps <- ncol(boot)
+  ref <- if (is.null(observed)) consensus else observed
   groups <- unique(c(observed, stats::na.omit(consensus)))
   # members of each group, from whichever partition has it
   members <- lapply(groups, function(g) {
@@ -348,7 +416,7 @@ NULL
   jac <- numeric(length(groups))
   s_found <- numeric(n)
   s_jac <- numeric(n)
-  obs_i <- match(observed, groups)
+  ref_i <- match(ref, groups)
   for (r in seq_len(reps)) {
     b <- boot[[r]]
     found <- found + (groups %in% b)
@@ -358,50 +426,55 @@ NULL
       tab <- table(b[idx[[k]]])
       max(tab / (size[[k]] + bsize[names(tab)] - tab))
     }, numeric(1))
-    # each sample: its observed group against its bootstrap group
-    s_found <- s_found + (b == observed)
-    inter <- table(observed, b)
-    a_i <- match(observed, rownames(inter))
+    # each sample: its group against its bootstrap group
+    s_found <- s_found + (b == ref)
+    inter <- table(ref, b)
+    a_i <- match(ref, rownames(inter))
     b_i <- match(b, colnames(inter))
     nab <- inter[cbind(a_i, b_i)]
-    s_jac <- s_jac + nab / (size[obs_i] + as.vector(bsize[b]) - nab)
+    s_jac <- s_jac + nab / (size[ref_i] + as.vector(bsize[b]) - nab)
   }
   grp <- tibble::tibble(group = groups, n = unname(size), support = found / reps,
                         jaccard = jac / reps, observed = groups %in% observed,
                         consensus = groups %in% consensus)
   grp <- grp[order(!grp$observed, -grp$support, -grp$n), ]
-  smp <- tibble::tibble(labels = labels, group = observed, consensus = consensus,
+  smp <- tibble::tibble(labels = labels, group = ref, consensus = consensus,
                         support = s_found / reps, jaccard = unname(s_jac) / reps)
   list(groups = grp, samples = smp)
 }
 
 
-#' Figure of the result of .delim_ci()
+#' Figure of the result of .ci_summary()
+#'
+#' @param bc Numbers of groups of the replicates.
+#' @param g Support of the groups to draw.
+#' @param words Names of the method and the data.
 #' @keywords internal
 #' @noRd
-.delim_ci_plot <- function(counts, count_summary, groups, title) {
+.delim_ci_plot <- function(bc, count_summary, g, words) {
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
     cli::cli_inform("Install {.pkg ggplot2} to draw the bootstrap of a delimitation.")
     return(NULL)
   }
-  bc <- tibble::tibble(groups = counts[-1L])
+  bc <- tibble::tibble(groups = bc)
   cs <- count_summary
+  has_obs <- !is.na(cs$observed)
+  data_name <- paste0(toupper(substr(words[["data"]], 1, 1)), substring(words[["data"]], 2))
   p1 <- ggplot2::ggplot(bc, ggplot2::aes(x = .data$groups)) +
     ggplot2::annotate("rect", xmin = cs$lower - 0.5, xmax = cs$upper + 0.5,
                       ymin = -Inf, ymax = Inf, fill = "grey85") +
     ggplot2::geom_bar(fill = "grey35", width = 0.8) +
-    ggplot2::geom_vline(xintercept = cs$observed, colour = "#C0392B", linewidth = 0.8) +
+    (if (has_obs) ggplot2::geom_vline(xintercept = cs$observed, colour = "#C0392B", linewidth = 0.8)) +
     ggplot2::scale_x_continuous(breaks = function(l) {
       b <- pretty(l)
       b[b == round(b)]
     }) +
     ggplot2::labs(x = "Number of groups", y = "Bootstrap delimitations",
                   title = "Number of groups",
-                  subtitle = paste0("Alignment: ", cs$observed, " (line); ",
+                  subtitle = paste0(if (has_obs) paste0(data_name, ": ", cs$observed, " (line); "),
                                     round(100 * cs$conf_level), "% interval ", cs$lower, "-", cs$upper,
                                     " (shaded)")) +
     ggplot2::theme_minimal()
-  g <- groups[groups$observed, ]
   g$label <- factor(paste0(g$group, " (", g$n, ")"), levels = rev(paste0(g$group, " (", g$n, ")")))
   g$in_consensus <- ifelse(g$consensus, "in the consensus", "not in the consensus")
   p2 <- ggplot2::ggplot(g, ggplot2::aes(y = .data$label)) +
@@ -411,12 +484,12 @@ NULL
                                           "not in the consensus" = "grey70"), name = NULL) +
     ggplot2::scale_x_continuous(limits = c(0, 1)) +
     ggplot2::labs(x = "Support (bars) and mean Jaccard (points)", y = "Group (samples)",
-                  title = "Groups of the alignment") +
+                  title = paste("Groups of the", if (has_obs) words[["data"]] else "consensus")) +
     ggplot2::theme_minimal() +
     ggplot2::theme(legend.position = "bottom")
   if (requireNamespace("patchwork", quietly = TRUE)) {
     return(patchwork::wrap_plots(p1, p2, ncol = 2) +
-             patchwork::plot_annotation(title = title))
+             patchwork::plot_annotation(title = words[["title"]]))
   }
   list(counts = p1, support = p2)
 }
@@ -496,22 +569,28 @@ print.delim_ci <- function(x, ...) {
   gs <- attr(x, "group_support")
   ss <- attr(x, "sample_support")
   # after a change of rows or columns the summaries no longer describe the table
-  if (is.null(cs) || is.null(gs) || ncol(x) != 3L || !identical(x$labels, ss$labels)) {
+  has_obs <- !is.null(cs) && !is.na(cs$observed)
+  if (is.null(cs) || is.null(gs) || ncol(x) != 2L + has_obs || !identical(x$labels, ss$labels)) {
     class(x) <- setdiff(class(x), "delim_ci")
     print(x, ...)
     return(invisible(x))
   }
   reps <- attr(x, "reps")
-  og <- gs[gs$observed, ]
   info <- attr(x, "delimitation")
+  one <- info[["data"]]
+  many <- info[["replicates"]]
+  each <- sub("s$", "", many)
   thr <- attr(x, "threshold")
-  cli::cat_line(info[["title"]], " with ", reps, " bootstrap alignments")
-  cli::cat_line("  Threshold: ", info[["threshold"]], " ", signif(thr[[1L]], 4),
+  thr_boot <- if (has_obs) thr[-1L] else thr
+  cli::cat_line(info[["title"]], " with ", reps, " ", many)
+  cli::cat_line("  Threshold: ", info[["threshold"]], " ",
                 if (info[["refit"]] == "yes")
-                  paste0(" in the alignment; found again for each bootstrap alignment, ",
-                         signif(min(thr[-1L]), 4), "-", signif(max(thr[-1L]), 4))
-                else ", the same for every bootstrap alignment")
-  cli::cat_line("  Groups: ", cs$observed, " in the alignment; bootstrap mean ", round(cs$mean, 1),
+                  paste0(if (has_obs) paste0(signif(thr[[1L]], 4), " in the ", one, "; "),
+                         "found again for each ", each, ", ",
+                         signif(min(thr_boot), 4), " to ", signif(max(thr_boot), 4))
+                else paste0(signif(thr[[1L]], 4), ", the same for every ", each))
+  cli::cat_line("  Groups: ", if (has_obs) paste0(cs$observed, " in the ", one, "; "),
+                "bootstrap mean ", round(cs$mean, 1),
                 ", median ", cs$median, ", SD ", round(cs$sd, 1))
   cli::cat_line("    ", round(100 * cs$conf_level), "% interval ", cs$lower, "-", cs$upper,
                 ", range ", cs$min, "-", cs$max)
@@ -524,7 +603,8 @@ print.delim_ci <- function(x, ...) {
     cli::cat_line("    support of its groups ", round(100 * min(cg$support)), "-",
                   round(100 * max(cg$support)), "%; ", sum(cg$support > 0.5), " in more than half")
   }
-  cli::cat_line("  Support of the ", nrow(og), " groups of the alignment: ",
+  og <- if (has_obs) gs[gs$observed, ] else gs
+  cli::cat_line("  Support of the ", nrow(og), " groups of the ", if (has_obs) one else "consensus", ": ",
                 sum(og$support >= 0.95), " at 95% or more, ", sum(og$support >= 0.7),
                 " at 70% or more, ", sum(og$support >= 0.5), " at 50% or more")
   cli::cat_line("  Mean Jaccard: ", sum(og$jaccard >= 0.75), " stable (0.75 or more), ",

@@ -193,7 +193,8 @@ Hennig C. 2007. Cluster-wise assessment of cluster stability.
 \seealso{
 \link{distance_ci} for the same analysis with ABGD, ASAP, TCS,
 K/theta and RESL; \code{\link[=locmin_tbl]{locmin_tbl()}}, \code{\link[=boot_dna]{boot_dna()}}, \code{\link[=delim_consensus]{delim_consensus()}},
-\code{\link[=delim_autoplot]{delim_autoplot()}}, \link{confidence_intervals} for GMYC, bGMYC and mPTP.
+\code{\link[=delim_autoplot]{delim_autoplot()}}, \code{\link[=mptp_ci]{mptp_ci()}} for PTP and mPTP on bootstrap
+trees, \link{confidence_intervals} for GMYC and bGMYC.
 }
 \author{
 Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
