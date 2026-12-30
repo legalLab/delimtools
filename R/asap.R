@@ -73,7 +73,8 @@
 # =============================================================================
 
 #' @keywords internal
-.read_aligned_dna <- function(x, arg = "x") {
+# hint: further bullets for the "not aligned" error (cli markup)
+.read_aligned_dna <- function(x, arg = "x", hint = NULL) {
   if (!requireNamespace("ape", quietly = TRUE))
     cli::cli_abort("Package {.pkg ape} is required.", call = NULL)
 
@@ -101,13 +102,24 @@
     x <- tryCatch(
       as.matrix(x),
       error = function(e)
-        cli::cli_abort("Sequences in {.arg {arg}} are not aligned (they differ in length).",
+        cli::cli_abort(c("Sequences in {.arg {arg}} are not aligned (they differ in length).", hint),
                        call = NULL)
     )
   }
   if (is.null(rownames(x)))
     rownames(x) <- paste0("seq", seq_len(nrow(x)))
   x
+}
+
+
+#' Distances of asap() for an alignment
+#' @keywords internal
+#' @noRd
+.asap_dist <- function(x, model = "simple", pairwise.deletion = TRUE) {
+  mat <- if (model == "simple") .dist_simple(x)
+         else as.matrix(ape::dist.dna(x, model = model, pairwise.deletion = pairwise.deletion))
+  mat[!is.finite(mat)] <- 0
+  mat
 }
 
 
@@ -246,13 +258,7 @@ asap <- function(x,
   } else {
     x <- input$dna
     if (is.null(len_seq)) len_seq <- ncol(x)
-    if (model == "simple") {
-      mat <- .dist_simple(x)
-    } else {
-      mat <- as.matrix(
-        ape::dist.dna(x, model = model, pairwise.deletion = pairwise.deletion)
-      )
-    }
+    mat <- .asap_dist(x, model, pairwise.deletion)
   }
 
   mat[!is.finite(mat)] <- 0
