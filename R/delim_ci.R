@@ -256,16 +256,17 @@ NULL
 #' @param title,thr_name Names of the method and of its threshold, for print.
 #' @param refit Is the threshold found again for each replicate?
 #' @param data_name,boot_name Names of the data and the replicates, for print.
+#' @param index Numbers of the replicates, for their names.
 #' @return See `locmin_ci()`.
 #' @keywords internal
 #' @noRd
 .ci_summary <- function(labs, obs, boot, opt, plot, title, threshold, thr_name, refit,
-                        data_name, boot_name) {
+                        data_name, boot_name, index = seq_along(boot)) {
   reps <- length(boot)
   has_obs <- !is.null(obs)
   # one table, so that join_delim() names every group the same way
   kind <- sub(" .*", "", boot_name)
-  boot_names <- paste0(if (kind == "posterior") "post_" else "boot_", seq_len(reps))
+  boot_names <- paste0(if (kind == "posterior") "post_" else "boot_", index)
   names(boot) <- boot_names
   all_names <- c(if (has_obs) "observed", boot_names)
   wide <- tibble::tibble(labels = labs, !!!c(if (has_obs) list(observed = obs), boot))

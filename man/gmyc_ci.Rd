@@ -20,6 +20,7 @@ bgmyc_ci(
   t2 = NULL,
   scale = c(20, 10, 5),
   start = c(1, 0.5, 50),
+  n_trees = Inf,
   haps = NULL,
   consensus = c("frequency", "majority", "loose", "greedy", "adams"),
   level = c("support", "fine", "coarse"),
@@ -37,6 +38,7 @@ gmyc_ci(
   pvalue = 0.05,
   interval = c(0, 5),
   tol = 1e-06,
+  n_trees = Inf,
   haps = NULL,
   consensus = c("frequency", "majority", "loose", "greedy", "adams"),
   level = c("support", "fine", "coarse"),
@@ -63,6 +65,10 @@ of the groups of the consensus.}
 \item{mcmc, burnin, thinning, py1, py2, pc1, pc2, t1, t2, scale, start}{The MCMC of
 each tree, its priors, proposals and starting values, with the defaults
 of \code{\link[=bgmyc]{bgmyc()}}.}
+
+\item{n_trees}{Largest number of posterior trees to analyse. Default \code{Inf}:
+all of them. If \code{posterior} has more than \code{n_trees}, this number of them,
+regularly spaced along it, is used: with 100, every 10th of 1000 trees.}
 
 \item{haps}{Optional. Labels to keep.}
 
@@ -113,8 +119,8 @@ except \code{block} and \code{discarded}: \code{counts} (its value \code{observe
 \code{tree}), \code{count_summary}, \code{group_support}, \code{sample_support}, \code{replicates},
 \code{threshold} (the threshold times for \code{gmyc_ci()}, \code{ppcutoff} for
 \code{bgmyc_ci()}), \code{method} (that of the consensus), \code{n_match}, \code{reps} and
-\code{plot}. The posterior trees are named \code{post_1}, \code{post_2}, ... Without
-\code{tree}, \code{observed} is missing from \code{counts} and \code{threshold}, and is \code{NA}
+\code{plot}. The posterior trees are named \code{post_1}, \code{post_2}, ..., by their
+position in \code{posterior}, also when they are a sample of it. Without \code{tree}, \code{observed} is missing from \code{counts} and \code{threshold}, and is \code{NA}
 in \code{count_summary}; the groups of \code{group_support} and \code{sample_support} are
 those of the consensus.
 
@@ -134,9 +140,17 @@ too, and compared with the posterior.
 The numbers of groups, the consensus, the support and the mean Jaccard
 similarity of the groups, and the figure, are those of \code{\link[=locmin_ci]{locmin_ci()}},
 whose help page explains them; the replicates here are the posterior
-trees, estimated outside R, instead of resampled alignments. All the trees
-given are used. The support of a group is thus the proportion of the
-posterior trees in whose delimitation it is found.
+trees, estimated outside R, instead of resampled alignments. The support of
+a group is thus the proportion of the posterior trees analysed in whose
+delimitation it is found.
+
+\strong{Sampling.} All the posterior trees are analysed by default. If there are
+more than \code{n_trees}, a regularly spaced sample is, with a message. It
+covers the whole posterior, and its trees are less autocorrelated than
+consecutive ones. With 1000 trees and \code{n_trees = 100}, they are trees 10,
+20, ..., 1000; if the number of trees is not a multiple of \code{n_trees}, the
+spacing is as even as possible.
+The trees left out are not checked.
 
 \strong{Trees.} They must be ultrametric, rooted, with branch lengths, of the
 same tips, and without polytomies (see \link[ape:multi2di]{multi2di}); if not,

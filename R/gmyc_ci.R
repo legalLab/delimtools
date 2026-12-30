@@ -24,6 +24,9 @@
 #'   whose test is not significant is taken as one group. Use 1 to keep the
 #'   groups of every tree.
 #' @param interval,tol See [gmyc()].
+#' @param n_trees Largest number of posterior trees to analyse. Default `Inf`:
+#'   all of them. If `posterior` has more than `n_trees`, this number of them,
+#'   regularly spaced along it, is used: with 100, every 10th of 1000 trees.
 #' @param consensus,level The consensus of the posterior delimitations
 #'   (`method` of [delim_consensus()]), and how nested groups are resolved.
 #'   Default to `"frequency"` and `"support"`, as there.
@@ -40,9 +43,17 @@
 #' The numbers of groups, the consensus, the support and the mean Jaccard
 #' similarity of the groups, and the figure, are those of [locmin_ci()],
 #' whose help page explains them; the replicates here are the posterior
-#' trees, estimated outside R, instead of resampled alignments. All the trees
-#' given are used. The support of a group is thus the proportion of the
-#' posterior trees in whose delimitation it is found.
+#' trees, estimated outside R, instead of resampled alignments. The support of
+#' a group is thus the proportion of the posterior trees analysed in whose
+#' delimitation it is found.
+#'
+#' **Sampling.** All the posterior trees are analysed by default. If there are
+#' more than `n_trees`, a regularly spaced sample is, with a message. It
+#' covers the whole posterior, and its trees are less autocorrelated than
+#' consecutive ones. With 1000 trees and `n_trees = 100`, they are trees 10,
+#' 20, ..., 1000; if the number of trees is not a multiple of `n_trees`, the
+#' spacing is as even as possible.
+#' The trees left out are not checked.
 #'
 #' **Trees.** They must be ultrametric, rooted, with branch lengths, of the
 #' same tips, and without polytomies (see [multi2di][ape::multi2di]); if not,
@@ -78,8 +89,8 @@
 #' `tree`), `count_summary`, `group_support`, `sample_support`, `replicates`,
 #' `threshold` (the threshold times for `gmyc_ci()`, `ppcutoff` for
 #' `bgmyc_ci()`), `method` (that of the consensus), `n_match`, `reps` and
-#' `plot`. The posterior trees are named `post_1`, `post_2`, ... Without
-#' `tree`, `observed` is missing from `counts` and `threshold`, and is `NA`
+#' `plot`. The posterior trees are named `post_1`, `post_2`, ..., by their
+#' position in `posterior`, also when they are a sample of it. Without `tree`, `observed` is missing from `counts` and `threshold`, and is `NA`
 #' in `count_summary`; the groups of `group_support` and `sample_support` are
 #' those of the consensus.
 #'
@@ -118,7 +129,7 @@
 #'
 #' @export
 gmyc_ci <- function(posterior, tree = NULL, method = "single", pvalue = 0.05,
-                    interval = c(0, 5), tol = 1e-6, haps = NULL,
+                    interval = c(0, 5), tol = 1e-6, n_trees = Inf, haps = NULL,
                     consensus = c("frequency", "majority", "loose", "greedy", "adams"),
                     level = c("support", "fine", "coarse"),
                     n_match = NULL, conf_level = 0.95, plot = TRUE,
@@ -142,7 +153,7 @@ gmyc_ci <- function(posterior, tree = NULL, method = "single", pvalue = 0.05,
     if (!passed) group[] <- 1L
     list(group = group, threshold = g$threshold.time[[best]], passed = passed)
   }
-  .posterior_ci(posterior, tree, fit, haps, consensus, level, n_match, conf_level,
+  .posterior_ci(posterior, tree, fit, n_trees, haps, consensus, level, n_match, conf_level,
                 plot, delimname, plot_file, title = "GMYC", thr_name = "time",
                 refit = TRUE, tol = tol)
 }
@@ -157,15 +168,22 @@ gmyc_ci <- function(posterior, tree = NULL, method = "single", pvalue = 0.05,
 #' @return See `gmyc_ci()`.
 #' @keywords internal
 #' @noRd
-.posterior_ci <- function(posterior, tree, fit, haps, consensus, level, n_match,
+.posterior_ci <- function(posterior, tree, fit, n_trees, haps, consensus, level, n_match,
                           conf_level, plot, delimname, plot_file, title, thr_name,
                           refit, tol, tips = FALSE, call = rlang::caller_env()) {
+  n_trees <- .check_n_trees(n_trees, call = call)
   first <- "The posterior trees are the first argument, {.arg posterior}, and the point estimate is {.arg tree}."
   post <- .read_ci_trees(posterior, "posterior", call = call)
   reps <- length(post)
   if (reps < 2L) {
     cli::cli_abort(c("{.arg posterior} must have two or more trees.", "x" = "It has {reps}.",
                      "i" = first), call = call)
+  }
+  index <- .spaced(reps, n_trees)
+  if (length(index) < reps) {
+    cli::cli_inform("Using {length(index)} of the {reps} posterior trees, regularly spaced.")
+    post <- post[index]
+    reps <- length(post)
   }
   est <- NULL
   if (!is.null(tree)) {
@@ -176,7 +194,7 @@ gmyc_ci <- function(posterior, tree = NULL, method = "single", pvalue = 0.05,
     }
   }
   .check_ci_trees(post, est, name = "posterior tree", needs = "ultrametric trees", ultrametric = tol,
-                  long_tips = tips, call = call)
+                  long_tips = tips, index = index, call = call)
   opt <- .check_ci_args(consensus, level, n_match, conf_level, delimname, plot_file, reps,
                         arg = "consensus", call = call)
   labs <- if (is.null(est)) post[[1L]]$tip.label else est[[1L]]$tip.label
@@ -201,7 +219,16 @@ gmyc_ci <- function(posterior, tree = NULL, method = "single", pvalue = 0.05,
   pick <- function(f) unname(f$group[labs])
   .ci_summary(labs, if (!is.null(o)) pick(o), lapply(res, pick), opt, plot = plot,
               title = title, threshold = c(o$threshold, vapply(res, function(f) f$threshold, 0)),
-              thr_name = thr_name, refit = refit, data_name = "tree", boot_name = "posterior trees")
+              thr_name = thr_name, refit = refit, data_name = "tree", boot_name = "posterior trees", index = index)
+}
+
+
+#' Positions of `size` regularly spaced elements out of `n`, the last included
+#' @keywords internal
+#' @noRd
+.spaced <- function(n, size) {
+  if (n <= size) return(seq_len(n))
+  as.integer(floor(seq_len(size) * n / size + 1e-9))
 }
 
 

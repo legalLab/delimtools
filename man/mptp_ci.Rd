@@ -10,6 +10,7 @@ mptp_ci(
   tree = NULL,
   method = c("multi", "single"),
   minbr = 1e-04,
+  n_trees = Inf,
   haps = NULL,
   consensus = c("frequency", "majority", "loose", "greedy", "adams"),
   level = c("support", "fine", "coarse"),
@@ -26,6 +27,7 @@ ptp_ci(
   tree = NULL,
   method = c("single", "multi"),
   minbr = 1e-04,
+  n_trees = Inf,
   haps = NULL,
   consensus = c("frequency", "majority", "loose", "greedy", "adams"),
   level = c("support", "fine", "coarse"),
@@ -58,6 +60,10 @@ ignored (see \code{\link[=mptp]{mptp()}}). A number, used for every tree (defaul
 \code{NULL}, the smallest tip-to-tip distance in \code{tree} (\code{\link[=min_brlen]{min_brlen()}}), used
 for every tree and reported in a message; or \code{"multiple"}, the smallest
 tip-to-tip distance of each tree.}
+
+\item{n_trees}{Largest number of bootstrap trees to analyse. Default \code{Inf}:
+all of them. If \code{bootstraps} has more than \code{n_trees}, the first \code{n_trees}
+are used.}
 
 \item{haps}{Optional. Labels to keep.}
 
@@ -122,7 +128,9 @@ The numbers of groups, the consensus, the support and the mean Jaccard
 similarity of the groups, and the figure, are those of \code{\link[=locmin_ci]{locmin_ci()}},
 whose help page explains them; the replicates here are the bootstrap
 trees, estimated outside R, instead of resampled alignments. All the
-trees given are used.
+trees given are used, or the first \code{n_trees}, with a message: bootstrap
+trees are independent of each other, so the first are as good a sample as
+any. The trees left out are not checked.
 
 \strong{Trees.} They must be phylograms, with branch lengths in substitutions
 per site, of the same tips, and without polytomies (see

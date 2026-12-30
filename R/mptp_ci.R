@@ -28,6 +28,9 @@
 #'   `NULL`, the smallest tip-to-tip distance in `tree` ([min_brlen()]), used
 #'   for every tree and reported in a message; or `"multiple"`, the smallest
 #'   tip-to-tip distance of each tree.
+#' @param n_trees Largest number of bootstrap trees to analyse. Default `Inf`:
+#'   all of them. If `bootstraps` has more than `n_trees`, the first `n_trees`
+#'   are used.
 #' @param haps Optional. Labels to keep.
 #' @param consensus,level The consensus of the bootstrap delimitations
 #'   (`method` of [delim_consensus()]), and how nested groups are resolved.
@@ -48,7 +51,9 @@
 #' similarity of the groups, and the figure, are those of [locmin_ci()],
 #' whose help page explains them; the replicates here are the bootstrap
 #' trees, estimated outside R, instead of resampled alignments. All the
-#' trees given are used.
+#' trees given are used, or the first `n_trees`, with a message: bootstrap
+#' trees are independent of each other, so the first are as good a sample as
+#' any. The trees left out are not checked.
 #'
 #' **Trees.** They must be phylograms, with branch lengths in substitutions
 #' per site, of the same tips, and without polytomies (see
@@ -110,7 +115,7 @@
 #'
 #' @export
 mptp_ci <- function(bootstraps, tree = NULL, method = c("multi", "single"),
-                    minbr = 0.0001, haps = NULL,
+                    minbr = 0.0001, n_trees = Inf, haps = NULL,
                     consensus = c("frequency", "majority", "loose", "greedy", "adams"),
                     level = c("support", "fine", "coarse"),
                     n_match = NULL, conf_level = 0.95, plot = TRUE,
@@ -130,12 +135,18 @@ mptp_ci <- function(bootstraps, tree = NULL, method = c("multi", "single"),
                      "i" = "Give {.arg tree}, a number, or {.val multiple}."))
   }
 
+  n_trees <- .check_n_trees(n_trees)
   boots <- .read_ci_trees(bootstraps, "bootstraps")
   reps <- length(boots)
   if (reps < 2L) {
     cli::cli_abort(c("{.arg bootstraps} must have two or more trees.",
                      "x" = "It has {reps}.",
                      "i" = "The bootstrap trees are the first argument, and the maximum likelihood tree is {.arg tree}."))
+  }
+  if (reps > n_trees) {
+    cli::cli_inform("Using the first {n_trees} of the {reps} bootstrap trees.")
+    boots <- boots[seq_len(n_trees)]
+    reps <- length(boots)
   }
   ml <- NULL
   if (!is.null(tree)) {
@@ -246,18 +257,29 @@ mptp_ci <- function(bootstraps, tree = NULL, method = c("multi", "single"),
 }
 
 
+#' Number of trees to analyse: a whole number of 2 or more, or Inf
+#' @keywords internal
+#' @noRd
+.check_n_trees <- function(n_trees, call = rlang::caller_env()) {
+  if (identical(n_trees, Inf)) return(Inf)
+  .check_count(n_trees, "n_trees", min = 2L, call = call)
+}
+
+
 #' Check that the trees can be delimited and compared
 #'
 #' @param name What each of `boots` is called.
 #' @param needs The kind of tree that the method needs.
 #' @param ultrametric `NULL`, or the tolerance if they must be ultrametric.
 #' @param long_tips Must the branches of the tips be longer than zero?
+#' @param index Numbers of `boots`, for the messages.
 #' @keywords internal
 #' @noRd
 .check_ci_trees <- function(boots, ml, name = "bootstrap tree", needs = "phylograms",
-                            ultrametric = NULL, long_tips = FALSE, call = rlang::caller_env()) {
+                            ultrametric = NULL, long_tips = FALSE, index = seq_along(boots),
+                            call = rlang::caller_env()) {
   trees <- c(ml, boots)
-  nm <- c(if (!is.null(ml)) "tree", paste(name, seq_along(boots)))
+  nm <- c(if (!is.null(ml)) "tree", paste(name, index))
   stop_if <- function(bad, problem, hint = NULL) {
     if (!any(bad)) return(invisible(NULL))
     which_bad <- nm[bad]
