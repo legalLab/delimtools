@@ -1,6 +1,7 @@
 #' Internal: precompute GMYC tree state
-
+#'
 #' @keywords internal
+#' @noRd
 .bgmyc_prep <- function(tree) {
   # convert BEAST tree read with treeio::read.beast() to a phylo object
   if (inherits(tree, "treedata"))
@@ -21,8 +22,7 @@
   if (any(tree$edge.length[tip_rows] == 0))
     cli::cli_abort("{.arg tree} contains tip branches with zero length.", call = rlang::caller_env())
 
-  bt         <- -ape::branching.times(tree)
-  bt[bt > -1e-6] <- -1e-6
+  bt         <- .node_times(tree)
   # Order by APE node number, NOT sorted by time value (required by C_gmyc_setup)
   bt_ordered <- bt[order(as.integer(names(bt)))]
 
@@ -37,8 +37,9 @@
 }
 
 #' Internal: resolve t2 bound and validate start
-
+#'
 #' @keywords internal
+#' @noRd
 .bgmyc_resolve_t2 <- function(t2, n_internal, t1, start) {
   if (is.null(t2)) t2 <- n_internal - 1L
   t2 <- min(as.integer(t2), n_internal - 1L)
@@ -49,8 +50,9 @@
 }
 
 #' Internal: build co-occurrence probability matrix from retained samples
-
+#'
 #' @keywords internal
+#' @noRd
 .bgmyc_probmat <- function(par, setup, n_tips) {
   n_samp <- nrow(par)
   if (n_samp == 0L) return(matrix(0.0, n_tips, n_tips))
@@ -69,6 +71,7 @@
 #' Native replacement for \code{bGMYC::spec.probmat()} for objects of class
 #' \code{"singlebgmyc"} (fields \code{par}, \code{tree}, \code{mrca}).
 #' @keywords internal
+#' @noRd
 .bgmyc_spec_probmat <- function(res) {
   tree   <- res$tree
   labs   <- tree$tip.label

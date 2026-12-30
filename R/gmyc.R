@@ -73,8 +73,7 @@ gmyc <- function(tree, method = "single", interval = c(0, 5),
   if (!is.logical(quiet) || length(quiet) != 1L || is.na(quiet))
     cli::cli_abort("{.arg quiet} must be {.code TRUE} or {.code FALSE}.")
 
-  bt <- -ape::branching.times(tree)
-  bt[bt > -0.000001] <- -0.000001
+  bt <- .node_times(tree)
   # Order by APE node number so C can index directly: bt_ordered[j] → C node n_tips+j-1
   bt_ordered <- bt[order(as.integer(names(bt)))]
 

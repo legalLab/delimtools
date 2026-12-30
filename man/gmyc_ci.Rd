@@ -52,7 +52,9 @@ gmyc_ci(
 \arguments{
 \item{posterior}{The posterior trees: the path to a NEXUS or Newick file
 with all of them, or a \link[ape:multiphylo]{multiPhylo} object or list of
-\code{phylo} or \code{treedata} objects. Remove the burn-in first.}
+\code{phylo} or \code{treedata} objects, such as the \code{treedataList} that
+\code{treeio::read.beast()} gives for a file with several trees. Remove the
+burn-in first.}
 
 \item{tree}{Optional. The point-estimate tree, with the same tips: the path
 to a NEXUS or Newick file, a \code{phylo} or a \code{treedata} object. Default

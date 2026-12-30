@@ -43,7 +43,7 @@ ptp_ci(
 \item{bootstraps}{The bootstrap phylograms: the path to a Newick or NEXUS file
 with all of them (such as the \code{.bootstraps} file of RAxML-NG), or a
 \link[ape:multiphylo]{multiPhylo} object or list of \code{phylo} or \code{treedata}
-objects.}
+objects, including the \code{treedataList} of \pkg{treeio}.}
 
 \item{tree}{Optional. The maximum likelihood phylogram, with the same tips:
 the path to a Newick or NEXUS file, a \code{phylo} or a \code{treedata} object. Default

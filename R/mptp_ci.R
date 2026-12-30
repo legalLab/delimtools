@@ -14,7 +14,7 @@
 #' @param bootstraps The bootstrap phylograms: the path to a Newick or NEXUS file
 #'   with all of them (such as the `.bootstraps` file of RAxML-NG), or a
 #'   [multiPhylo][ape::multiphylo] object or list of `phylo` or `treedata`
-#'   objects.
+#'   objects, including the `treedataList` of \pkg{treeio}.
 #' @param tree Optional. The maximum likelihood phylogram, with the same tips:
 #'   the path to a Newick or NEXUS file, a `phylo` or a `treedata` object. Default
 #'   `NULL`: only the bootstrap trees are analysed, and the support is that

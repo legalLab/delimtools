@@ -11,7 +11,9 @@
 #'
 #' @param posterior The posterior trees: the path to a NEXUS or Newick file
 #'   with all of them, or a [multiPhylo][ape::multiphylo] object or list of
-#'   `phylo` or `treedata` objects. Remove the burn-in first.
+#'   `phylo` or `treedata` objects, such as the `treedataList` that
+#'   `treeio::read.beast()` gives for a file with several trees. Remove the
+#'   burn-in first.
 #' @param tree Optional. The point-estimate tree, with the same tips: the path
 #'   to a NEXUS or Newick file, a `phylo` or a `treedata` object. Default
 #'   `NULL`: only the posterior trees are analysed, and the support is that

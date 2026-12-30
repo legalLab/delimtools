@@ -1837,9 +1837,25 @@
 }
 
 
+#' Times of the internal nodes of an ultrametric tree, for GMYC and bGMYC
+#'
+#' Negative, 0 being the present, and at most -1e-6. They are named by the
+#' number of the node: `ape::branching.times()` gives them in this order, but
+#' names them by the node labels, such as support values, if the tree has any.
+#' @keywords internal
+#' @noRd
+.node_times <- function(tree) {
+  bt <- -ape::branching.times(tree)
+  names(bt) <- length(tree$tip.label) + seq_along(bt)
+  bt[bt > -1e-6] <- -1e-6
+  bt
+}
+
+
 #' Internal: point-estimate partition from co-occurrence matrix
 #'
 #' @keywords internal
+#' @noRd
 .bgmyc_point <- function(probmat, tip_labels, ppcutoff, colname = "bgmyc") {
   n      <- nrow(probmat)
   parent <- seq_len(n)
