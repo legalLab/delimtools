@@ -10,13 +10,15 @@ and evolution, with particular reference to DNA barcoding.
 Molecular Ecology Resources, 12: 562-565.
 }
 \usage{
-locmin_tbl(distobj, threshold = 0.01, haps = NULL, delimname = "locmin")
+locmin_tbl(distobj, threshold = NULL, haps = NULL, delimname = "locmin")
 }
 \arguments{
 \item{distobj}{A distance object (usually from \link[ape:dist.dna]{dist.dna}).}
 
-\item{threshold}{Distance cutoff for clustering. Default of 0.01. See
-\link[spider:localMinima]{localMinima} for details.}
+\item{threshold}{Distance cutoff for clustering: \code{NULL} (default), the
+first local minimum of \code{distobj}, found by
+\link[spider:localMinima]{localMinima} and reported in a message, as in \code{\link[=locmin_ci]{locmin_ci()}}; or a number, a fixed cutoff. Up to
+0.4.3.9042 the default was 0.01.}
 
 \item{haps}{Optional. A vector of haplotypes to keep into the \link[tibble:tbl_df]{tbl_df}.}
 
@@ -34,7 +36,11 @@ class \link[tibble:tbl_df]{tbl_df}.
 determine possible thresholds for any distance matrix and \link[spider:tclust]{tclust}
 to cluster samples within a given \code{threshold} into species partitions.
 \code{locmin_tbl()} turns these inputs into a tibble which matches
-the output from \link{gmyc_tbl} and \link{bgmyc_tbl}.
+the output from \link{gmyc_tbl} and \link{bgmyc_tbl}. It forms the groups of
+\link[spider:tclust]{tclust} (single linkage of the pairs closer than
+\code{threshold}), numbered and ordered as \code{tclust()} gives them, with a
+faster union-find of its own, so \code{\link[=locmin_ci]{locmin_ci()}} can delimit many
+bootstrap alignments.
 
 \strong{Distances.} \code{locmin_tbl()} clusters the distances it is given and
 cannot check the sequences behind them. If \code{distobj} has pairs without a
