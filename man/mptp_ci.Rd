@@ -38,13 +38,13 @@ ptp_ci(
 )
 }
 \arguments{
-\item{bootstraps}{The bootstrap phylograms: the path to a Newick file
+\item{bootstraps}{The bootstrap phylograms: the path to a Newick or NEXUS file
 with all of them (such as the \code{.bootstraps} file of RAxML-NG), or a
 \link[ape:multiphylo]{multiPhylo} object or list of \code{phylo} or \code{treedata}
 objects.}
 
 \item{tree}{Optional. The maximum likelihood phylogram, with the same tips:
-the path to a Newick file, a \code{phylo} or a \code{treedata} object. Default
+the path to a Newick or NEXUS file, a \code{phylo} or a \code{treedata} object. Default
 \code{NULL}: only the bootstrap trees are analysed, and the support is that
 of the groups of the consensus.}
 
@@ -173,7 +173,7 @@ delimitation under maximum likelihood and Markov chain Monte Carlo.
 \seealso{
 \code{\link[=mptp]{mptp()}}, \code{\link[=ptp]{ptp()}}, \code{\link[=delim_consensus]{delim_consensus()}}, \code{\link[=delim_autoplot]{delim_autoplot()}};
 \code{\link[=locmin_ci]{locmin_ci()}} and \link{distance_ci} for distance-based methods,
-\link{confidence_intervals} for GMYC and bGMYC.
+\code{\link[=gmyc_ci]{gmyc_ci()}} and \code{\link[=bgmyc_ci]{bgmyc_ci()}} for GMYC and bGMYC.
 }
 \author{
 Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.

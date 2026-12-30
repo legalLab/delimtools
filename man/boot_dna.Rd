@@ -18,7 +18,7 @@ the number of bootstrap alignments discarded before it was drawn.
 }
 \description{
 \code{boot_dna()} generates a random bootstrap alignment for confidence interval estimation
-using \link{confidence_intervals}. Thus, it is meant to be an internal function of this package.
+using \code{\link[=locmin_ci]{locmin_ci()}} and the functions of \link{distance_ci}. Thus, it is meant to be an internal function of this package.
 }
 \details{
 The columns of the alignment are resampled with replacement, singly or in

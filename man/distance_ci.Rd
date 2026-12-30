@@ -227,7 +227,7 @@ attr(ci, "group_support")
 }
 \seealso{
 \code{\link[=locmin_ci]{locmin_ci()}}, \code{\link[=mptp_ci]{mptp_ci()}} for PTP and mPTP on bootstrap trees,
-\link{confidence_intervals} for GMYC and bGMYC.
+\code{\link[=gmyc_ci]{gmyc_ci()}} and \code{\link[=bgmyc_ci]{bgmyc_ci()}} for GMYC and bGMYC.
 }
 \author{
 Tomas Hrbek.

@@ -3,7 +3,8 @@
 # .ci_summary() turns the delimitations of the data and of its bootstrap
 # replicates into the result: names of the groups, consensus, numbers of
 # groups, support and figure. It is used by all of them: by mptp_ci() and
-# ptp_ci(), whose replicates are bootstrap trees, and through .delim_ci() by
+# ptp_ci(), whose replicates are bootstrap trees, by gmyc_ci() and bgmyc_ci(),
+# whose replicates are posterior trees, and through .delim_ci() by
 # the distance-based ones, locmin_ci(), abgd_ci(), asap_ci(), tcs_ci(),
 # kot_ci() and resl_ci(), whose replicates are resampled alignments.
 #
@@ -102,7 +103,7 @@
 #' Tomas Hrbek.
 #'
 #' @seealso [locmin_ci()], [mptp_ci()] for PTP and mPTP on bootstrap trees,
-#'   [confidence_intervals] for GMYC and bGMYC.
+#'   [gmyc_ci()] and [bgmyc_ci()] for GMYC and bGMYC.
 #'
 #' @examples
 #' \donttest{
@@ -263,7 +264,8 @@ NULL
   reps <- length(boot)
   has_obs <- !is.null(obs)
   # one table, so that join_delim() names every group the same way
-  boot_names <- paste0("boot_", seq_len(reps))
+  kind <- sub(" .*", "", boot_name)
+  boot_names <- paste0(if (kind == "posterior") "post_" else "boot_", seq_len(reps))
   names(boot) <- boot_names
   all_names <- c(if (has_obs) "observed", boot_names)
   wide <- tibble::tibble(labels = labs, !!!c(if (has_obs) list(observed = obs), boot))
@@ -302,7 +304,7 @@ NULL
   if (has_obs) out[[opt$delimname]] <- joined$observed
   out[[paste0(opt$delimname, "_consensus")]] <- consensus
   words <- c(title = title, threshold = thr_name, refit = if (refit) "yes" else "no",
-             data = data_name, replicates = boot_name)
+             data = data_name, replicates = boot_name, kind = kind)
 
   fig <- NULL
   if (isTRUE(plot) || !is.null(opt$plot_file)) {
@@ -469,7 +471,7 @@ NULL
       b <- pretty(l)
       b[b == round(b)]
     }) +
-    ggplot2::labs(x = "Number of groups", y = "Bootstrap delimitations",
+    ggplot2::labs(x = "Number of groups", y = paste(if (words[["kind"]] == "posterior") "Posterior" else "Bootstrap", "delimitations"),
                   title = "Number of groups",
                   subtitle = paste0(if (has_obs) paste0(data_name, ": ", cs$observed, " (line); "),
                                     round(100 * cs$conf_level), "% interval ", cs$lower, "-", cs$upper,
@@ -590,7 +592,7 @@ print.delim_ci <- function(x, ...) {
                          signif(min(thr_boot), 4), " to ", signif(max(thr_boot), 4))
                 else paste0(signif(thr[[1L]], 4), ", the same for every ", each))
   cli::cat_line("  Groups: ", if (has_obs) paste0(cs$observed, " in the ", one, "; "),
-                "bootstrap mean ", round(cs$mean, 1),
+                info[["kind"]], " mean ", round(cs$mean, 1),
                 ", median ", cs$median, ", SD ", round(cs$sd, 1))
   cli::cat_line("    ", round(100 * cs$conf_level), "% interval ", cs$lower, "-", cs$upper,
                 ", range ", cs$min, "-", cs$max)

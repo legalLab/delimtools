@@ -11,12 +11,12 @@
 #' `ptp_ci()` is the same function with the single-rate PTP model as default
 #' (`method = "single"`), as [ptp()] is of [mptp()].
 #'
-#' @param bootstraps The bootstrap phylograms: the path to a Newick file
+#' @param bootstraps The bootstrap phylograms: the path to a Newick or NEXUS file
 #'   with all of them (such as the `.bootstraps` file of RAxML-NG), or a
 #'   [multiPhylo][ape::multiphylo] object or list of `phylo` or `treedata`
 #'   objects.
 #' @param tree Optional. The maximum likelihood phylogram, with the same tips:
-#'   the path to a Newick file, a `phylo` or a `treedata` object. Default
+#'   the path to a Newick or NEXUS file, a `phylo` or a `treedata` object. Default
 #'   `NULL`: only the bootstrap trees are analysed, and the support is that
 #'   of the groups of the consensus.
 #' @param method The model of [mptp()]: `"multi"` (multi-rate, mPTP) or
@@ -88,7 +88,7 @@
 #'
 #' @seealso [mptp()], [ptp()], [delim_consensus()], [delim_autoplot()];
 #'   [locmin_ci()] and [distance_ci] for distance-based methods,
-#'   [confidence_intervals] for GMYC and bGMYC.
+#'   [gmyc_ci()] and [bgmyc_ci()] for GMYC and bGMYC.
 #'
 #' @examples
 #' \donttest{
@@ -221,9 +221,11 @@ mptp_ci <- function(bootstraps, tree = NULL, method = c("multi", "single"),
   if (is.character(x) && length(x) == 1L && !is.na(x)) {
     if (!file.exists(x)) cli::cli_abort("File not found: {.file {x}}.", call = call)
     path <- x
-    x <- tryCatch(ape::read.tree(path), error = function(e) NULL, warning = function(w) NULL)
+    nexus <- any(grepl("^\\s*#NEXUS", readLines(path, n = 1L, warn = FALSE), ignore.case = TRUE))
+    x <- tryCatch(if (nexus) ape::read.nexus(path) else ape::read.tree(path),
+                  error = function(e) NULL, warning = function(w) NULL)
     if (is.null(x)) {
-      cli::cli_abort("{.arg {arg}} could not be read as a Newick file: {.file {path}}.", call = call)
+      cli::cli_abort("{.arg {arg}} could not be read as a {if (nexus) 'NEXUS' else 'Newick'} file: {.file {path}}.", call = call)
     }
   }
   if (inherits(x, c("phylo", "treedata"))) x <- list(x)
@@ -238,18 +240,24 @@ mptp_ci <- function(bootstraps, tree = NULL, method = c("multi", "single"),
   if (!ok) {
     what <- if (arg == "tree") "a {.cls phylo} or a {.cls treedata} object"
             else "a {.cls multiPhylo} object or a list of trees"
-    cli::cli_abort(paste0("{.arg {arg}} must be the path to a Newick file, ", what, "."), call = call)
+    cli::cli_abort(paste0("{.arg {arg}} must be the path to a Newick or NEXUS file, ", what, "."), call = call)
   }
   x
 }
 
 
 #' Check that the trees can be delimited and compared
+#'
+#' @param name What each of `boots` is called.
+#' @param needs The kind of tree that the method needs.
+#' @param ultrametric `NULL`, or the tolerance if they must be ultrametric.
+#' @param long_tips Must the branches of the tips be longer than zero?
 #' @keywords internal
 #' @noRd
-.check_ci_trees <- function(boots, ml, call = rlang::caller_env()) {
+.check_ci_trees <- function(boots, ml, name = "bootstrap tree", needs = "phylograms",
+                            ultrametric = NULL, long_tips = FALSE, call = rlang::caller_env()) {
   trees <- c(ml, boots)
-  nm <- c(if (!is.null(ml)) "tree", paste("bootstrap tree", seq_along(boots)))
+  nm <- c(if (!is.null(ml)) "tree", paste(name, seq_along(boots)))
   stop_if <- function(bad, problem, hint = NULL) {
     if (!any(bad)) return(invisible(NULL))
     which_bad <- nm[bad]
@@ -258,14 +266,22 @@ mptp_ci <- function(bootstraps, tree = NULL, method = c("multi", "single"),
                      if (!is.null(hint)) c("i" = hint)), call = call)
   }
   stop_if(vapply(trees, function(t) is.null(t$edge.length) || anyNA(t$edge.length), NA),
-          "Trees must have branch lengths.", "mPTP needs phylograms.")
+          "Trees must have branch lengths.", paste0("The method needs ", needs, "."))
   tips <- lapply(trees, function(t) t$tip.label)
   stop_if(vapply(tips, function(t) anyDuplicated(t) > 0L, NA), "Tip labels of a tree must be unique.")
   stop_if(lengths(tips) < 3L, "Trees must have three or more tips.")
   bad <- !vapply(tips, setequal, NA, tips[[1L]])
-  stop_if(bad, paste0("All trees must have the same tips as the ", if (is.null(ml)) "first." else "maximum likelihood tree."))
+  stop_if(bad, paste0("All trees must have the same tips as the ", if (is.null(ml)) "first." else "one in {.arg tree}."))
   stop_if(!vapply(trees, ape::is.binary, NA), "Trees must be binary: some have polytomies.",
           "Resolve them first, e.g. with {.code ape::multi2di()}.")
+  if (!is.null(ultrametric)) {
+    stop_if(!vapply(trees, ape::is.rooted, NA), "Trees must be rooted.")
+    stop_if(!vapply(trees, ape::is.ultrametric, NA, tol = ultrametric), "Trees must be ultrametric.")
+  }
+  if (long_tips) {
+    stop_if(vapply(trees, function(t) any(t$edge.length[t$edge[, 2L] <= length(t$tip.label)] == 0), NA),
+            "The branches of the tips must be longer than zero.", "Use unique haplotypes.")
+  }
 }
 
 

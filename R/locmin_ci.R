@@ -154,7 +154,7 @@
 #' @seealso [distance_ci] for the same analysis with ABGD, ASAP, TCS,
 #'   K/theta and RESL; [locmin_tbl()], [boot_dna()], [delim_consensus()],
 #'   [delim_autoplot()], [mptp_ci()] for PTP and mPTP on bootstrap
-#'   trees, [confidence_intervals] for GMYC and bGMYC.
+#'   trees, [gmyc_ci()] and [bgmyc_ci()] for GMYC and bGMYC.
 #'
 #' @examples
 #' \donttest{

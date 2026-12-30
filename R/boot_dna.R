@@ -2,7 +2,7 @@
 #'
 #' @description
 #' `boot_dna()` generates a random bootstrap alignment for confidence interval estimation
-#' using [confidence_intervals]. Thus, it is meant to be an internal function of this package.
+#' using [locmin_ci()] and the functions of [distance_ci]. Thus, it is meant to be an internal function of this package.
 #'
 #' @param dna an aligned [DNAbin][ape::DNAbin] object (a matrix, or a list of
 #'   sequences of the same length), or a path to an aligned FASTA file.
