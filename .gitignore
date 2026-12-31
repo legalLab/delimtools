@@ -4,7 +4,8 @@
 .RData
 .Ruserdata
 .R-version
-inst/doc
+inst/extdata/tests
+inst/extdata/trees
 .Rdata
 .httr-oauth
 .DS_Store

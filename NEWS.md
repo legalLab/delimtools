@@ -1,3 +1,97 @@
+# delimtools (development version 0.4.3.9057)
+
+## Changes
+
+* `delim_autoplot()` and `delim_autoplot2()` no longer count the
+  morphological delimitation in the consensus: the column made by
+  `morph_tbl()`, and any column named `morph`, is drawn but left out of the
+  calculation, with a message. With the new argument `consensus_morph = TRUE`
+  it is counted, as before. `n_match` refers to the columns counted. On
+  `geophagus_delims` only the `"majority"` consensus changes: 9 haplotypes
+  have none without the vote of `morph`. `delim_consensus()` still counts
+  every column it is given.
+* The tables of `morph_tbl()` have an attribute `morph` with the name of the
+  column, which `join_delim()` passes on, so that the plots know the column
+  also when `delimname` is changed.
+
+# delimtools (development version 0.4.3.9056)
+
+## Changes
+
+* `morph_tbl()` has no argument `collapse` any more (added in 0.4.3.9022): it
+  collapses the sequences into haplotypes if `dna` or `hap_tbl` is given, and
+  does not otherwise. Calls with `collapse` stop with an error; leave it out.
+* `morph_tbl()` no longer needs `dna` or `hap_tbl`. Without them it stopped
+  with an error; now it gives a table with one row per label, each with the
+  group of its own name. A warning says that
+  haplotypes shared by several species are not recognised, so that
+  `delim_autoplot()` and `delim_autoplot2()` may not show the species
+  correctly: run it with `dna` or `hap_tbl` if the table is to be plotted.
+  The results with `dna` or `hap_tbl` are the same as before.
+
+# delimtools (development version 0.4.3.9055)
+
+## Changes
+
+* `delim_autoplot()` and `delim_autoplot2()` write the names of the
+  delimitations slanted (60 degrees) above their columns, so that they do not
+  overlap, and widen the right margin for long names. The data plotted are
+  the same.
+* `delim_brewer()` with `package = "randomcoloR"` gives the same colours for
+  the same `seed` in every R session. They differed between sessions, because
+  `randomcoloR` draws its random colours when it is loaded. The colours are
+  now computed in `delim_brewer()`, by the same method, and the package need
+  not be installed. The colours of a given `seed` are not those of earlier
+  versions.
+
+## Documentation
+
+* The vignette and the README use the new example data, and their tip labels
+  list all the species of each haplotype, with the number of sequences of
+  each. The README gives the correct license (AGPL-3).
+
+# delimtools (development version 0.4.3.9054)
+
+## Documentation
+
+* The examples of `gmyc()`, `bgmyc()`, `mptp()`, `ptp()`, `mptp_mcmc()`,
+  `ptp_mcmc()`, `mptp_tbl()`, `ptp_tbl()`, `gmyc_ci()`, `bgmyc_ci()`,
+  `mptp_ci()`, `ptp_ci()` and `delim_misid()` use the new names of the
+  example files and datasets (see 0.4.3.9053).
+
+# delimtools (development version 0.4.3.9053)
+
+## Breaking changes
+
+* Two example datasets have new names: `geophagus_posterior` is now
+  `geophagus_beast_posterior`, and `geophagus_bootstraps` is now
+  `geophagus_raxml_bootstrap`. The old names no longer work.
+* The example files in `inst/extdata` have new names:
+  `geophagus_haps_beast.nex`, `geophagus_haps_beast_posterior.nex`,
+  `geophagus_haps_raxml.nwk` and `geophagus_haps_raxml_bootstrap.nwk` replace
+  `geophagus_beast.nex`, `geophagus_posterior.nex`, `geophagus_raxml.nwk` and
+  `geophagus_bootstraps.nwk`, and `geophagus_metadata.csv` replaces
+  `geophagus_info.csv`.
+
+## Changes
+
+* The example trees are new, estimated from the 136 haplotypes that
+  `hap_tbl()` finds in `geophagus` (the old ones had 137 tips).
+  `geophagus_raxml` is rooted at its midpoint, `geophagus_beast_posterior`
+  has 180 trees (100 before), and the 100 trees of
+  `geophagus_raxml_bootstrap` are unrooted (they were rooted), so give
+  `outgroup` to `mptp_ci()` and `ptp_ci()` with them.
+* `geophagus_delims` is made again from the new trees: `gmyc` has 18 groups
+  (21 before), `bgmyc` 16 (18), `ptp` 20 (17) and `mptp` 14 (11). The other
+  methods have the same number of groups. In `morph`, the four haplotypes
+  shared by two species have no group (`NA`).
+* The metadata file had commas that broke its columns. `geophagus_info` is
+  made again from the corrected file: `catalogNumber` changes in 306 rows and
+  `country` in 37.
+* New files in `inst/extdata`: the alignment of the haplotypes
+  (`geophagus_haps_ali.fasta`) and the BEAST2 input made from it
+  (`geophagus_haps_ali.xml`).
+
 # delimtools (development version 0.4.3.9052)
 
 ## Documentation

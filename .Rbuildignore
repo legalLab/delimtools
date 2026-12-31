@@ -19,3 +19,5 @@
 ^vignettes/articles$
 ^src/.*\.o$
 ^src/.*\.so$
+^inst/extdata/tests$
+^inst/extdata/trees$

@@ -1,7 +1,7 @@
 Type: Package
 Package: delimtools
 Title: Helper Functions for Species Delimitation Analysis
-Version: 0.4.3.9052
+Version: 0.4.3.9057
 Authors@R: c(
     person("Pedro", "Bittencourt", , "pedro.sennabittencourt@gmail.com", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-4074-3541")),
@@ -16,7 +16,7 @@ Authors@R: c(
     person("Paschalia", "Kapli", role = "ctb",
            comment = "mPTP C engine (AGPL-3)")
   )
-Description: Helpers functions to process, analyse, and visualize the output of 
+Description: Helper functions to process, analyse, and visualize the output of 
              single locus species delimitation methods.
 License: AGPL-3
 Depends: R (>= 4.2.0)
