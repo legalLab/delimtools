@@ -16,7 +16,10 @@
 #' `delim_brewer()` interpolates over a color palette and returns a vector of random colors
 #' whose length is equal to the sum of unique species delimitation partitions in `delim`.
 #' For reproducibility, make sure to provide a `seed`. If not provided, [Sys.time][base::Sys.time]
-#' will be used as seed instead. One should also try different seeds to get best color combinations for plotting.
+#' will be used as seed instead. The same `seed` gives the same colors in every R session.
+#' With `package = "randomcoloR"`, the colors are computed by the method of
+#' [distinctColorPalette][randomcoloR::distinctColorPalette], but not by that function, whose
+#' colors differ between sessions whatever the seed; the package need not be installed. One should also try different seeds to get best color combinations for plotting.
 #'
 #' @return
 #' A `character` vector of hexadecimal color codes.
@@ -44,8 +47,10 @@ delim_brewer <- function(delim, package = NULL, palette = NULL, seed = NULL) {
     ))
   }
   
-  # check if package is installed
+  # check if package is installed (the "randomcoloR" palette is computed here)
+  if (package != "randomcoloR") {
     rlang::check_installed(package, reason = "to generate colors")
+  }
   
   if (package == "randomcoloR" && !is.null(palette)) {
     cli::cli_warn("{cli::col_yellow({cli::symbol$warning})} Argument {.arg palette} not required for {.pkg randomcoloR}")
@@ -92,10 +97,24 @@ delim_brewer <- function(delim, package = NULL, palette = NULL, seed = NULL) {
       cpal <- get_palette(nclust)
     }
   } else if (package == "randomcoloR") {
-    cpal <- withr::with_seed(seed = seed, code = randomcoloR::distinctColorPalette(k = nclust))
+    cpal <- withr::with_seed(seed = seed, code = .distinct_palette(nclust))
   }
 
   cols <- withr::with_seed(seed = seed, code = sample(cpal))
 
   return(cols)
+}
+
+# k distinct colours, by the method of randomcoloR::distinctColorPalette()
+# (Ron Ammar, CC0): the centres of k clusters of random colours in the Lab
+# space. That package draws the random colours when it is loaded, so no seed
+# can repeat them in another session; here they are drawn at each call.
+.distinct_palette <- function(k) {
+  n <- max(2000L, 10L * k)
+  # random in linear RGB, as in randomcoloR, then with the gamma of sRGB
+  rgb <- matrix(stats::runif(3L * n), ncol = 3L)
+  rgb <- ifelse(rgb <= 0.0031308, 12.92 * rgb, 1.055 * rgb^(1 / 2.4) - 0.055)
+  lab <- grDevices::convertColor(rgb, from = "sRGB", to = "Lab")
+  centers <- stats::kmeans(lab, k, iter.max = 100L)$centers
+  grDevices::rgb(grDevices::convertColor(centers, from = "Lab", to = "sRGB"))
 }

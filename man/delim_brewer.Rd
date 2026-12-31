@@ -29,7 +29,10 @@ color palettes from \link[RColorBrewer:brewer.pal]{RColorBrewer},
 \code{delim_brewer()} interpolates over a color palette and returns a vector of random colors
 whose length is equal to the sum of unique species delimitation partitions in \code{delim}.
 For reproducibility, make sure to provide a \code{seed}. If not provided, \link[base:Sys.time]{Sys.time}
-will be used as seed instead. One should also try different seeds to get best color combinations for plotting.
+will be used as seed instead. The same \code{seed} gives the same colors in every R session.
+With \code{package = "randomcoloR"}, the colors are computed by the method of
+\link[randomcoloR:distinctColorPalette]{distinctColorPalette}, but not by that function, whose
+colors differ between sessions whatever the seed; the package need not be installed. One should also try different seeds to get best color combinations for plotting.
 }
 \examples{
 

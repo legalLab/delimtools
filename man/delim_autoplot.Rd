@@ -91,6 +91,9 @@ An "X" also marks every sample without a group (\code{NA}) in a column of \code{
 without \code{consensus}: for example, the samples left without a consensus in a column added
 from \code{\link[=delim_consensus]{delim_consensus()}}.
 
+The names of the delimitations are written slanted above their columns, so
+that they do not overlap when there are many.
+
 Trees are often built from unique haplotypes (\code{\link[=hap_tbl]{hap_tbl()}}), so a tip
 can stand for sequences that carry different names. Give \code{hap_tbl} and
 \code{species} to show all of them in the tip labels.

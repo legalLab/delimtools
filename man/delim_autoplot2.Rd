@@ -91,7 +91,8 @@ species is monophyletic if it is one side of a split of the tree (see
 
 In each column, the samples of a species are joined by a line, which is
 broken where the species name in \code{species} changes: a delimited species
-that lumps several named species is drawn as several segments.
+that lumps several named species is drawn as several segments. The names of
+the delimitations are written slanted above their columns.
 }
 \examples{
 # create labels

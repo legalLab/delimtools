@@ -57,6 +57,9 @@
 #' without `consensus`: for example, the samples left without a consensus in a column added
 #' from [delim_consensus()].
 #'
+#' The names of the delimitations are written slanted above their columns, so
+#' that they do not overlap when there are many.
+#'
 #' Trees are often built from unique haplotypes ([hap_tbl()]), so a tip
 #' can stand for sequences that carry different names. Give `hap_tbl` and
 #' `species` to show all of them in the tip labels.
@@ -204,13 +207,13 @@ delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
     ggplot2::theme(
       axis.title = ggplot2::element_blank(),
       axis.text.y = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(color = "black", size = 10),
       axis.ticks.x = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank(),
       panel.background = ggplot2::element_blank(),
       panel.grid.major = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank()
-    )
+    ) +
+    .delim_plot_headings(levels(delim_long$method))
 
   pp2 <- pp +
     ggplot2::coord_cartesian(xlim = ggfun::xrange(pp), ylim = ggfun::yrange(delim_tile), expand = FALSE) +

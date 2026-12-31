@@ -35,7 +35,8 @@
 #'
 #' In each column, the samples of a species are joined by a line, which is
 #' broken where the species name in `species` changes: a delimited species
-#' that lumps several named species is drawn as several segments.
+#' that lumps several named species is drawn as several segments. The names of
+#' the delimitations are written slanted above their columns.
 #' 
 #' @return
 #' A `patchwork` object.
@@ -174,13 +175,13 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
     ggplot2::theme(
       axis.title = ggplot2::element_blank(),
       axis.text.y = ggplot2::element_blank(),
-      axis.text.x = ggplot2::element_text(color = "black", size = 10),
       axis.ticks.x = ggplot2::element_blank(),
       axis.ticks.y = ggplot2::element_blank(),
       panel.background = ggplot2::element_blank(),
       panel.grid.major = ggplot2::element_blank(),
       panel.grid.minor = ggplot2::element_blank()
-    )
+    ) +
+    .delim_plot_headings(levels(delim_long$method))
 
   # rescale tree plot
   pp2 <- pp +
