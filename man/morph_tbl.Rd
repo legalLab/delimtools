@@ -4,14 +4,7 @@
 \alias{morph_tbl}
 \title{Generating a Morphological Delimitation Table}
 \usage{
-morph_tbl(
-  labels,
-  sppVector,
-  delimname = "morph",
-  collapse = TRUE,
-  dna = NULL,
-  hap_tbl = NULL
-)
+morph_tbl(labels, sppVector, delimname = "morph", dna = NULL, hap_tbl = NULL)
 }
 \arguments{
 \item{labels}{Vector of unique sequence ID labels.}
@@ -20,16 +13,12 @@ morph_tbl(
 
 \item{delimname}{Character. String to rename the delimitation method in the table. Default to 'morph'.}
 
-\item{collapse}{Logical. Should the sequences be collapsed into haplotypes
-and haplotypes with more than one name be flagged? Default \code{TRUE}, which
-needs \code{dna} or \code{hap_tbl}. With \code{FALSE}, the table has one row per sequence.}
-
 \item{dna}{An object of class \link[ape:DNAbin]{DNAbin} holding the sequences
-named in \code{labels}, collapsed into haplotypes with \code{\link[=hap_tbl]{hap_tbl()}} when
-\code{collapse = TRUE}.}
+named in \code{labels} (optional). If given, they are collapsed into haplotypes
+with \code{\link[=hap_tbl]{hap_tbl()}}.}
 
-\item{hap_tbl}{Output from \code{\link[=hap_tbl]{hap_tbl()}}, used instead of \code{dna} when
-the haplotypes have already been computed.}
+\item{hap_tbl}{Output from \code{\link[=hap_tbl]{hap_tbl()}} (optional), used instead of \code{dna}
+when the haplotypes have already been computed.}
 }
 \value{
 an object of class \link[tibble:tbl_df]{tbl_df}.
@@ -41,8 +30,8 @@ an object of class \link[tibble:tbl_df]{tbl_df}.
 \code{morph_tbl()} uses information in a species name vector to label each unique sample with a number corresponding to this name.
 
 Species delimitations are usually run on unique haplotypes, and the
-sequences collapsed into one haplotype may carry different names. By
-default (\code{collapse = TRUE}), \code{morph_tbl()} collapses the sequences into
+sequences collapsed into one haplotype may carry different names. With
+\code{dna} or \code{hap_tbl}, \code{morph_tbl()} collapses the sequences into
 haplotypes (\code{\link[=hap_tbl]{hap_tbl()}}) and gathers the names of all the sequences
 of each haplotype, as \code{\link[=collapse_others]{collapse_others()}} does. The table then has one row
 per haplotype, with the group of its name; a haplotype whose sequences
@@ -53,8 +42,12 @@ and their names. Groups are numbered as without haplotypes, by the sorted
 names of all sequences. \code{\link[=join_delim]{join_delim()}} keeps the \code{NA} values rather than
 dropping the samples.
 
-With \code{collapse = FALSE}, the table has one row per sequence, as in
-earlier versions, and \code{dna} and \code{hap_tbl} are not used.
+Without \code{dna} and \code{hap_tbl}, nothing is collapsed: the table has one row per label, and each has
+the group of its own name. \code{morph_tbl()} then cannot know which haplotypes
+are shared by several species: they get the species of their own label
+instead of \code{NA}, and \code{\link[=delim_autoplot]{delim_autoplot()}} and \code{\link[=delim_autoplot2]{delim_autoplot2()}} may not show
+the species correctly. A warning says so. Give \code{dna} or \code{hap_tbl} if the
+table is to be plotted.
 }
 \examples{
 
@@ -70,11 +63,10 @@ morph_df <- morph_tbl(
 morph_df
 morph_df[is.na(morph_df$morph), ]
 
-# one row per sequence
+# without the sequences: one row per label, with a warning
 morph_seq <- morph_tbl(
   labels = geophagus_info$gbAccession,
-  sppVector = geophagus_info$scientificName,
-  collapse = FALSE
+  sppVector = geophagus_info$scientificName
 )
 
 }

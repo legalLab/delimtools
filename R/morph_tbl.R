@@ -6,21 +6,18 @@
 #' @param labels Vector of unique sequence ID labels.
 #' @param sppVector Vector of corresponding morphological species delimitation groups.
 #' @param delimname Character. String to rename the delimitation method in the table. Default to 'morph'.
-#' @param collapse Logical. Should the sequences be collapsed into haplotypes
-#' and haplotypes with more than one name be flagged? Default `TRUE`, which
-#' needs `dna` or `hap_tbl`. With `FALSE`, the table has one row per sequence.
 #' @param dna An object of class [DNAbin][ape::DNAbin] holding the sequences
-#' named in `labels`, collapsed into haplotypes with [hap_tbl()] when
-#' `collapse = TRUE`.
-#' @param hap_tbl Output from [hap_tbl()], used instead of `dna` when
-#' the haplotypes have already been computed.
+#' named in `labels` (optional). If given, they are collapsed into haplotypes
+#' with [hap_tbl()].
+#' @param hap_tbl Output from [hap_tbl()] (optional), used instead of `dna`
+#' when the haplotypes have already been computed.
 #'
 #' @details
 #' `morph_tbl()` uses information in a species name vector to label each unique sample with a number corresponding to this name.
 #'
 #' Species delimitations are usually run on unique haplotypes, and the
-#' sequences collapsed into one haplotype may carry different names. By
-#' default (`collapse = TRUE`), `morph_tbl()` collapses the sequences into
+#' sequences collapsed into one haplotype may carry different names. With
+#' `dna` or `hap_tbl`, `morph_tbl()` collapses the sequences into
 #' haplotypes ([hap_tbl()]) and gathers the names of all the sequences
 #' of each haplotype, as [collapse_others()] does. The table then has one row
 #' per haplotype, with the group of its name; a haplotype whose sequences
@@ -31,8 +28,12 @@
 #' names of all sequences. [join_delim()] keeps the `NA` values rather than
 #' dropping the samples.
 #'
-#' With `collapse = FALSE`, the table has one row per sequence, as in
-#' earlier versions, and `dna` and `hap_tbl` are not used.
+#' Without `dna` and `hap_tbl`, nothing is collapsed: the table has one row per label, and each has
+#' the group of its own name. `morph_tbl()` then cannot know which haplotypes
+#' are shared by several species: they get the species of their own label
+#' instead of `NA`, and [delim_autoplot()] and [delim_autoplot2()] may not show
+#' the species correctly. A warning says so. Give `dna` or `hap_tbl` if the
+#' table is to be plotted.
 #'
 #' @return
 #' an object of class [tbl_df][tibble::tbl_df].
@@ -54,15 +55,14 @@
 #' morph_df
 #' morph_df[is.na(morph_df$morph), ]
 #'
-#' # one row per sequence
+#' # without the sequences: one row per label, with a warning
 #' morph_seq <- morph_tbl(
 #'   labels = geophagus_info$gbAccession,
-#'   sppVector = geophagus_info$scientificName,
-#'   collapse = FALSE
+#'   sppVector = geophagus_info$scientificName
 #' )
 #'
 #' @export
-morph_tbl <- function(labels, sppVector, delimname = "morph", collapse = TRUE,
+morph_tbl <- function(labels, sppVector, delimname = "morph",
                       dna = NULL, hap_tbl = NULL) {
   dname <- rlang::sym(delimname)
 
@@ -81,16 +81,12 @@ morph_tbl <- function(labels, sppVector, delimname = "morph", collapse = TRUE,
     dplyr::ungroup() |>
     dplyr::select(-sppVector)
 
-  if (!is.logical(collapse) || length(collapse) != 1L || is.na(collapse)) {
-    cli::cli_abort("{.arg collapse} must be {.code TRUE} or {.code FALSE}.")
-  }
-  if (!collapse) {
-    return(delim)
-  }
   if (is.null(dna) && is.null(hap_tbl)) {
-    cli::cli_abort(c("{.arg collapse = TRUE} needs the sequences ({.arg dna}) or their haplotypes ({.arg hap_tbl}).",
-      "i" = "Give {.arg dna} or {.arg hap_tbl}, or use {.code collapse = FALSE} for one row per sequence."
+    cli::cli_warn(c("Neither {.arg dna} nor {.arg hap_tbl} was given: each label gets the species of its own name.",
+      "!" = "Haplotypes shared by several species cannot be recognised, so {.fn delim_autoplot} and {.fn delim_autoplot2} may not show the species correctly.",
+      "i" = "To plot the table, run {.fn morph_tbl} with {.arg dna} or {.arg hap_tbl}."
     ))
+    return(delim)
   }
 
   # collapse the sequences into haplotypes and gather the names of each
