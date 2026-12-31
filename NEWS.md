@@ -1,3 +1,259 @@
+# delimtools (development version 0.4.3.9052)
+
+## Documentation
+
+* The help page of `mptp_mcmc()` said that the support of a node is the
+  probability that it is a coalescent root. It is the probability that it is
+  a speciation node, that is, that its two descendant lineages are different
+  species. The values are the same.
+
+# delimtools (development version 0.4.3.9051)
+
+## Internal
+
+* The help pages of the internal functions `.bgmyc_point()`,
+  `.bgmyc_prep()`, `.bgmyc_probmat()`, `.bgmyc_resolve_t2()` and
+  `.bgmyc_spec_probmat()` are removed. These functions are not exported, and
+  no other internal function had a help page.
+
+## Documentation
+
+* The vignette covers all the functions added since 0.4.3. New in it are the
+  overlap check, `best_partition()`, the default threshold of
+  `locmin_tbl()`, the likelihood ratio test and `outgroup` of the
+  tree-based methods, an example of `mptp_mcmc()` and `mptp_support()`, and
+  one of `locmin_ci()`.
+
+# delimtools (development version 0.4.3.9050)
+
+## Changes
+
+* `gmyc()`, `bgmyc()`, `gmyc_ci()` and `bgmyc_ci()` took the node labels of
+  a tree, such as support values, for the numbers of its nodes. For such
+  trees `bgmyc()` and `bgmyc_ci()` could give wrong groups without a message
+  (4 instead of 19 for `geophagus_beast` with its posterior probabilities as
+  node labels), and `gmyc()` and `gmyc_ci()` stopped with an unclear error.
+  Node labels no longer have an effect. Trees without them are not affected,
+  nor those read with `treeio::read.beast()`, which keeps the annotations
+  apart.
+
+## Documentation
+
+* The help pages of the `*_ci()` functions that take trees say that they
+  accept a `treedataList`, which `treeio::read.beast()` gives for a file with
+  several trees.
+
+# delimtools (development version 0.4.3.9049)
+
+## Internal
+
+* The internal helpers used by more than one function are now all in
+  `R/shared_internal.R`, in two sections: those of the confidence interval
+  functions (`*_ci()`), and all others. 49 functions move there from 13
+  files, among them `.read_aligned_dna()` from `R/asap.R` and the shared
+  code of the `*_ci()` functions from `R/delim_ci.R`, which keeps the help
+  page `?distance_ci` and the `print()` method of class `delim_ci`. Their
+  code and the results are the same.
+
+## Documentation
+
+* The vignette has a new section on the confidence intervals and group
+  support of the delimitations (`*_ci()` functions, `n_trees`), and mentions
+  `ptp_mcmc()`. It no longer lists `locmin_ci()` among the functions that
+  use trees.
+
+# delimtools (development version 0.4.3.9048)
+
+## Changes
+
+* `gmyc_ci()` and `bgmyc_ci()` can analyse a sample of the posterior trees:
+  if there are more than `n_trees` (new argument), they take that number of
+  them, regularly spaced along the posterior, with a message. With `n_trees =
+  100`, it is every 10th of 1000 trees. The replicates keep the number of
+  their tree (`post_10`, `post_20`, ...). By default (`Inf`) all the trees
+  are analysed, as before.
+* `mptp_ci()` and `ptp_ci()` also have `n_trees`: if there are more bootstrap
+  trees, they take the first `n_trees`, with a message, as bootstrap trees
+  are independent of each other. By default (`Inf`) all the trees are
+  analysed, as before.
+
+# delimtools (development version 0.4.3.9047)
+
+## Changes
+
+* `gmyc_ci()` and `bgmyc_ci()` are rewritten to give what `mptp_ci()` gives,
+  here from a posterior sample of ultrametric trees. They delimit each tree
+  with `gmyc()` or `bgmyc()`, and return an object of class `delim_ci` with
+  the consensus, the numbers of groups and their interval, and the support
+  of each group and sample, instead of only the numbers of groups, which are
+  now the attribute `counts`. The figure can be saved as PDF and SVG with
+  `plot_file`. The trees can be R objects or a NEXUS or Newick file. With
+  the optional `tree`, the point estimate, its delimitation is included and
+  the support is that of its groups; without it, that of the groups of the
+  consensus.
+* The arguments of `gmyc_ci()` and `bgmyc_ci()` change (breaking):
+  `posterior` comes first, and `tr` is now `tree` and optional. Calls with
+  the trees in the old order stop with a message. New arguments, as in
+  `mptp_ci()`: `haps`, `consensus`, `level`, `n_match`, `conf_level`,
+  `plot`, `delimname` and `plot_file`.
+* `gmyc_ci()` counts a tree whose likelihood ratio test is not significant
+  at `pvalue` (new argument, 0.05 by default) as one group, and a message
+  gives the number of such posterior trees. On `geophagus_posterior` they
+  are 11 of the 100 trees, and the 95% interval is 1-44 groups. `pvalue = 1`
+  keeps the groups of every tree, as before, and the interval is 2-44.
+* `bgmyc_ci()` has the settings of the MCMC as arguments, with the defaults
+  of `bgmyc()`; before, `mcmc`, `burnin` and `thinning` had to be given.
+  `t2` was 51 by default and now depends on the tree, as in `bgmyc()`, which
+  can change the results.
+* `gmyc_ci()` and `bgmyc_ci()` no longer need `furrr` and `future`. With
+  both installed and a `future::plan()` chosen, they still analyse the trees
+  in parallel.
+* `mptp_ci()` and `ptp_ci()` also read trees from NEXUS files, and the
+  messages for trees without branch lengths or with other tips than `tree`
+  are reworded. Their results are the same.
+
+## Documentation
+
+* `gmyc_ci()` and `bgmyc_ci()` have a new help page, `?gmyc_ci`, which
+  replaces `?confidence_intervals`.
+
+# delimtools (development version 0.4.3.9046)
+
+## Changes
+
+* New function `ptp_mcmc()`: `mptp_mcmc()` with the single-rate PTP model
+  (`method = "single"`) as default, as `ptp()` is of `mptp()`.
+* `mptp()`, `ptp()`, `mptp_mcmc()` and `ptp_mcmc()` put all the tips in one
+  group when the likelihood ratio test is not significant, with a message.
+  Before, `n_species` was 1 but `assignments` had the groups of the rejected
+  delimitation, which `mptp_tbl()` and `ptp_tbl()` passed on.
+* `mptp()`, `ptp()`, `mptp_mcmc()` and `ptp_mcmc()` root the tree on
+  `outgroup` also when it is already rooted; before, `outgroup` was ignored
+  for such trees without a message. This changes the results of rooted trees
+  given with an `outgroup`, and in the MCMC functions also the support
+  values. `outgroup` can now be several tips, which must form a clade.
+* `mptp_mcmc()` gave more groups in `assignments` than in `n_species` for some
+  trees, as nodes within a species kept their state from the MCMC. The groups
+  are now those of the ML delimitation, the same as in `mptp()`. `n_species`
+  and the support values were not affected.
+
+# delimtools (development version 0.4.3.9045)
+
+## Changes
+
+* `mptp_ci()` is rewritten to give what `locmin_ci()` and the other
+  distance-based functions give, here from bootstrap phylograms. It takes a
+  Newick file with all the trees (or a `multiPhylo` object or list of
+  trees), delimits each with `mptp()`, and returns an object of class
+  `delim_ci` with the consensus, the numbers of groups and their interval,
+  and the support of each group and sample. The figure can be saved as PDF
+  and SVG with `plot_file`. With the optional `tree`, the maximum likelihood
+  phylogram, its delimitation is included and the support is that of its
+  groups; without it, that of the groups of the consensus. It has its own
+  help page.
+* New function `ptp_ci()`: `mptp_ci()` with the single-rate PTP model
+  (`method = "single"`) as default.
+* The arguments of `mptp_ci()` change (breaking): `bootstraps` comes first
+  and `infile` is now `tree`; `minbrlen` is now `minbr`, as in `mptp()`; and
+  `exe`, `outfolder` and `webserver` are removed, as the mPTP executable is
+  no longer needed. The old names stop with a message that says what to use.
+  `method` is still the model, `"multi"` or `"single"`; the consensus method
+  is given in `consensus`. The numbers of groups, returned before, are now
+  the attribute `counts`.
+* `mptp_ci()` and `ptp_ci()` warn when the trees are not all rooted in the
+  same place, which changes the groups and widens the interval. `outgroup`,
+  one or more tips, roots all of them in the same way, also those already
+  rooted. On `geophagus_bootstraps`, 73 of the 100 trees are not rooted as
+  `geophagus_raxml`; with the same root, the 95% interval of PTP goes from
+  14-113 to 6-49 groups.
+* A tree whose likelihood ratio test is not significant counts as one group
+  in `mptp_ci()` and `ptp_ci()`, and a message gives the number of such
+  bootstrap trees.
+* The internal code shared by `locmin_ci()`, `abgd_ci()`, `asap_ci()`,
+  `tcs_ci()`, `kot_ci()` and `resl_ci()` is split in two, so that `mptp_ci()`
+  and `ptp_ci()` use the same consensus, support, printed summary and figure.
+  The results of the six functions are the same. With `threshold =
+  "multiple"`, the range of thresholds is printed as "0.0028 to 0.0187"
+  instead of "0.0028-0.0187"; an invalid `method` gives a clearer message;
+  and the alignment is read before `method` and `level` are checked.
+
+## Documentation
+
+* The help page of `gmyc_ci()` and `bgmyc_ci()` described `method` as that of
+  mPTP; it now describes that of `gmyc()`.
+
+# delimtools (development version 0.4.3.9044)
+
+## Changes
+
+* New functions `abgd_ci()`, `asap_ci()`, `tcs_ci()`, `kot_ci()` and
+  `resl_ci()` do for `abgd()`, `asap()`, `tcs()`, `kot()` and `resl()` what
+  `locmin_ci()` does for Local Minima: they delimit the alignment and `reps`
+  bootstrap alignments, and return the delimitation of the alignment and the
+  bootstrap consensus, with the numbers of groups, their interval and the
+  support of each group and sample. Further arguments go to the method. They
+  need an alignment, and share the help page `?distance_ci`.
+* As in `locmin_ci()`, the threshold of the alignment is used for every
+  bootstrap alignment. With `threshold = NULL` (default), `abgd_ci()` keeps
+  the prior, and `asap_ci()` the distance, of the best partition of the
+  alignment; `threshold = "multiple"` chooses the best partition again for
+  each bootstrap alignment, which gives much wider intervals. `kot_ci()` uses
+  a ratio of 4 and `resl_ci()` a distance of 0.022 by default. The connection
+  limit of `tcs_ci()` depends only on the length of the alignment and `prob`.
+* `locmin_ci()` and the five new functions run on the same internal code, so
+  their overlap checks, redrawing of discarded bootstrap alignments,
+  consensus, support, printed summary and figure are the same. They return an
+  object of the new class `delim_ci`, a tibble with its own `print()` method.
+* `plot_file`, an argument of these six functions, saves the figure both as
+  PDF and as SVG: `plot_file = "results/tcs"` writes `results/tcs.pdf` and
+  `results/tcs.svg`. The SVG needs `svglite`, now in Suggests; without it,
+  only the PDF is written, with a warning.
+* `locmin_ci()` returns a tibble instead of a vector of counts: `labels`,
+  the Local Minima delimitation of the alignment, and the consensus of the
+  bootstrap delimitations by `delim_consensus()`: its `"frequency"` method
+  by default, or another given in `method` (with `level`, or `n_match` for
+  `"majority"`, by default more than half of the replicates). It can be
+  drawn with `delim_autoplot()`. Printing it gives a summary, and its
+  attributes hold the number of groups of each delimitation (`counts`, the
+  vector returned before), their mean, median, standard deviation, range and
+  interval (`count_summary`), and the support of each group
+  (`group_support`) and sample (`sample_support`): the proportion of
+  bootstrap delimitations with exactly the same group, and its mean Jaccard
+  similarity to the most similar bootstrap group (Hennig 2007). With `plot =
+  TRUE` (default) it draws the numbers of groups and the support of the
+  groups. New arguments: `method`, `level`, `n_match`, `conf_level`, `plot`
+  and `delimname`. It has its own help page.
+* `locmin_ci()` still needs an alignment, as the bootstrap resamples its
+  columns. For unaligned sequences, the error now says so and points to
+  `locmin_tbl()` with the distances of `kmer_dist()`.
+* `locmin_ci()` uses `threshold = NULL` by default (it was 0.01): the first
+  local minimum of the distances of the original alignment, reported in a
+  message, is the threshold for the alignment and for every bootstrap
+  alignment. On `geophagus` (raw distances) it is 0.0068, which gives 21
+  groups; 0.01 gives 17. `threshold = 0.01` gives the earlier behaviour.
+* `locmin_ci()` computes its distances with `pairwise.deletion = TRUE`
+  unless told otherwise, so its results differ from before when this
+  argument was not given. With the same distances and seed, the numbers of
+  groups are the same.
+
+# delimtools (development version 0.4.3.9043)
+
+## Changes
+
+* `locmin_tbl()` uses `threshold = NULL` by default (it was 0.01): the first
+  local minimum of the distances (`spider::localMinima()`), reported in a
+  message, as in `locmin_ci()`. Calls that do not give `threshold` can
+  therefore give other groups than before: on `geophagus` (raw distances)
+  21, at 0.0068, instead of 17. `threshold = 0.01` gives the earlier
+  behaviour. A `threshold` that is not one non-negative number stops with a
+  clear message.
+* `spider` moves from Suggests to Imports, as `locmin_tbl()` and
+  `locmin_ci()` use `spider::localMinima()` by default.
+* `locmin_tbl()` forms its groups with the package's own single linkage
+  instead of `spider::tclust()`. The groups and their order are the same,
+  and it is much faster: 100 bootstrap delimitations of `geophagus` take
+  about 7 s instead of 38 s.
+
 # delimtools (development version 0.4.3.9042)
 
 ## Changes
