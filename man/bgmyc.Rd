@@ -99,7 +99,7 @@ verification was made by the authors.
 \examples{
 \dontrun{
 # a BEAST (TreeAnnotator) tree read with treeio, as a treedata object
-tre <- system.file("extdata", "geophagus_beast.nex", package = "delimtools")
+tre <- system.file("extdata", "geophagus_haps_beast.nex", package = "delimtools")
 if (requireNamespace("treeio", quietly = TRUE)) {
   tr <- treeio::read.beast(tre)
   set.seed(1)

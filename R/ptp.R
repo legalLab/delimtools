@@ -15,13 +15,13 @@
 #' @examples
 #' \dontrun{
 #' # a Newick file
-#' nwk <- system.file("extdata", "geophagus_raxml.nwk", package = "delimtools")
+#' nwk <- system.file("extdata", "geophagus_haps_raxml.nwk", package = "delimtools")
 #' res <- ptp(nwk, seed = 1, quiet = TRUE)
 #' print(res)
 #'
-#' # the same tree read with treeio, as a treedata object
+#' # the same tree as a treedata object (treeio)
 #' if (requireNamespace("treeio", quietly = TRUE)) {
-#'   tr <- treeio::read.newick(nwk, node.label = "support")
+#'   tr <- treeio::as.treedata(treeio::read.newick(nwk))
 #'   res <- ptp(tr, seed = 1, quiet = TRUE)
 #' }
 #'

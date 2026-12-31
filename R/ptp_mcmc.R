@@ -19,7 +19,7 @@
 #' \dontrun{
 #' # a short chain: use more steps, the default 1e6, and several runs,
 #' # mcmc_runs, in an analysis
-#' nwk <- system.file("extdata", "geophagus_raxml.nwk", package = "delimtools")
+#' nwk <- system.file("extdata", "geophagus_haps_raxml.nwk", package = "delimtools")
 #' res <- ptp_mcmc(nwk, mcmc_steps = 100000L, mcmc_burnin = 10000L,
 #'                 seed = 1, quiet = TRUE)
 #' print(res)

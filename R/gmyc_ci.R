@@ -78,7 +78,7 @@
 #' delimitation is that of [bgmyc()] after the same seed. A run in parallel
 #' draws other numbers than one that is not.
 #'
-#' **Time.** For the 137 tips of [geophagus_posterior], 100 trees take about
+#' **Time.** For the 136 tips of [geophagus_beast_posterior], 100 trees take about
 #' 1 min by GMYC, and about 2 min by bGMYC with the default MCMC. With the
 #' packages \pkg{furrr} and \pkg{future}, choose a [plan][future::plan], such
 #' as `future::plan("multisession")`, to analyse the trees in parallel.
@@ -119,14 +119,14 @@
 #' \donttest{
 #' # a few of the posterior trees, to be quick, and the maximum clade
 #' # credibility tree; use all of them in an analysis
-#' ci <- gmyc_ci(geophagus_posterior[1:3], tree = geophagus_beast, plot = FALSE)
+#' ci <- gmyc_ci(geophagus_beast_posterior[1:3], tree = geophagus_beast, plot = FALSE)
 #' ci
 #' attr(ci, "count_summary")
 #' attr(ci, "group_support")
 #'
 #' # bGMYC, from the posterior trees only
 #' set.seed(1)
-#' bgmyc_ci(geophagus_posterior[1:2], mcmc = 3000, burnin = 1000, plot = FALSE)
+#' bgmyc_ci(geophagus_beast_posterior[1:2], mcmc = 3000, burnin = 1000, plot = FALSE)
 #' }
 #'
 #' @export

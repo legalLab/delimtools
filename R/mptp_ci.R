@@ -98,8 +98,8 @@
 #' @examples
 #' \donttest{
 #' # Newick files of the bootstrap phylograms and of the ML phylogram
-#' boots <- system.file("extdata", "geophagus_bootstraps.nwk", package = "delimtools")
-#' ml <- system.file("extdata", "geophagus_raxml.nwk", package = "delimtools")
+#' boots <- system.file("extdata", "geophagus_haps_raxml_bootstrap.nwk", package = "delimtools")
+#' ml <- system.file("extdata", "geophagus_haps_raxml.nwk", package = "delimtools")
 #'
 #' # all the trees rooted on the same clade
 #' og <- c("MZ051794.1", "MZ050845.1", "MZ051032.1", "MZ051706.1")
@@ -110,7 +110,7 @@
 #' attr(ci, "group_support")
 #'
 #' # single-rate PTP, from the bootstrap trees only
-#' ptp_ci(geophagus_bootstraps, outgroup = og, plot = FALSE)
+#' ptp_ci(geophagus_raxml_bootstrap, outgroup = og, plot = FALSE)
 #' }
 #'
 #' @export

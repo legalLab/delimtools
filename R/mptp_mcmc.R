@@ -116,14 +116,14 @@
 #' \dontrun{
 #' # a Newick file (a short chain: use more steps, the default 1e6, and
 #' # several runs, mcmc_runs, in an analysis)
-#' nwk <- system.file("extdata", "geophagus_raxml.nwk", package = "delimtools")
+#' nwk <- system.file("extdata", "geophagus_haps_raxml.nwk", package = "delimtools")
 #' res <- mptp_mcmc(nwk, mcmc_steps = 100000L, mcmc_burnin = 10000L,
 #'                  seed = 1, quiet = TRUE)
 #' print(res)
 #'
-#' # the same tree read with treeio, as a treedata object
+#' # the same tree as a treedata object (treeio)
 #' if (requireNamespace("treeio", quietly = TRUE)) {
-#'   tr <- treeio::read.newick(nwk, node.label = "support")
+#'   tr <- treeio::as.treedata(treeio::read.newick(nwk))
 #'   res <- mptp_mcmc(tr, mcmc_steps = 100000L, mcmc_burnin = 10000L,
 #'                    seed = 1, quiet = TRUE)
 #' }

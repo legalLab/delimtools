@@ -45,7 +45,7 @@
 #' \donttest{
 #'
 #' # get path to phylogram
-#' path_to_file <- system.file("extdata/geophagus_raxml.nwk", package = "delimtools")
+#' path_to_file <- system.file("extdata/geophagus_haps_raxml.nwk", package = "delimtools")
 #'
 #' # run mPTP in single threshold mode (PTP)
 #' ptp_df <- try( mptp_tbl(

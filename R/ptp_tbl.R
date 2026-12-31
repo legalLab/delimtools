@@ -15,7 +15,7 @@
 #' \donttest{
 #'
 #' # get path to phylogram
-#' path_to_file <- system.file("extdata/geophagus_raxml.nwk", package = "delimtools")
+#' path_to_file <- system.file("extdata/geophagus_haps_raxml.nwk", package = "delimtools")
 #'
 #' # run PTP in single threshold mode
 #' ptp_df <- try( ptp_tbl(

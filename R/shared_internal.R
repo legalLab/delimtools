@@ -2049,6 +2049,25 @@
 
 # -- Plots --------------------------------------------------------------------
 
+#' Headings of the columns of [delim_autoplot()] and [delim_autoplot2()]
+#'
+#' Slants the names of the delimitations above the columns, and leaves a margin
+#' at the right for those that lean out of the panel.
+#'
+#' @param methods Names of the columns, in the order plotted.
+#' @return A `ggplot2` theme.
+#' @noRd
+.delim_plot_headings <- function(methods) {
+  # points that each name reaches beyond the last column: about 2.5 per
+  # character, less the columns at its right (at least 10 each)
+  beyond <- 2.5 * nchar(methods) - 10 * (length(methods) - seq_along(methods))
+  ggplot2::theme(
+    axis.text.x = ggplot2::element_text(color = "black", size = 10),
+    axis.text.x.top = ggplot2::element_text(angle = 60, hjust = 0, vjust = 0),
+    plot.margin = ggplot2::margin(5.5, 5.5 + max(0, beyond), 5.5, 5.5)
+  )
+}
+
 #' Consensus method of the delimitation plots
 #'
 #' Checks the arguments `consensus`, `n_match` and `level` of

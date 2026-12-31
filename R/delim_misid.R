@@ -145,7 +145,7 @@
 #' mis <- delim_misid(cons, geophagus,
 #'   labels = geophagus_info$gbAccession,
 #'   sppVector = geophagus_info$scientificName,
-#'   trees = geophagus_bootstraps,
+#'   trees = geophagus_raxml_bootstrap,
 #'   event = geophagus_info$publishedAs
 #' )
 #' mis[, c("type", "species", "host", "sequences", "log_lr", "p_misid")]
