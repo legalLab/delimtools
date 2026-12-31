@@ -36,7 +36,9 @@
 #' table is to be plotted.
 #'
 #' @return
-#' an object of class [tbl_df][tibble::tbl_df].
+#' an object of class [tbl_df][tibble::tbl_df]. Its attribute `morph` holds the
+#' name of the column, by which [delim_autoplot()] and [delim_autoplot2()] know
+#' the morphological delimitation and leave it out of the consensus.
 #'
 #' @author
 #' Rupert A. Collins
@@ -86,6 +88,7 @@ morph_tbl <- function(labels, sppVector, delimname = "morph",
       "!" = "Haplotypes shared by several species cannot be recognised, so {.fn delim_autoplot} and {.fn delim_autoplot2} may not show the species correctly.",
       "i" = "To plot the table, run {.fn morph_tbl} with {.arg dna} or {.arg hap_tbl}."
     ))
+    attr(delim, "morph") <- delimname
     return(delim)
   }
 
@@ -121,6 +124,8 @@ morph_tbl <- function(labels, sppVector, delimname = "morph",
   }
 
   morph_df <- tibble::tibble(labels = haps$labels, !!dname := group)
+  # tells the plots which column to leave out of the consensus
+  attr(morph_df, "morph") <- delimname
   
   return(morph_df)
 }

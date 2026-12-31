@@ -15,7 +15,8 @@ delim_autoplot2(
   hexpand = 0.1,
   widths = c(0.5, 0.2),
   hap_tbl = NULL,
-  level = NULL
+  level = NULL,
+  consensus_morph = FALSE
 )
 }
 \arguments{
@@ -62,6 +63,10 @@ changes. \code{tbl_labs} must then hold every sequence, not only the tips.}
 \item{level}{For the \code{"frequency"}, \code{"loose"} and \code{"greedy"} consensus:
 how nested groups are resolved, \code{"support"}, \code{"fine"} or \code{"coarse"}. If
 \code{NULL} (default), \code{"support"}. See \code{\link[=delim_consensus]{delim_consensus()}}.}
+
+\item{consensus_morph}{Logical. Should the morphological delimitations (the
+columns made by \code{\link[=morph_tbl]{morph_tbl()}}) take part in the consensus? If \code{FALSE}
+(default), they are drawn but not counted; see Details.}
 }
 \value{
 A \code{patchwork} object.
@@ -82,6 +87,15 @@ delimitations only, not from the species names in \code{species}.
 An "X" also marks every sample without a group (\code{NA}) in a column of \code{delim}, with or
 without \code{consensus}: for example, the samples left without a consensus in a column added
 from \code{\link[=delim_consensus]{delim_consensus()}}.
+
+The consensus is that of the delimitation methods: the columns made by
+\code{\link[=morph_tbl]{morph_tbl()}}, and any column named \code{morph}, are drawn but left out of its
+calculation, with a message, as they hold the names given to the samples.
+\code{n_match} then refers to the other columns. With \code{consensus_morph = TRUE}
+they are counted as any other delimitation. \code{\link[=morph_tbl]{morph_tbl()}} and
+\code{\link[=join_delim]{join_delim()}} record the names of these columns, so they are known also
+when \code{delimname} was changed; a column renamed afterwards is not.
+
 This function is a modified version of \link{delim_autoplot} which plots
 species partitions using a black and grey color scheme: a species is drawn
 in black if its samples are monophyletic in \code{tr} and in grey if they are

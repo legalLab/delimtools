@@ -2112,13 +2112,43 @@
 #' Consensus column of the delimitation plots
 #'
 #' Adds the column `consensus` to `delim` (method from .delim_plot_method()),
-#' or returns `delim` unchanged if `method` is `NULL`.
+#' or returns `delim` unchanged if `method` is `NULL`. The columns in `exclude`
+#' stay in the table but are not counted, with a message.
 #' @keywords internal
 #' @noRd
-.delim_plot_consensus <- function(delim, method, n_match = NULL, level = NULL) {
+.delim_plot_consensus <- function(delim, method, n_match = NULL, level = NULL,
+                                  exclude = character(0)) {
   if (is.null(method)) return(delim)
   if (is.null(level)) level <- "support"
-  delimtools::delim_consensus(delim, n_match = n_match, method = method, level = level)
+  if (!length(exclude))
+    return(delimtools::delim_consensus(delim, n_match = n_match, method = method, level = level))
+
+  counted <- delim[setdiff(names(delim), exclude)]
+  if (ncol(counted) < 2L) {
+    cli::cli_warn(c("No consensus is drawn: {.arg delim} only has morphological delimitations ({.val {exclude}}).",
+                    "i" = "Use {.code consensus_morph = TRUE} to count them."))
+    return(delim)
+  }
+  cli::cli_inform(c("i" = "Not counted in the consensus: {.val {exclude}} (morphology). Use {.code consensus_morph = TRUE} to count all the delimitations."))
+  cons <- delimtools::delim_consensus(counted, n_match = n_match, method = method, level = level)
+  delim$consensus <- cons$consensus[match(delim$labels, cons$labels)]
+  delim
+}
+
+
+#' Morphological columns to leave out of the consensus of the plots
+#'
+#' The columns recorded by [morph_tbl()] and [join_delim()] in the attribute
+#' `morph` of `delim`, and any column named `morph`.
+#' @param consensus_morph As in [delim_autoplot()]; `TRUE` leaves out none.
+#' @return Column names of `delim`.
+#' @keywords internal
+#' @noRd
+.delim_plot_morph <- function(delim, consensus_morph, call = rlang::caller_env()) {
+  if (!is.logical(consensus_morph) || length(consensus_morph) != 1L || is.na(consensus_morph))
+    cli::cli_abort("{.arg consensus_morph} must be {.code TRUE} or {.code FALSE}.", call = call)
+  if (consensus_morph) return(character(0))
+  setdiff(intersect(names(delim), c(attr(delim, "morph"), "morph")), "labels")
 }
 
 

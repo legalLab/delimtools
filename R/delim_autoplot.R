@@ -43,6 +43,9 @@
 #' The epithet of the tip in its label (column 2 of `tbl_labs`) is replaced by
 #' this list, which is appended if the label does not contain the epithet.
 #' `tbl_labs` must then hold every sequence, not only the tips.
+#' @param consensus_morph Logical. Should the morphological delimitations (the
+#' columns made by [morph_tbl()]) take part in the consensus? If `FALSE`
+#' (default), they are drawn but not counted; see Details.
 #'
 #' @details
 #' `delim_autoplot()` is a wrapper for tree plotting with associated data implemented
@@ -56,6 +59,14 @@
 #' An "X" also marks every sample without a group (`NA`) in a column of `delim`, with or
 #' without `consensus`: for example, the samples left without a consensus in a column added
 #' from [delim_consensus()].
+#'
+#' The consensus is that of the delimitation methods: the columns made by
+#' [morph_tbl()], and any column named `morph`, are drawn but left out of its
+#' calculation, with a message, as they hold the names given to the samples.
+#' `n_match` then refers to the other columns. With `consensus_morph = TRUE`
+#' they are counted as any other delimitation. [morph_tbl()] and
+#' [join_delim()] record the names of these columns, so they are known also
+#' when `delimname` was changed; a column renamed afterwards is not.
 #'
 #' The names of the delimitations are written slanted above their columns, so
 #' that they do not overlap when there are many.
@@ -82,6 +93,9 @@
 #' p_greedy <- delim_autoplot(geophagus_delims, geophagus_beast, consensus = "greedy")
 #' p_none <- delim_autoplot(geophagus_delims, geophagus_beast, consensus = FALSE)
 #'
+#' # count the morphological species (column "morph") in the consensus
+#' p_morph <- delim_autoplot(geophagus_delims, geophagus_beast, consensus_morph = TRUE)
+#'
 #' # show every epithet of the sequences collapsed into each haplotype
 #' labs <- geophagus_info |>
 #'   dplyr::mutate(labs = paste(gbAccession, "|", scientificName)) |>
@@ -95,11 +109,13 @@
 delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
                            delim_order = NULL, tbl_labs = NULL, col_vec = NULL,
                            hexpand = 0.1, widths = c(0.5, 0.2),
-                           species = NULL, hap_tbl = NULL, level = NULL) {
+                           species = NULL, hap_tbl = NULL, level = NULL,
+                           consensus_morph = FALSE) {
   
   # check if `patchwork` is installed
   rlang::check_installed("patchwork", reason = "to run `delim_autoplot` properly.")
   cons_method <- .delim_plot_method(consensus, n_match, level)
+  not_counted <- .delim_plot_morph(delim, consensus_morph)
 
   if (!methods::is(tr, "treedata")) {
     cli::cli_abort(c("Tree file must be from class {.cls treedata}.",
@@ -168,7 +184,7 @@ delim_autoplot <- function(delim, tr, consensus = TRUE, n_match = NULL,
   # reorder, add the consensus and turn into long format
   delim <- delim |>
     dplyr::arrange(match(labels, ggtree::get_taxa_name(pp))) |>
-    .delim_plot_consensus(cons_method, n_match = n_match, level = level)
+    .delim_plot_consensus(cons_method, n_match = n_match, level = level, exclude = not_counted)
   delim_long <- delim |>
     dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>
     tidyr::pivot_longer(

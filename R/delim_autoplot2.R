@@ -26,6 +26,15 @@
 #' An "X" also marks every sample without a group (`NA`) in a column of `delim`, with or
 #' without `consensus`: for example, the samples left without a consensus in a column added
 #' from [delim_consensus()].
+#'
+#' The consensus is that of the delimitation methods: the columns made by
+#' [morph_tbl()], and any column named `morph`, are drawn but left out of its
+#' calculation, with a message, as they hold the names given to the samples.
+#' `n_match` then refers to the other columns. With `consensus_morph = TRUE`
+#' they are counted as any other delimitation. [morph_tbl()] and
+#' [join_delim()] record the names of these columns, so they are known also
+#' when `delimname` was changed; a column renamed afterwards is not.
+#'
 #' This function is a modified version of [delim_autoplot] which plots
 #' species partitions using a black and grey color scheme: a species is drawn
 #' in black if its samples are monophyletic in `tr` and in grey if they are
@@ -76,11 +85,13 @@
 #'
 delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
                             delim_order = NULL, tbl_labs, species,
-                            hexpand = 0.1, widths = c(0.5, 0.2), hap_tbl = NULL, level = NULL) {
+                            hexpand = 0.1, widths = c(0.5, 0.2), hap_tbl = NULL, level = NULL,
+                            consensus_morph = FALSE) {
   
   # check if `patchwork` is installed
   rlang::check_installed("patchwork", reason = "to run `delim_autoplot` properly.")
   cons_method <- .delim_plot_method(consensus, n_match, level)
+  not_counted <- .delim_plot_morph(delim, consensus_morph)
 
   if (!methods::is(tr, "treedata")) {
     cli::cli_abort(c("Tree file must be from class {.cls treedata}.",
@@ -139,7 +150,7 @@ delim_autoplot2 <- function(delim, tr, consensus = TRUE, n_match = NULL,
   # delimitation) and turn into long format
   delim <- delim |>
     dplyr::arrange(match(.data$labels, ggtree::get_taxa_name(pp))) |>
-    .delim_plot_consensus(cons_method, n_match = n_match, level = level)
+    .delim_plot_consensus(cons_method, n_match = n_match, level = level, exclude = not_counted)
   delim_long <- delim |>
     dplyr::mutate(species = unname(species_of[match(.data$labels, names(species_of))])) |>
     dplyr::relocate(tidyselect::all_of(delim_order), .after = labels) |>

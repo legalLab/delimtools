@@ -21,7 +21,9 @@ with \code{\link[=hap_tbl]{hap_tbl()}}.}
 when the haplotypes have already been computed.}
 }
 \value{
-an object of class \link[tibble:tbl_df]{tbl_df}.
+an object of class \link[tibble:tbl_df]{tbl_df}. Its attribute \code{morph} holds the
+name of the column, by which \code{\link[=delim_autoplot]{delim_autoplot()}} and \code{\link[=delim_autoplot2]{delim_autoplot2()}} know
+the morphological delimitation and leave it out of the consensus.
 }
 \description{
 \code{morph_tbl()} returns species partition hypothesis estimated from a prior taxonomic identifications supplied by the user.

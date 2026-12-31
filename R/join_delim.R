@@ -94,6 +94,8 @@ join_delim <- function(delim, return = c("both", "df", "removed")) {
   
   # delim is a list
   list_input <- methods::is(delim, "list") && !is.data.frame(delim)
+  # columns made by morph_tbl(), which the plots leave out of the consensus
+  morph <- if (list_input) unlist(lapply(delim, attr, "morph")) else attr(delim, "morph")
   if (list_input) {
     # run consistency diagnostics across the raw inputs (dimensions, labels,
     # duplicated labels, missing or non-numeric values). check_delim() now
@@ -191,6 +193,8 @@ join_delim <- function(delim, return = c("both", "df", "removed")) {
   delim_df <- tibble::tibble(labels = delim$labels[match(row_labels, as.character(delim$labels))],
                              !!!cols) |>
     dplyr::select(tidyselect::any_of(delim_ordr), tidyselect::everything())
+  morph <- intersect(morph, names(delim_df))
+  if (length(morph)) attr(delim_df, "morph") <- morph
 
   # return zeallot compatible using a switch
   switch(return,

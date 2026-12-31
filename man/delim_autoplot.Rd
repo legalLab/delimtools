@@ -16,7 +16,8 @@ delim_autoplot(
   widths = c(0.5, 0.2),
   species = NULL,
   hap_tbl = NULL,
-  level = NULL
+  level = NULL,
+  consensus_morph = FALSE
 )
 }
 \arguments{
@@ -69,6 +70,10 @@ this list, which is appended if the label does not contain the epithet.
 \item{level}{For the \code{"frequency"}, \code{"loose"} and \code{"greedy"} consensus:
 how nested groups are resolved, \code{"support"}, \code{"fine"} or \code{"coarse"}. If
 \code{NULL} (default), \code{"support"}. See \code{\link[=delim_consensus]{delim_consensus()}}.}
+
+\item{consensus_morph}{Logical. Should the morphological delimitations (the
+columns made by \code{\link[=morph_tbl]{morph_tbl()}}) take part in the consensus? If \code{FALSE}
+(default), they are drawn but not counted; see Details.}
 }
 \value{
 A \code{patchwork} object.
@@ -91,6 +96,14 @@ An "X" also marks every sample without a group (\code{NA}) in a column of \code{
 without \code{consensus}: for example, the samples left without a consensus in a column added
 from \code{\link[=delim_consensus]{delim_consensus()}}.
 
+The consensus is that of the delimitation methods: the columns made by
+\code{\link[=morph_tbl]{morph_tbl()}}, and any column named \code{morph}, are drawn but left out of its
+calculation, with a message, as they hold the names given to the samples.
+\code{n_match} then refers to the other columns. With \code{consensus_morph = TRUE}
+they are counted as any other delimitation. \code{\link[=morph_tbl]{morph_tbl()}} and
+\code{\link[=join_delim]{join_delim()}} record the names of these columns, so they are known also
+when \code{delimname} was changed; a column renamed afterwards is not.
+
 The names of the delimitations are written slanted above their columns, so
 that they do not overlap when there are many.
 
@@ -109,6 +122,9 @@ p1 <- delim_autoplot(geophagus_delims, geophagus_raxml)
 # the greedy consensus, or none
 p_greedy <- delim_autoplot(geophagus_delims, geophagus_beast, consensus = "greedy")
 p_none <- delim_autoplot(geophagus_delims, geophagus_beast, consensus = FALSE)
+
+# count the morphological species (column "morph") in the consensus
+p_morph <- delim_autoplot(geophagus_delims, geophagus_beast, consensus_morph = TRUE)
 
 # show every epithet of the sequences collapsed into each haplotype
 labs <- geophagus_info |>
