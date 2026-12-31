@@ -11,8 +11,10 @@ An object of class \link[tidytree:treedata-class]{treedata}.
 geophagus_beast
 }
 \description{
-This is a Maximum Clade Credibility (MCC) tree containing unique haplotypes from
-\link{geophagus} estimated using BEAST2 v2.6.7. Unique haplotypes
-were select using \code{\link[=collapse_haps]{collapse_haps()}}.
+This is a Maximum Clade Credibility (MCC) tree of the 136 unique haplotypes of
+\link{geophagus}, with common ancestor heights, estimated using BEAST2 v2.7.8.
+Unique haplotypes were selected using \code{\link[=collapse_haps_aligned]{collapse_haps_aligned()}}. The clock
+rate was fixed at 1, so branch lengths are in substitutions per site.
+The file is \code{geophagus_haps_beast.nex}, in the \code{extdata} folder.
 }
 \keyword{datasets}

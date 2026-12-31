@@ -13,6 +13,7 @@
 #' Ximenes AM, Bittencourt PS, Machado VN, Hrbek T, Farias IP. 2021.
 #' Mapping the hidden diversity of the Geophagus sensu stricto species group
 #' (Cichlidae: Geophagini) from the Amazon basin. PeerJ 9:e12443.
+#' \doi{10.7717/peerj.12443}
 "geophagus"
 
 #' Geophagus Earthearts Associated Metadata
@@ -50,9 +51,11 @@
 #' Geophagus Eartheaters Ultrametric Tree
 #'
 #' @description
-#' This is a Maximum Clade Credibility (MCC) tree containing unique haplotypes from
-#' [geophagus] estimated using BEAST2 v2.6.7. Unique haplotypes
-#' were select using [collapse_haps()].
+#' This is a Maximum Clade Credibility (MCC) tree of the 136 unique haplotypes of
+#' [geophagus], with common ancestor heights, estimated using BEAST2 v2.7.8.
+#' Unique haplotypes were selected using [collapse_haps_aligned()]. The clock
+#' rate was fixed at 1, so branch lengths are in substitutions per site.
+#' The file is `geophagus_haps_beast.nex`, in the `extdata` folder.
 #'
 #' @format
 #' An object of class [treedata][tidytree::treedata-class].
@@ -62,9 +65,13 @@
 #' Geophagus Eartheaters Phylogram
 #'
 #' @description
-#' This is a Maximum Likelihood Estimation Tree containing unique haplotypes from
-#' [geophagus] estimated using RAxML-NG v. 1.1.0-master.
-#' Unique haplotypes were select using [collapse_haps()].
+#' This is a Maximum Likelihood Estimation Tree of the 136 unique haplotypes of
+#' [geophagus], estimated using RAxML-NG v. 2.0.4 with the model TrN+I+G4, and
+#' rooted at its midpoint. Unique haplotypes were selected using
+#' [collapse_haps_aligned()]. `support` is the percentage of 200 bootstrap
+#' trees that have the node.
+#' The file is `geophagus_haps_raxml.nwk`, in the `extdata` folder; it does not
+#' have the support values.
 #'
 #' @format
 #' An object of class [treedata][tidytree::treedata-class].
@@ -73,35 +80,39 @@
 #' Geophagus Eartheaters Posterior Trees
 #'
 #' @description
-#' This is a set of 100 ultrametric trees sampled from the posterior trees used to
-#' estimate [geophagus_beast] using BEAST2 v2.6.7. Meant to be
-#' used for [confidence_intervals] estimation.
+#' This is a set of 180 ultrametric trees, regularly spaced along the posterior
+#' trees of the BEAST2 v2.7.8 analysis of [geophagus_beast], without the
+#' burn-in. Meant to be used by [gmyc_ci()] and [bgmyc_ci()]. The file is
+#' `geophagus_haps_beast_posterior.nex`, in the `extdata` folder.
 #'
 #' @format
 #' An object of class [multiphylo][ape::multiphylo]
-"geophagus_posterior"
+"geophagus_beast_posterior"
 
 #' Geophagus Eartheaters Bootstrap Trees
 #'
 #' @description
-#' This is a set of 100 Maximum Likelihood trees sampled from bootstrap trees used to
-#' estimate [geophagus_raxml] using RAxML-NG v. 1.1.0-master.
-#' Meant to be used for [confidence_intervals] estimation.
+#' This is the set of the first 100 of 200 bootstrap trees, estimated using
+#' RAxML-NG v. 2.0.4 with the same data and model as [geophagus_raxml].
+#' Meant to be used with [mptp_ci()] and [ptp_ci()]. The trees are unrooted, so
+#' give these functions an `outgroup`. The file with the 200 trees is
+#' `geophagus_haps_raxml_bootstrap.nwk`, in the `extdata` folder.
 #'
 #' @format
 #' An object of class [multiphylo][ape::multiphylo]
-"geophagus_bootstraps"
+"geophagus_raxml_bootstrap"
 
 #' Geophagus Eartheaters Species Partitions
 #'
 #' @description
 #' This is a data frame containing species delimitation partitions for all the
-#' 137 unique haplotypes of [geophagus] generated using
+#' 136 unique haplotypes of [geophagus] generated using
 #' functions contained in this package. Use [report_delim]
-#' to check number of lineages per method.
+#' to check number of lineages per method. The four haplotypes shared by more
+#' than one species have no group (`NA`) in `morph`.
 #'
 #' @format
-#' A dataframe with 137 rows and 9 columns:
+#' A dataframe with 136 rows and 9 columns:
 #' \describe{
 #'    \item{labels}{Unique haplotype labels}
 #'    \item{abgd}{species partitions for `ABGD` method}

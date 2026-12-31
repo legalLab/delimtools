@@ -11,8 +11,12 @@ An object of class \link[tidytree:treedata-class]{treedata}.
 geophagus_raxml
 }
 \description{
-This is a Maximum Likelihood Estimation Tree containing unique haplotypes from
-\link{geophagus} estimated using RAxML-NG v. 1.1.0-master.
-Unique haplotypes were select using \code{\link[=collapse_haps]{collapse_haps()}}.
+This is a Maximum Likelihood Estimation Tree of the 136 unique haplotypes of
+\link{geophagus}, estimated using RAxML-NG v. 2.0.4 with the model TrN+I+G4, and
+rooted at its midpoint. Unique haplotypes were selected using
+\code{\link[=collapse_haps_aligned]{collapse_haps_aligned()}}. \code{support} is the percentage of 200 bootstrap
+trees that have the node.
+The file is \code{geophagus_haps_raxml.nwk}, in the \code{extdata} folder; it does not
+have the support values.
 }
 \keyword{datasets}

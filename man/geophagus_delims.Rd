@@ -5,7 +5,7 @@
 \alias{geophagus_delims}
 \title{Geophagus Eartheaters Species Partitions}
 \format{
-A dataframe with 137 rows and 9 columns:
+A dataframe with 136 rows and 9 columns:
 \describe{
 \item{labels}{Unique haplotype labels}
 \item{abgd}{species partitions for \code{ABGD} method}
@@ -23,8 +23,9 @@ geophagus_delims
 }
 \description{
 This is a data frame containing species delimitation partitions for all the
-137 unique haplotypes of \link{geophagus} generated using
+136 unique haplotypes of \link{geophagus} generated using
 functions contained in this package. Use \link{report_delim}
-to check number of lineages per method.
+to check number of lineages per method. The four haplotypes shared by more
+than one species have no group (\code{NA}) in \code{morph}.
 }
 \keyword{datasets}

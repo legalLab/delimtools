@@ -11,6 +11,7 @@ An object of class \link[ape:DNAbin]{DNAbin}
 Ximenes AM, Bittencourt PS, Machado VN, Hrbek T, Farias IP. 2021.
 Mapping the hidden diversity of the Geophagus sensu stricto species group
 (Cichlidae: Geophagini) from the Amazon basin. PeerJ 9:e12443.
+\doi{10.7717/peerj.12443}
 }
 \usage{
 geophagus
