@@ -229,6 +229,9 @@ print.kot <- function(x, ...) {
   invisible(x)
 }
 
+#' @export
+summary.kot <- function(object, ...) print(object, ...)
+
 
 #' Raw p-distances over sites where both sequences have A, C, G or T
 #' @keywords internal

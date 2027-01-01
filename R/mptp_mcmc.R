@@ -227,6 +227,17 @@ mptp_support <- function(x) {
 # ── Summary method ────────────────────────────────────────────────────────────
 
 #' @export
+print.mptp_mcmc <- function(x, ...) {
+  NextMethod()
+  s <- x$support$support
+  cli::cat_line("  MCMC:             ", format(x$mcmc_steps, scientific = FALSE), " steps, ",
+                x$mcmc_runs, " run", if (x$mcmc_runs != 1L) "s")
+  cli::cat_line("  node support:     ", sum(s >= 0.95), " of ", length(s),
+                " inner nodes are speciations with 0.95 or more")
+  invisible(x)
+}
+
+#' @export
 summary.mptp_mcmc <- function(object, ...) {
   cli::cat_line("mPTP MCMC Delimitation")
   cli::cat_line("-----------------------")

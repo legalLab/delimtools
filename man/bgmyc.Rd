@@ -72,6 +72,7 @@ posterior co-occurrence probabilities. Use with
 \item{\code{accept_rates}}{Named numeric vector of per-parameter
 acceptance rates (\code{py}, \code{pc}, \code{t}).}
 \item{\code{mcmc}, \code{burnin}, \code{thinning}}{Integer scalars.}
+\item{\code{ppcutoff}}{The cutoff used for \code{assignments}.}
 \item{\code{tree}}{The input \code{phylo} object.}
 }
 }

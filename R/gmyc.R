@@ -179,7 +179,10 @@ print.gmyc <- function(x, ...) {
   cli::cat_line("GMYC species delimitation result")
   cli::cat_line("  Method:     ", x$method)
   cli::cat_line("  Threshold:  ", format(x$threshold.time[[best_j]], digits = 6))
-  cli::cat_line("  Clusters:   ", x$cluster[[best_j]])
+  n_single <- x$entity[[best_j]] - x$cluster[[best_j]]
+  cli::cat_line("  Species:    ", x$entity[[best_j]], " (", x$cluster[[best_j]],
+                " cluster", if (x$cluster[[best_j]] != 1L) "s", " and ", n_single,
+                " single tip", if (n_single != 1L) "s", ")")
   cli::cat_line("  p-value:    ", format(pval, digits = 4), " ", sig_stars(pval))
   invisible(x)
 }

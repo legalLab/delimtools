@@ -266,6 +266,31 @@ abgd <- function(x,
   )
 }
 
+#' @export
+print.abgd <- function(x, ...) {
+  rec  <- x$recursive
+  best <- if (any(rec$n_groups > 1L)) best_partition(x) else NULL
+  cli::cat_line(cli::style_bold("Automatic Barcode Gap Discovery (ABGD)"))
+  cli::cat_line("  samples:        ", length(x$taxa))
+  cli::cat_line("  distances:      ", if (isTRUE(x$kmer)) "k-mers (kmer_dist())" else "alignment")
+  cli::cat_line("  best partition: ",
+                if (is.null(best)) "none with more than 1 group"
+                else paste0(best$n_groups, " groups (recursive)"))
+  cli::cat_line("  groups at each prior:")
+  cli::cat_line(sprintf("    %-10s  %7s  %9s", "prior", "initial", "recursive"))
+  # the priors of the best partition
+  mark <- if (is.null(best)) rep(FALSE, nrow(rec)) else
+    rec$prior >= best$prior_range[[1L]] & rec$prior <= best$prior_range[[2L]]
+  for (i in seq_len(nrow(rec)))
+    cli::cat_line(sprintf("    %-10s  %7d  %9d%s", format(signif(rec$prior[[i]], 3)),
+                          x$initial$n_groups[[i]], rec$n_groups[[i]], if (mark[[i]]) " *" else ""))
+  if (!is.null(best)) cli::cat_line("  * = best partition")
+  invisible(x)
+}
+
+#' @export
+summary.abgd <- function(object, ...) print(object, ...)
+
 
 # =============================================================================
 # BEST PARTITION -- S3 generic + abgd method

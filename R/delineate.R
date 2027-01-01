@@ -242,6 +242,9 @@ print.delineate <- function(x, ...) {
   invisible(x)
 }
 
+#' @export
+summary.delineate <- function(object, ...) print(object, ...)
+
 
 #' Reduce a Tree to One Tip per Group of a Delimitation
 #'

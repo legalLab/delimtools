@@ -312,6 +312,9 @@ print.resl <- function(x, ...) {
   invisible(x)
 }
 
+#' @export
+summary.resl <- function(object, ...) print(object, ...)
+
 
 #' Collapse identical sequences of a unit into haplotypes
 #'

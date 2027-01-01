@@ -150,6 +150,18 @@ mptp <- function(tree,
 # ── Summary methods ───────────────────────────────────────────────────────────
 
 #' @export
+print.mptp_ml <- function(x, ...) {
+  name <- if (identical(x$method, "single")) "PTP" else "mPTP"
+  cli::cat_line(cli::style_bold(paste(name, "species delimitation")))
+  cli::cat_line("  tips:             ", nrow(x$assignments))
+  cli::cat_line("  species:          ", x$n_species)
+  cli::cat_line("  likelihood ratio: p ",
+                if (x$pvalue < 0.001) "< 0.001" else paste("=", format(signif(x$pvalue, 3))),
+                if (isTRUE(x$lrt_passed)) "" else " (not significant: one species)")
+  invisible(x)
+}
+
+#' @export
 summary.mptp_ml <- function(object, ...) {
   cli::cat_line("mPTP Maximum Likelihood Delimitation")
   cli::cat_line("--------------------------------------")

@@ -142,6 +142,7 @@
 #'     \item{\code{accept_rates}}{Named numeric vector of per-parameter
 #'       acceptance rates (\code{py}, \code{pc}, \code{t}).}
 #'     \item{\code{mcmc}, \code{burnin}, \code{thinning}}{Integer scalars.}
+#'     \item{\code{ppcutoff}}{The cutoff used for \code{assignments}.}
 #'     \item{\code{tree}}{The input \code{phylo} object.}
 #'   }
 #'
@@ -228,11 +229,28 @@ bgmyc <- function(tree,
       mcmc         = mcmc,
       burnin       = burnin,
       thinning     = thinning,
+      ppcutoff     = ppcutoff,
       tree         = tree,
       call         = match.call()
     ),
     class = "bgmyc_fit"
   )
+}
+
+#' @export
+print.bgmyc_fit <- function(x, ...) {
+  n_samp <- nrow(x$par)
+  cli::cat_line(cli::style_bold("Bayesian GMYC (bGMYC) species delimitation"))
+  cli::cat_line("  tips:            ", nrow(x$assignments))
+  cli::cat_line("  MCMC samples:    ", n_samp, " (", format(x$mcmc, scientific = FALSE), " steps)")
+  if (n_samp > 0L) {
+    t_vals <- x$par[, "t"]
+    cli::cat_line("  species:         ", max(x$assignments[[2L]]),
+                  if (!is.null(x$ppcutoff)) paste0(" (ppcutoff = ", x$ppcutoff, ")"))
+    cli::cat_line("  in the samples:  mean ", round(mean(t_vals), 1), ", range ",
+                  min(t_vals), "-", max(t_vals))
+  }
+  invisible(x)
 }
 
 #' Summary of a Bayesian GMYC (bGMYC) delimitation
@@ -268,7 +286,7 @@ summary.bgmyc_fit <- function(object, ...) {
     cli::cat_line(sprintf("  N species (t) : mean %.1f  [%d - %d]",
                           mean(t_vals), as.integer(min(t_vals)), as.integer(max(t_vals))))
     cli::cat_line(sprintf("  Point est.    : %d species (ppcutoff = %g)", n_sp,
-                          if (!is.null(object$call$ppcutoff)) object$call$ppcutoff else 0.05))
+                          if (!is.null(object$ppcutoff)) object$ppcutoff else 0.05))
   }
   invisible(object)
 }

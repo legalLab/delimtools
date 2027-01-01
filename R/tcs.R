@@ -227,6 +227,9 @@ print.tcs <- function(x, ...) {
   invisible(x)
 }
 
+#' @export
+summary.tcs <- function(object, ...) print(object, ...)
+
 
 #' Numbers of differences from kmer_dist()
 #'
