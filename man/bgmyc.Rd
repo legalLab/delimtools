@@ -75,6 +75,9 @@ acceptance rates (\code{py}, \code{pc}, \code{t}).}
 \item{\code{ppcutoff}}{The cutoff used for \code{assignments}.}
 \item{\code{tree}}{The input \code{phylo} object.}
 }
+\code{summary()} of this object prints the MCMC settings, the acceptance
+rates, and the number of species in the samples and in
+\code{$assignments}.
 }
 \description{
 Runs a Bayesian implementation of the General Mixed Yule-Coalescent (bGMYC)

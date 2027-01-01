@@ -145,6 +145,9 @@
 #'     \item{\code{ppcutoff}}{The cutoff used for \code{assignments}.}
 #'     \item{\code{tree}}{The input \code{phylo} object.}
 #'   }
+#'   \code{summary()} of this object prints the MCMC settings, the acceptance
+#'   rates, and the number of species in the samples and in
+#'   \code{$assignments}.
 #'
 #' @author
 #' Pedro S. Bittencourt, Tomas Hrbek
@@ -253,20 +256,6 @@ print.bgmyc_fit <- function(x, ...) {
   }
   invisible(x)
 }
-
-#' Summary of a Bayesian GMYC (bGMYC) delimitation
-#' @description Prints a summary of the MCMC run and species delimitation
-#'   results from a \code{bgmyc_fit} object.
-#'
-#' @param object An object of class \code{bgmyc_fit}, as returned by
-#'   \code{bgmyc()} (or equivalent fitting function).
-#' @param ... Additional arguments, currently ignored (included for
-#'   S3 method consistency).
-#'
-#' @return Invisibly returns \code{object}.
-#'
-#' @method summary bgmyc_fit
-#' @export
 
 #' @export
 summary.bgmyc_fit <- function(object, ...) {
