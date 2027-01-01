@@ -24,13 +24,13 @@
 #'                 seed = 1, quiet = TRUE)
 #' print(res)
 #' ptp_tbl(res)
-#' head(mptp_support(res))
+#' head(ptp_support(res))
 #' }
 #'
 #' @inherit mptp_mcmc references
 #'
 #' @seealso \code{\link{mptp_mcmc}}, \code{\link{ptp}}, \code{\link{ptp_tbl}},
-#'   \code{\link{mptp_support}}
+#'   \code{\link{ptp_support}}
 #' @export
 ptp_mcmc <- function(tree,
                      method           = c("single", "multi"),

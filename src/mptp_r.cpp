@@ -19,6 +19,7 @@
 
 #include <cstdio>
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 using namespace delimtools;
@@ -128,20 +129,38 @@ SEXP build_assignments(RNode* root)
   return lst;
 }
 
-/* list(node_label, support) of all inner nodes, in postorder */
+/* list(node_label, support, first, last) of all inner nodes, in postorder.
+   first and last are the positions (from 1) of the tips below the node, which
+   are consecutive in the order of build_assignments() (left to right) */
 SEXP build_support(RNode* root)
 {
   std::vector<RNode*> node_list;
   const int count = rtree_query_innernodes(root, node_list);
 
-  SEXP lst = PROTECT(alloc_named_list({"node_label", "support"}));
+  SEXP lst = PROTECT(alloc_named_list({"node_label", "support", "first", "last"}));
   SEXP label_vec = Rf_allocVector(STRSXP, count);
   SET_VECTOR_ELT(lst, 0, label_vec);
   SEXP support_vec = Rf_allocVector(REALSXP, count);
   SET_VECTOR_ELT(lst, 1, support_vec);
+  SEXP first_vec = Rf_allocVector(INTSXP, count);
+  SET_VECTOR_ELT(lst, 2, first_vec);
+  SEXP last_vec = Rf_allocVector(INTSXP, count);
+  SET_VECTOR_ELT(lst, 3, last_vec);
+
+  std::vector<RNode*> tip_list;
+  rtree_query_tipnodes(root, tip_list);
+  std::unordered_map<const RNode*, int> position;
+  for (size_t i = 0; i < tip_list.size(); i++) position[tip_list[i]] = (int)i + 1;
 
   char fallback[32];
   for (int i = 0; i < count; i++) {
+    const RNode* tip = node_list[i];
+    while (tip->left) tip = tip->left;
+    INTEGER(first_vec)[i] = position[tip];
+    tip = node_list[i];
+    while (tip->right) tip = tip->right;
+    INTEGER(last_vec)[i] = position[tip];
+
     const char* lbl = node_list[i]->label.c_str();
     if (!*lbl) {
       std::snprintf(fallback, sizeof(fallback), "Inner_%d", i + 1);

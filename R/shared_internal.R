@@ -1852,6 +1852,52 @@
 }
 
 
+#' Internal: numbers of the nodes of a tree with given tips below them
+#'
+#' For a tree that an engine may have rooted elsewhere, or cropped.
+#' @param tree The `phylo` tree whose node numbers are wanted. Anything else
+#'   (a file that ape cannot read) gives `NA`.
+#' @param tips Tip labels, in the order of the engine.
+#' @param first,last Positions in `tips` of the first and the last tip below
+#'   each node; those between them are below it too.
+#' @return A node number of `tree` for each `first`; `NA` if none of its nodes
+#'   has exactly those tips, and for the root of an unrooted tree.
+#' @keywords internal
+#' @noRd
+.match_nodes <- function(tree, tips, first, last) {
+  if (!inherits(tree, "phylo")) return(rep(NA_integer_, length(first)))
+  labels <- tree$tip.label
+  # write.tree() changes some characters of the labels
+  if (!all(tips %in% labels)) labels <- ape::checkLabel(labels)
+  below <- lapply(ape::prop.part(tree), function(i) match(labels[i], tips))
+  key   <- vapply(below, function(p) {
+    if (anyNA(p) || max(p) - min(p) + 1L != length(p)) NA_character_
+    else paste(min(p), max(p))
+  }, "")
+  if (!ape::is.rooted(tree)) key[[1L]] <- NA
+  length(labels) + match(paste(first, last), key)
+}
+
+#' Internal: node labels that treeio moved to the data of a tree
+#'
+#' `treeio::read.newick(node.label = "support")` and `treeio::read.raxml()` take
+#' the node labels of the file out of the `phylo` tree, and put them in the
+#' column `support` or `bootstrap` of the data.
+#' @param tree A `treedata` object.
+#' @return A character vector named by node number, or `NULL` if the `phylo`
+#'   tree has labels of its own, or the data has none of the columns.
+#' @keywords internal
+#' @noRd
+.treedata_node_labels <- function(tree) {
+  phy  <- ape::as.phylo(tree)
+  data <- methods::slot(tree, "data")
+  col  <- intersect(c("support", "bootstrap"), names(data))
+  if (!is.null(phy$node.label) || !length(col) || !"node" %in% names(data)) return(NULL)
+  value <- data[[col[[1L]]]]
+  if (!is.atomic(value)) return(NULL)
+  stats::setNames(as.character(value), data$node)
+}
+
 #' Internal: second likelihood peak of a GMYC result
 #'
 #' A peak is a maximum of the likelihood, over the thresholds in order, that

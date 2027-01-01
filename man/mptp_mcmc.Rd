@@ -69,10 +69,9 @@ all fields of \code{"mptp_ml"} (as in \code{\link{mptp}}, all the tips
 are in one group when the LRT is not significant; the support values are
 those of the MCMC, whatever the result of the test) plus:
 \describe{
-\item{\code{support}}{Data frame with columns \code{node_label} and
-\code{support} (0–1); posterior probability of each inner node being
-a speciation node, that is, of its two descendant lineages being
-different species.}
+\item{\code{support}}{Data frame with the estimated probability of each
+inner node being a speciation node, that is, of its two descendant
+lineages being different species; see \code{\link{mptp_support}}.}
 \item{\code{mcmc_steps}}{Integer.}
 \item{\code{mcmc_sample}}{Integer.}
 \item{\code{mcmc_burnin}}{Integer.}
@@ -121,5 +120,6 @@ delimitation under maximum likelihood and Markov chain Monte Carlo.
 \emph{Bioinformatics} 33: 1630-1638. \doi{10.1093/bioinformatics/btx025}
 }
 \seealso{
-\code{\link{ptp_mcmc}}, \code{\link{mptp}}, \code{\link{mptp_tbl}}
+\code{\link{ptp_mcmc}}, \code{\link{mptp}}, \code{\link{mptp_tbl}},
+\code{\link{mptp_support}}
 }

@@ -81,7 +81,7 @@ res <- ptp_mcmc(nwk, mcmc_steps = 100000L, mcmc_burnin = 10000L,
                 seed = 1, quiet = TRUE)
 print(res)
 ptp_tbl(res)
-head(mptp_support(res))
+head(ptp_support(res))
 }
 
 }
@@ -97,7 +97,7 @@ delimitation under maximum likelihood and Markov chain Monte Carlo.
 }
 \seealso{
 \code{\link{mptp_mcmc}}, \code{\link{ptp}}, \code{\link{ptp_tbl}},
-\code{\link{mptp_support}}
+\code{\link{ptp_support}}
 }
 \author{
 Tomas Hrbek

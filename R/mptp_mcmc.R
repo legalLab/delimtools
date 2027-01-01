@@ -33,12 +33,14 @@
 #' @keywords internal
 .build_mptp_mcmc <- function(raw, method,
                               mcmc_steps, mcmc_sample, mcmc_burnin,
-                              mcmc_runs, seed) {
+                              mcmc_runs, seed, tree) {
   ml_part <- .build_mptp_ml(raw, method)
 
   support <- data.frame(
     node_label = raw$support$node_label,
     support    = raw$support$support,
+    node       = .match_nodes(tree, raw$assignments$taxon,
+                              raw$support$first, raw$support$last),
     stringsAsFactors = FALSE
   )
 
@@ -101,10 +103,9 @@
 #'   are in one group when the LRT is not significant; the support values are
 #'   those of the MCMC, whatever the result of the test) plus:
 #'   \describe{
-#'     \item{\code{support}}{Data frame with columns \code{node_label} and
-#'       \code{support} (0–1); posterior probability of each inner node being
-#'       a speciation node, that is, of its two descendant lineages being
-#'       different species.}
+#'     \item{\code{support}}{Data frame with the estimated probability of each
+#'       inner node being a speciation node, that is, of its two descendant
+#'       lineages being different species; see \code{\link{mptp_support}}.}
 #'     \item{\code{mcmc_steps}}{Integer.}
 #'     \item{\code{mcmc_sample}}{Integer.}
 #'     \item{\code{mcmc_burnin}}{Integer.}
@@ -147,7 +148,8 @@
 #' delimitation under maximum likelihood and Markov chain Monte Carlo.
 #' \emph{Bioinformatics} 33: 1630-1638. \doi{10.1093/bioinformatics/btx025}
 #'
-#' @seealso \code{\link{ptp_mcmc}}, \code{\link{mptp}}, \code{\link{mptp_tbl}}
+#' @seealso \code{\link{ptp_mcmc}}, \code{\link{mptp}}, \code{\link{mptp_tbl}},
+#'   \code{\link{mptp_support}}
 #' @export
 mptp_mcmc <- function(tree,
                           method           = c("multi", "single"),
@@ -167,9 +169,15 @@ mptp_mcmc <- function(tree,
                           quiet            = FALSE) {
 
   method   <- match.arg(method)
-  if (inherits(tree, "treedata"))
+  node_labels <- NULL
+  if (inherits(tree, "treedata")) {
+    node_labels <- .treedata_node_labels(tree)
     tree <- ape::as.phylo(tree)
+  }
   .mptp_rooting_notice(tree, outgroup)
+  # the tree as given, whose node numbers are in the support table
+  given    <- if (inherits(tree, "phylo")) tree
+              else tryCatch(ape::read.tree(tree), error = function(e) NULL)
   if (!is.null(outgroup)) {
     tree     <- .mptp_unroot(tree, outgroup)
     outgroup <- paste(outgroup, collapse = ",")
@@ -202,7 +210,11 @@ mptp_mcmc <- function(tree,
 
   result      <- .build_mptp_mcmc(raw, method,
                                    mcmc_steps, mcmc_sample, mcmc_burnin,
-                                   mcmc_runs, seed)
+                                   mcmc_runs, seed, given)
+  if (!is.null(node_labels)) {
+    lab <- node_labels[as.character(result$support$node)]
+    result$support$node_label[!is.na(lab)] <- lab[!is.na(lab)]
+  }
   result      <- .mptp_one_group(result)
   result$call <- match.call()
   result
@@ -211,15 +223,123 @@ mptp_mcmc <- function(tree,
 
 # ── Accessor helpers ──────────────────────────────────────────────────────────
 
-#' Extract MCMC support values
+#' Node Support of an mPTP or PTP Delimitation
 #'
-#' @param x An object of class \code{"mptp_mcmc"}.
-#' @return A data frame with columns \code{node_label} and \code{support}.
+#' @description
+#' `mptp_support()` gives the support of every inner node of the tree in a
+#' result of [mptp_mcmc()] or [ptp_mcmc()]: the estimated probability that the
+#' node is a speciation, that is, that the lineages on its two sides are
+#' different species.
+#'
+#' `ptp_support()` is the same function under another name, for the results of
+#' [ptp_mcmc()]. Both accept either result: the model, PTP or mPTP, is the one
+#' used in the MCMC, whichever function reads the support.
+#'
+#' @param x A result of [mptp_mcmc()] or [ptp_mcmc()], of class `"mptp_mcmc"`.
+#'
+#' @details
+#' PTP and mPTP divide the nodes of a tree into speciations and coalescences
+#' (splits within a species). [mptp_mcmc()] samples such divisions by MCMC, and
+#' the support of a node is the proportion of the chain after the burn-in in
+#' which it is a speciation, with each division weighted by its AIC, and
+#' averaged over the runs:
+#' * near 1, the split is between species;
+#' * near 0, the split is within a species;
+#' * in between, the model does not decide.
+#'
+#' In most trees most nodes are splits within species, so most values are near
+#' 0. This does not mean that the delimitation is poorly supported: `n`
+#' species need only `n - 1` speciations.
+#'
+#' **What it is not.** The support is that of a split, not of a clade as a
+#' species, and it is not the bootstrap support or posterior probability of a
+#' branch. It is conditional on the tree, which is taken as known, and on the
+#' model, mPTP (`method = "multi"`) or PTP (`method = "single"`). For the
+#' support of the groups over many trees, which includes the uncertainty of
+#' the tree, use [mptp_ci()] or [ptp_ci()].
+#'
+#' The groups of [mptp_mcmc()] are those of the maximum likelihood delimitation
+#' of [mptp()], not of the MCMC, so the two can disagree for some nodes. The
+#' support does not depend on the likelihood ratio test either. Use several
+#' runs (`mcmc_runs`) and enough steps in [mptp_mcmc()].
+#'
+#' **Node numbers.** `node` is the number of the node in the tree given to
+#' [mptp_mcmc()], a `treedata` or a `phylo` object, so the support can be drawn
+#' on that tree: \pkg{treeio}, \pkg{ggtree} and \pkg{ape} number the nodes in
+#' the same way, also those of a tree read from a file. It is found by the tips below the node. It is
+#' `NA` if no node of the tree given has the same tips below it, which happens
+#' when mPTP roots the tree elsewhere: because it is unrooted, or because of
+#' `outgroup`. To have all the numbers, root the tree first with
+#' [root()][ape::root] and `resolve.root = TRUE`. Convert a `treedata` object
+#' with [as.phylo()][ape::as.phylo] before: `root()` on the object itself
+#' replaced the names of the sequences with numbers in \pkg{treeio} 1.36.1.
+#'
+#' **Drawing the support.** A `treedata` object often has a column `support`
+#' already, with the bootstrap values, as [geophagus_raxml] does. Rename the
+#' column of `mptp_support()` before joining the two by `node`, as in the
+#' example: otherwise it is added as `support.y`, and `support` is still the
+#' bootstrap.
+#'
+#' @return
+#' A data frame with a row per inner node and the columns:
+#' * `node_label`: the label of the node in the tree, often a bootstrap value.
+#'   If a `treedata` object has no node labels, its column `support` or
+#'   `bootstrap` is used, where \pkg{treeio} puts them. Nodes without a label
+#'   are named `Inner_1`, `Inner_2`, ..., in the order of the mPTP engine; these are
+#'   not node numbers.
+#' * `support`: the support, from 0 to 1.
+#' * `node`: the number of the node in the tree given, or `NA`.
+#'
+#' Results saved by versions up to 0.4.3.9060 do not have the column `node`.
+#'
+#' @author
+#' `mptp_support()`: Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+#'
+#' `ptp_support()`: Tomas Hrbek.
+#'
+#' @inherit mptp_mcmc references
+#'
+#' @seealso [mptp_mcmc()], [ptp_mcmc()]; [mptp_ci()] and [ptp_ci()] for the
+#'   support of the groups over bootstrap trees.
+#'
+#' @examples
+#' \donttest{
+#' # a treedata object, as read by treeio; the chain is short, to be quick: use
+#' # the default steps, or more, in an analysis
+#' res <- mptp_mcmc(geophagus_raxml, mcmc_steps = 100000, mcmc_burnin = 10000, seed = 1,
+#'                  quiet = TRUE)
+#' sup <- mptp_support(res)
+#'
+#' # the nodes that are more probably speciations than not
+#' high <- sup[sup$support > 0.5, ]
+#' high
+#'
+#' # their support on the treedata object, with ggtree; the column is renamed, as
+#' # the tree has a column `support` with its bootstrap values
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   mcmc <- data.frame(node = high$node, mcmc_support = high$support)
+#'   tr <- dplyr::full_join(geophagus_raxml, mcmc, by = "node")
+#'   print(ggtree::ggtree(tr) +
+#'     ggtree::geom_nodelab(ggplot2::aes(label = round(mcmc_support, 2),
+#'                                       subset = !is.na(mcmc_support))))
+#' }
+#'
+#' # the same on a phylo object, with ape
+#' phy <- ape::as.phylo(geophagus_raxml)
+#' plot(phy, show.tip.label = FALSE)
+#' ape::nodelabels(round(high$support, 2), node = high$node)
+#'
+#' # the same with the PTP model
+#' res_ptp <- ptp_mcmc(geophagus_raxml, mcmc_steps = 100000, mcmc_burnin = 10000, seed = 1,
+#'                     quiet = TRUE)
+#' head(ptp_support(res_ptp))
+#' }
+#'
 #' @export
 mptp_support <- function(x) {
   if (!inherits(x, "mptp_mcmc"))
     cli::cli_abort(c("Input data must have class {.cls mptp_mcmc}.",
-                     "i" = "You can create an {.cls mptp_mcmc} object by running {.fn mptp_mcmc}."))
+                     "i" = "You can create an {.cls mptp_mcmc} object by running {.fn mptp_mcmc} or {.fn ptp_mcmc}."))
   x$support
 }
 
