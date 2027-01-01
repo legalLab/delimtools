@@ -1,3 +1,138 @@
+# delimtools (development version 0.4.3.9063)
+
+## Documentation
+
+* The help page of every function lists its authors, in the same format. 15
+  functions had none, and the authors of 11 others were corrected.
+* `?locmin_tbl` and `?mptp_tbl` named the authors of the original software as
+  those of the functions. They now name the authors of the functions, and cite
+  the software.
+* `?locmin_tbl` credits Samuel Brown, who originally wrote `localMinima()` and
+  `tclust()` for the package `spider`, and Tomas Hrbek for the present version of
+  `tclust()`.
+* The vignette shows `gmyc_support()` and `bgmyc_support()`, with the two kinds
+  of support, and mentions `ptp_support()`.
+
+# delimtools (development version 0.4.3.9062)
+
+## New features
+
+* `bgmyc_support()` gives the support of every inner node of the tree in a
+  `bgmyc()` result: the posterior probability that the node is a speciation,
+  that is, the proportion of the MCMC samples in which it is older than the
+  threshold.
+* `gmyc_support()` gives the support of every inner node of the tree in a
+  `gmyc()` result: the sum of the Akaike weights of the thresholds that make
+  the node a speciation. The null model of one species is included. It is not a
+  probability.
+* Both return the columns of `mptp_support()`: `node_label`, `support` and
+  `node`, the number of the node in the tree as in `ape`, `treeio` and
+  `ggtree`. As GMYC has one threshold for the whole tree, `support` depends
+  only on the age of the node.
+* Both also return `species_support`, the support of the node as the common
+  ancestor of a species. In `gmyc_support()` this is the original GMYC support
+  of Fujisawa and Barraclough (2013), the one of `gmyc.support()` of the package
+  `splits`. In `bgmyc_support()` it is the equivalent posterior probability.
+* `species_support` of `gmyc_support()` is calculated with all the thresholds of
+  the tree, and not only with those of the 95% confidence set, as in `splits`.
+  The AIC of each threshold has 4 parameters, and that of the null model 2; the
+  Akaike weights sum to 1 over all of them; and the support of a node is the sum
+  of the weights of the thresholds in which it is the common ancestor of a
+  species. `splits` keeps the best thresholds while their weights sum to 0.95 or
+  less, so that its set has less than 95% of the weight, and rescales them to
+  sum to 1. The values can therefore differ: by up to 0.05 for
+  `geophagus_beast`. With all the thresholds in both, they are the same.
+
+## Changes
+
+* `gmyc()` and `bgmyc()` keep the node labels of `treedata` objects whose
+  labels `treeio` keeps in their data, as the columns `support` or `bootstrap`,
+  in the tree of the result. The delimitations are the same as before.
+
+# delimtools (development version 0.4.3.9061)
+
+## New features
+
+* `ptp_support()`, the same function as `mptp_support()`, for the results of
+  `ptp_mcmc()`. Both accept either result.
+
+## Changes
+
+* `mptp_support()` has a new last column, `node`: the number of the node in the
+  tree given to `mptp_mcmc()` or `ptp_mcmc()`, as in `ape` and `ggtree`, so
+  that the support can be drawn on the tree. The names `Inner_1`, `Inner_2`,
+  ... of nodes without a label are not node numbers. `node` is `NA` for the
+  nodes that are not in the tree given because mPTP rooted it elsewhere (an
+  unrooted tree, or with `outgroup`). The support values are the same as
+  before.
+* The column `node_label` of `mptp_support()` has the labels of `treedata`
+  objects whose labels `treeio` keeps in their data, as the columns `support`
+  or `bootstrap`. They were named `Inner_1`, `Inner_2`, ..., while the same
+  tree read with `ape` gave its labels.
+
+## Documentation
+
+* `?mptp_support` explains what the support is and is not, how it is
+  calculated and how to draw it on a `treedata` or a `phylo` tree, with
+  examples, authors and
+  references.
+
+# delimtools (development version 0.4.3.9060)
+
+## Changes
+
+* `summary()` has methods for the results of `abgd()`, `tcs()`, `kot()`,
+  `resl()` and `delineate()`, which show the same text as printing them.
+* The results of `abgd()`, `bgmyc()`, `mptp()`, `ptp()`, `mptp_mcmc()` and
+  `ptp_mcmc()` print as a short text instead of their whole content. That of
+  `abgd()` gives the number of groups at each prior and marks the best
+  partition.
+* The printed result of `gmyc()` gives the number of species, as in
+  `gmyc_tbl()`, with its clusters and single tips. It gave only the number of
+  clusters.
+* The result of `bgmyc()` has a new element, `ppcutoff`.
+
+## Bug fixes
+
+* `summary()` of a `bgmyc()` result stopped with an error when `ppcutoff` had
+  been given as a variable, as in `bgmyc(tree, ppcutoff = x)`.
+
+# delimtools (development version 0.4.3.9059)
+
+## Documentation
+
+* Each `*_ci()` function has its own help page: `?ptp_ci`, `?bgmyc_ci`,
+  `?abgd_ci`, `?asap_ci`, `?tcs_ci`, `?kot_ci` and `?resl_ci` are new, and the
+  shared page `?distance_ci` is removed.
+* The help of `abgd_ci()`, `asap_ci()`, `tcs_ci()`, `kot_ci()` and `resl_ci()`
+  gives their own default of `delimname`; it said `"locmin"` for all.
+* `?boot_dna` is no longer marked as internal, so it appears in the reference
+  manual.
+
+# delimtools (development version 0.4.3.9058)
+
+## Breaking changes
+
+* `spec.list()` is no longer exported, and is now the internal helper
+  `.spec_list()`. Use `gmyc_tbl()`, which gives the same groups as a table.
+* The argument `second.peak` of `summary()` for `gmyc()` results is renamed
+  `second_peak`. The old name is ignored, and gives the summary of the best
+  threshold.
+
+## Changes
+
+* `gmyc_tbl()` has a new last argument, `second_peak = FALSE`. With `TRUE` it
+  gives the groups at the second peak of the likelihood, as
+  `spec.list(x, second.peak = TRUE)` did. The default results are the same as
+  before.
+
+## Bug fixes
+
+* `summary()` of a `gmyc()` result with `second_peak = TRUE` stopped with an
+  unclear error ("attempt to select less than one element") when the
+  likelihood has only one peak, as in the `geophagus` data. It now says that
+  there is no second peak, and so does `gmyc_tbl()`.
+
 # delimtools (development version 0.4.3.9057)
 
 ## Changes

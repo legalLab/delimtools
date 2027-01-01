@@ -9,6 +9,7 @@
 ^install$
 ^installs$
 ^benchmark$
+^function_authors\.csv$
 ^issues$
 ^cleanup$
 ^repos$
