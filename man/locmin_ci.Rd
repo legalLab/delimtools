@@ -191,9 +191,10 @@ Hennig C. 2007. Cluster-wise assessment of cluster stability.
 \emph{Computational Statistics & Data Analysis} 52: 258-271.
 }
 \seealso{
-\link{distance_ci} for the same analysis with ABGD, ASAP, TCS,
+\code{\link[=abgd_ci]{abgd_ci()}}, \code{\link[=asap_ci]{asap_ci()}}, \code{\link[=tcs_ci]{tcs_ci()}}, \code{\link[=kot_ci]{kot_ci()}} and \code{\link[=resl_ci]{resl_ci()}}
+for the same analysis with ABGD, ASAP, TCS,
 K/theta and RESL; \code{\link[=locmin_tbl]{locmin_tbl()}}, \code{\link[=boot_dna]{boot_dna()}}, \code{\link[=delim_consensus]{delim_consensus()}},
-\code{\link[=delim_autoplot]{delim_autoplot()}}, \code{\link[=mptp_ci]{mptp_ci()}} for PTP and mPTP on bootstrap
+\code{\link[=delim_autoplot]{delim_autoplot()}}, \code{\link[=mptp_ci]{mptp_ci()}} and \code{\link[=ptp_ci]{ptp_ci()}} for mPTP and PTP on bootstrap
 trees, \code{\link[=gmyc_ci]{gmyc_ci()}} and \code{\link[=bgmyc_ci]{bgmyc_ci()}} for GMYC and bGMYC.
 }
 \author{

@@ -2,7 +2,7 @@
 % Please edit documentation in R/boot_dna.R
 \name{boot_dna}
 \alias{boot_dna}
-\title{Boostrapping DNA sequences}
+\title{Bootstrapping DNA Sequences}
 \usage{
 boot_dna(dna, block = 1)
 }
@@ -18,7 +18,8 @@ the number of bootstrap alignments discarded before it was drawn.
 }
 \description{
 \code{boot_dna()} generates a random bootstrap alignment for confidence interval estimation
-using \code{\link[=locmin_ci]{locmin_ci()}} and the functions of \link{distance_ci}. Thus, it is meant to be an internal function of this package.
+as in \code{\link[=locmin_ci]{locmin_ci()}}, \code{\link[=abgd_ci]{abgd_ci()}}, \code{\link[=asap_ci]{asap_ci()}}, \code{\link[=tcs_ci]{tcs_ci()}}, \code{\link[=kot_ci]{kot_ci()}} and \code{\link[=resl_ci]{resl_ci()}}.
+These functions make their own bootstrap alignments, so \code{boot_dna()} is only needed to use such alignments elsewhere.
 }
 \details{
 The columns of the alignment are resampled with replacement, singly or in
@@ -46,4 +47,3 @@ boot <- boot_dna(geophagus)
 \author{
 Pedro S. Bittencourt, Tomas Hrbek
 }
-\keyword{internal}

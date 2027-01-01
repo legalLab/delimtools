@@ -1,9 +1,9 @@
-#' Posterior Confidence and Group Support for GMYC and bGMYC
+#' Posterior Confidence and Group Support for GMYC
 #'
 #' @description
-#' `gmyc_ci()` and `bgmyc_ci()` delimit species by GMYC ([gmyc()]) and bGMYC
-#' ([bgmyc()]) on every tree of a posterior sample of ultrametric trees, and
-#' summarise the delimitations as [mptp_ci()] does for bootstrap phylograms:
+#' `gmyc_ci()` delimits species by GMYC ([gmyc()]) on every tree of a
+#' posterior sample of ultrametric trees, and summarises the delimitations as
+#' [mptp_ci()] does for bootstrap phylograms:
 #' the number of groups with its interval, the consensus
 #' ([delim_consensus()]), and the support of each group. With `tree`, the
 #' point estimate, such as the maximum clade credibility tree, is delimited
@@ -37,8 +37,7 @@
 #'   Default `NULL`: more than half of them. Giving `n_match` without
 #'   `consensus` selects `"majority"`.
 #' @param delimname Character. Name of the delimitation column; the
-#'   consensus is named `"{delimname}_consensus"`. Default to `"gmyc"` or
-#'   `"bgmyc"`.
+#'   consensus is named `"{delimname}_consensus"`. Default to `"gmyc"`.
 #' @inheritParams mptp_ci
 #'
 #' @details
@@ -59,27 +58,18 @@
 #'
 #' **Trees.** They must be ultrametric, rooted, with branch lengths, of the
 #' same tips, and without polytomies (see [multi2di][ape::multi2di]); if not,
-#' the function stops and says which trees are concerned. bGMYC does not
-#' accept tips on branches of length zero. As advised for [gmyc()], use
+#' the function stops and says which trees are concerned. As advised for [gmyc()], use
 #' unique haplotypes.
 #'
-#' **Threshold.** GMYC finds the threshold time again for each tree. bGMYC
-#' samples it for each tree by MCMC, and `ppcutoff`, the same for every tree,
-#' is the posterior probability from which two tips are joined.
+#' **Threshold.** GMYC finds the threshold time again for each tree.
 #'
 #' **Significance.** `gmyc_ci()` takes a tree whose likelihood ratio test is
 #' not significant at `pvalue` as one group, and gives the number of such
 #' posterior trees in a message. [gmyc_tbl()] does not look at the test, and
-#' gives the groups of the best threshold also for such a tree. bGMYC has no
-#' such test.
-#'
-#' **Random numbers.** The MCMC of bGMYC draws random numbers, so use
-#' [set.seed()] to repeat a result. `tree` is analysed first, so its
-#' delimitation is that of [bgmyc()] after the same seed. A run in parallel
-#' draws other numbers than one that is not.
+#' gives the groups of the best threshold also for such a tree.
 #'
 #' **Time.** For the 136 tips of [geophagus_beast_posterior], 100 trees take about
-#' 1 min by GMYC, and about 2 min by bGMYC with the default MCMC. With the
+#' 1 min. With the
 #' packages \pkg{furrr} and \pkg{future}, choose a [plan][future::plan], such
 #' as `future::plan("multisession")`, to analyse the trees in parallel.
 #'
@@ -89,14 +79,14 @@
 #' `"{delimname}_consensus"`, and the attributes described in [locmin_ci()],
 #' except `block` and `discarded`: `counts` (its value `observed` is that of
 #' `tree`), `count_summary`, `group_support`, `sample_support`, `replicates`,
-#' `threshold` (the threshold times for `gmyc_ci()`, `ppcutoff` for
-#' `bgmyc_ci()`), `method` (that of the consensus), `n_match`, `reps` and
+#' `threshold` (the threshold times), `method` (that of the consensus), `n_match`, `reps` and
 #' `plot`. The posterior trees are named `post_1`, `post_2`, ..., by their
-#' position in `posterior`, also when they are a sample of it. Without `tree`, `observed` is missing from `counts` and `threshold`, and is `NA`
-#' in `count_summary`; the groups of `group_support` and `sample_support` are
+#' position in `posterior`, also when they are a sample of it. Without `tree`,
+#' `observed` is missing from `counts` and `threshold`, and is `NA` in
+#' `count_summary`; the groups of `group_support` and `sample_support` are
 #' those of the consensus.
 #'
-#' Before, the first argument was the point estimate, `tr`, and the functions
+#' Before, the first argument was the point estimate, `tr`, and the function
 #' returned only the vector now in `counts`.
 #'
 #' @author
@@ -107,13 +97,10 @@
 #' data and the Generalized Mixed Yule Coalescent approach: a revised method
 #' and evaluation on simulated data sets. Systematic Biology 62(5): 707-724.
 #'
-#' Reid N.M., Carstens B.C. 2012. Phylogenetic estimation error can decrease
-#' the accuracy of species delimitation: a Bayesian implementation of the
-#' general mixed Yule-coalescent model. BMC Evolutionary Biology 12: 196.
-#'
-#' @seealso [gmyc()], [bgmyc()], [delim_consensus()], [delim_autoplot()];
-#'   [mptp_ci()] for PTP and mPTP, [locmin_ci()] and [distance_ci] for
-#'   distance-based methods.
+#' @seealso [gmyc()], [bgmyc()], [bgmyc_ci()], [delim_consensus()], [delim_autoplot()];
+#'   [mptp_ci()] and [ptp_ci()] for mPTP and PTP, [locmin_ci()],
+#'   [abgd_ci()], [asap_ci()], [tcs_ci()], [kot_ci()] and [resl_ci()]
+#'   for distance-based methods.
 #'
 #' @examples
 #' \donttest{
@@ -123,10 +110,6 @@
 #' ci
 #' attr(ci, "count_summary")
 #' attr(ci, "group_support")
-#'
-#' # bGMYC, from the posterior trees only
-#' set.seed(1)
-#' bgmyc_ci(geophagus_beast_posterior[1:2], mcmc = 3000, burnin = 1000, plot = FALSE)
 #' }
 #'
 #' @export

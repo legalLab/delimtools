@@ -1,4 +1,4 @@
-#' Bootstrap Confidence and Group Support for mPTP and PTP
+#' Bootstrap Confidence and Group Support for mPTP
 #'
 #' @description
 #' `mptp_ci()` delimits species by mPTP ([mptp()]) on every tree of a set of
@@ -8,7 +8,7 @@
 #' `tree`, the maximum likelihood phylogram of the same sequences is
 #' delimited too, and compared with the bootstrap.
 #'
-#' `ptp_ci()` is the same function with the single-rate PTP model as default
+#' [ptp_ci()] is the same function with the single-rate PTP model as default
 #' (`method = "single"`), as [ptp()] is of [mptp()].
 #'
 #' @param bootstraps The bootstrap phylograms: the path to a Newick or NEXUS file
@@ -20,8 +20,7 @@
 #'   `NULL`: only the bootstrap trees are analysed, and the support is that
 #'   of the groups of the consensus.
 #' @param method The model of [mptp()]: `"multi"` (multi-rate, mPTP) or
-#'   `"single"` (single-rate, PTP). The first is the default of `mptp_ci()`
-#'   and the second that of `ptp_ci()`. Not to be confused with `method` of
+#'   `"single"` (single-rate, PTP). The first is the default. Not to be confused with `method` of
 #'   [locmin_ci()], which here is `consensus`.
 #' @param minbr Minimum branch length: branches of this length or shorter are
 #'   ignored (see [mptp()]). A number, used for every tree (default 0.0001);
@@ -40,8 +39,7 @@
 #'   Default `NULL`: more than half of them. Giving `n_match` without
 #'   `consensus` selects `"majority"`.
 #' @param delimname Character. Name of the delimitation column; the
-#'   consensus is named `"{delimname}_consensus"`. Default to `"mptp"` or
-#'   `"ptp"`.
+#'   consensus is named `"{delimname}_consensus"`. Default to `"mptp"`.
 #' @param ... Further arguments of [mptp()]: `outgroup` (one or more tips,
 #'   see Details), `outgroup_crop`, `pvalue` and `seed`.
 #' @inheritParams locmin_ci
@@ -91,9 +89,10 @@
 #'
 #' @inherit mptp references
 #'
-#' @seealso [mptp()], [ptp()], [delim_consensus()], [delim_autoplot()];
-#'   [locmin_ci()] and [distance_ci] for distance-based methods,
-#'   [gmyc_ci()] and [bgmyc_ci()] for GMYC and bGMYC.
+#' @seealso [mptp()], [ptp()], [ptp_ci()], [delim_consensus()], [delim_autoplot()];
+#'   [locmin_ci()], [abgd_ci()], [asap_ci()], [tcs_ci()], [kot_ci()] and [resl_ci()]
+#'   for distance-based methods, [gmyc_ci()] and [bgmyc_ci()] for GMYC and
+#'   bGMYC.
 #'
 #' @examples
 #' \donttest{
@@ -109,8 +108,8 @@
 #' attr(ci, "count_summary")
 #' attr(ci, "group_support")
 #'
-#' # single-rate PTP, from the bootstrap trees only
-#' ptp_ci(geophagus_raxml_bootstrap, outgroup = og, plot = FALSE)
+#' # from the bootstrap trees only
+#' mptp_ci(geophagus_raxml_bootstrap, outgroup = og, plot = FALSE)
 #' }
 #'
 #' @export

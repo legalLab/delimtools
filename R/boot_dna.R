@@ -1,8 +1,9 @@
-#' Boostrapping DNA sequences
+#' Bootstrapping DNA Sequences
 #'
 #' @description
 #' `boot_dna()` generates a random bootstrap alignment for confidence interval estimation
-#' using [locmin_ci()] and the functions of [distance_ci]. Thus, it is meant to be an internal function of this package.
+#' as in [locmin_ci()], [abgd_ci()], [asap_ci()], [tcs_ci()], [kot_ci()] and [resl_ci()].
+#' These functions make their own bootstrap alignments, so `boot_dna()` is only needed to use such alignments elsewhere.
 #'
 #' @param dna an aligned [DNAbin][ape::DNAbin] object (a matrix, or a list of
 #'   sequences of the same length), or a path to an aligned FASTA file.
@@ -35,7 +36,6 @@
 #' @examples
 #' boot <- boot_dna(geophagus)
 #'
-#' @keywords internal
 #' @export
 boot_dna <- function(dna, block = 1) {
   dna <- .read_aligned_dna(dna, arg = "dna")

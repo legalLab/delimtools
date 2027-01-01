@@ -151,9 +151,10 @@
 #' @author
 #' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
 #'
-#' @seealso [distance_ci] for the same analysis with ABGD, ASAP, TCS,
+#' @seealso [abgd_ci()], [asap_ci()], [tcs_ci()], [kot_ci()] and [resl_ci()]
+#'   for the same analysis with ABGD, ASAP, TCS,
 #'   K/theta and RESL; [locmin_tbl()], [boot_dna()], [delim_consensus()],
-#'   [delim_autoplot()], [mptp_ci()] for PTP and mPTP on bootstrap
+#'   [delim_autoplot()], [mptp_ci()] and [ptp_ci()] for mPTP and PTP on bootstrap
 #'   trees, [gmyc_ci()] and [bgmyc_ci()] for GMYC and bGMYC.
 #'
 #' @examples
