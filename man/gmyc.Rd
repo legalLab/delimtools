@@ -66,5 +66,5 @@ Fujisawa & Barraclough (2013). \emph{Syst. Biol.} 62(5), 707--724.
 \code{\link{gmyc_tbl}}, \code{\link{gmyc_support}}, \code{\link{bgmyc}}
 }
 \author{
-Pedro S. Bittencourt
+Pedro S. Bittencourt, Tomas Hrbek
 }

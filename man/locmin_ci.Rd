@@ -198,5 +198,5 @@ K/theta and RESL; \code{\link[=locmin_tbl]{locmin_tbl()}}, \code{\link[=boot_dna
 trees, \code{\link[=gmyc_ci]{gmyc_ci()}} and \code{\link[=bgmyc_ci]{bgmyc_ci()}} for GMYC and bGMYC.
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 }

@@ -119,9 +119,9 @@
 #'     [kmer_dist()].}
 #' }
 #'
-#' @author 
+#' @author
 #' Tomas Hrbek
-#' 
+#'
 #' @references
 #' Templeton A. R., Crandall K. A., Sing C. F. 1992. A cladistic analysis of
 #' phenotypic associations with haplotypes inferred from restriction

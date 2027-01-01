@@ -162,5 +162,5 @@ for distance-based methods, \code{\link[=gmyc_ci]{gmyc_ci()}} and \code{\link[=b
 bGMYC.
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+Tomas Hrbek
 }

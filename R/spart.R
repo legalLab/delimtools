@@ -26,6 +26,9 @@
 #' @return A [tbl_df][tibble::tbl_df] with a `labels` column and one column
 #'   per spartition.
 #'
+#' @author
+#' Tomas Hrbek
+#'
 #' @seealso [write_spart()], [join_delim()], [compare_delim()].
 #'
 #' @references
@@ -80,6 +83,9 @@ read_spart <- function(file, delimname = NULL) {
 #' start or end with spaces.
 #'
 #' @return The path of the file, invisibly.
+#'
+#' @author
+#' Tomas Hrbek
 #'
 #' @inherit read_spart references
 #' @seealso [read_spart()], [join_delim()].

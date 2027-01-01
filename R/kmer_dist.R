@@ -170,7 +170,7 @@
 #' metagenome distance estimation using MinHash. *Genome Biology* 17: 132.
 #'
 #' @author
-#' Tomas Hrbek.
+#' Tomas Hrbek
 #'
 #' @seealso [ape::dist.dna()] for aligned sequences.
 #'

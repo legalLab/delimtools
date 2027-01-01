@@ -32,5 +32,5 @@ dwc_terms(dwc, c("genus", "scientificName"))
 
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins.
+Pedro S. Bittencourt, Rupert A. Collins
 }

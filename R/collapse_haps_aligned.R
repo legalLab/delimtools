@@ -99,7 +99,7 @@
 #' }
 #'
 #' @author
-#' Tomas Hrbek.
+#' Tomas Hrbek
 #'
 #' @seealso [collapse_haps()], [hap_tbl()].
 #'

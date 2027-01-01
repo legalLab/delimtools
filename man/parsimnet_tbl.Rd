@@ -38,3 +38,6 @@ parsimnet_tbl(dna, net)
 \seealso{
 \code{\link[=tcs]{tcs()}}, \code{\link[=tcs_tbl]{tcs_tbl()}}.
 }
+\author{
+Pedro S. Bittencourt
+}

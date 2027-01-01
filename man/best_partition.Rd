@@ -39,3 +39,6 @@ best$n_groups
 best_partition(asap(fas))$n_groups
 }
 }
+\author{
+Pedro S. Bittencourt
+}

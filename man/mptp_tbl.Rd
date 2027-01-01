@@ -95,5 +95,5 @@ try(mptp_df)
 
 }
 \author{
-Paschalia Kapli, Sarah Lutteropp, Jiajie Zhang, Kassian Kobert, Pavlos Pavlides, Alexandros Stamatakis, Tomáš Flouri.
+Pedro S. Bittencourt, Tomas Hrbek
 }

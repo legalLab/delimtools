@@ -16,6 +16,9 @@
 #' @return A [tbl_df][tibble::tbl_df] with the columns `labels` and
 #'   `delimname`.
 #'
+#' @author
+#' Tomas Hrbek
+#'
 #' @seealso [resl()], [join_delim()].
 #'
 #' @examples

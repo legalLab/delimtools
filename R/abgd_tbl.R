@@ -42,7 +42,7 @@
 #' an object of class [`tbl_df`][tibble::tbl_df]
 #' 
 #' @author
-#' Pedro S. Bittencourt, Tomas Hrbek
+#' Pedro S. Bittencourt, Rupert A. Collins
 #'
 #' @references
 #' Puillandre N., Lambert A., Brouillet S., Achaz G. 2012. ABGD, Automatic Barcode 

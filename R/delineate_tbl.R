@@ -30,6 +30,9 @@
 #' @return A [tbl_df][tibble::tbl_df] with the columns `labels` and
 #'   `delimname`.
 #'
+#' @author
+#' Tomas Hrbek
+#'
 #' @seealso [delineate()], [unit_tree()], [join_delim()].
 #'
 #' @examples

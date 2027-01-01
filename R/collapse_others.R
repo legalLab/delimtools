@@ -18,7 +18,7 @@
 #' an object of class [tbl_df][tibble::tbl_df].
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins.
+#' Pedro S. Bittencourt, Rupert A. Collins
 #'
 #' @examples
 #' # summarise haplotypes

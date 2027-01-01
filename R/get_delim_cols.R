@@ -18,8 +18,8 @@
 #' for map plotting.
 #' 
 #' @author
-#' Pedro S. Bittencourt.
-#' 
+#' Pedro S. Bittencourt
+#'
 #' @return
 #' an object of class [tbl_df][tibble::tbl_df].
 #' 

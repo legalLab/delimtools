@@ -146,9 +146,9 @@
 #'     \item{\code{tree}}{The input \code{phylo} object.}
 #'   }
 #'
-#' @author 
-#' Pedro S. Bittencourt
-#' 
+#' @author
+#' Pedro S. Bittencourt, Tomas Hrbek
+#'
 #' @section AI Disclaimer: 
 #' 
 #' This function was written with assistance of AI coding agent (Claude Code Opus 5.5).

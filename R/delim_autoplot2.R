@@ -51,7 +51,7 @@
 #' A `patchwork` object.
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins.
+#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 #'
 #' @examples
 #' # create labels

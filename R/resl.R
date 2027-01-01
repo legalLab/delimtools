@@ -140,9 +140,9 @@
 #'   \item{`kmer`}{`TRUE` if the distances were computed with [kmer_dist()].}
 #' }
 #'
-#' @author 
+#' @author
 #' Tomas Hrbek
-#' 
+#'
 #' @references
 #' Ratnasingham S., Hebert P. D. N. 2013. A DNA-based registry for all
 #' animal species: the Barcode Index Number (BIN) system. \emph{PLoS ONE} 8:

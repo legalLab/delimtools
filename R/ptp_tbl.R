@@ -11,6 +11,9 @@
 #' @return
 #' See \code{\link{mptp_tbl}}.
 #'
+#' @author
+#' Tomas Hrbek
+#'
 #' @examples
 #' \donttest{
 #'

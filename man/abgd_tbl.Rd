@@ -92,5 +92,5 @@ Gap Discovery for primary species delimitation. \emph{Molecular Ecology} 21(8):1
 \doi{10.1111/j.1365-294X.2011.05239.x}
 }
 \author{
-Pedro S. Bittencourt, Tomas Hrbek
+Pedro S. Bittencourt, Rupert A. Collins
 }

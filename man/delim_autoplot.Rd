@@ -137,5 +137,5 @@ p2 <- delim_autoplot(geophagus_delims, geophagus_beast,
 
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins.
+Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 }

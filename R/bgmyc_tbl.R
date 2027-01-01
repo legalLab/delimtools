@@ -26,8 +26,8 @@
 #'   `labels` (tip labels, in tree-tip order) and the species index named by
 #'   `delimname`.
 #'
-#' @author 
-#' Pedro S. Bittencourt
+#' @author
+#' Pedro S. Bittencourt, Rupert A. Collins
 #'
 #' @source
 #' Reid N.M., Carstens B.C. 2012. Phylogenetic estimation error can decrease

@@ -101,6 +101,9 @@
 #'   \item{`known`, `tree`}{The inputs used.}
 #' }
 #'
+#' @author
+#' Tomas Hrbek
+#'
 #' @references
 #' Sukumaran J., Holder M. T., Knowles L. L. 2021. Incorporating the
 #' speciation process into species delimitation. \emph{PLoS Computational
@@ -272,6 +275,9 @@ summary.delineate <- function(object, ...) print(object, ...)
 #' [delineate_tbl()] can return species for every sample.
 #'
 #' @return A `phylo` tree with one tip per group.
+#'
+#' @author
+#' Tomas Hrbek
 #'
 #' @seealso [delineate()].
 #'

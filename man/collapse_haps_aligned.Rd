@@ -147,5 +147,5 @@ nrow(g2)
 \code{\link[=collapse_haps]{collapse_haps()}}, \code{\link[=hap_tbl]{hap_tbl()}}.
 }
 \author{
-Tomas Hrbek.
+Tomas Hrbek
 }

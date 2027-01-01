@@ -109,5 +109,5 @@ collapse_others(geophagus_info, haps, "gbAccession", c("country", "scientificNam
 \code{\link[=hap_tbl]{hap_tbl()}}, \code{\link[=collapse_others]{collapse_others()}}, \code{\link[=collapse_haps_aligned]{collapse_haps_aligned()}}.
 }
 \author{
-Tomas Hrbek.
+Tomas Hrbek
 }

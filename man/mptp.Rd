@@ -112,5 +112,5 @@ delimitation under maximum likelihood and Markov chain Monte Carlo.
 \code{\link{mptp_mcmc}}, \code{\link{mptp_tbl}}
 }
 \author{
-Pedro S. Bittencourt
+Pedro S. Bittencourt, Tomas Hrbek
 }

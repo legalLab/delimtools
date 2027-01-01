@@ -127,5 +127,5 @@ general mixed Yule-coalescent model. \emph{BMC Evolutionary Biology} 12, 196.
 \code{\link{gmyc}}, \code{\link{mptp_mcmc}}
 }
 \author{
-Pedro S. Bittencourt
+Pedro S. Bittencourt, Tomas Hrbek
 }

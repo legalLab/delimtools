@@ -35,6 +35,8 @@ class \link[tibble:tbl_df]{tbl_df}.
 \code{spider} package uses \link[spider:localMinima]{localMinima} to
 determine possible thresholds for any distance matrix and \link[spider:tclust]{tclust}
 to cluster samples within a given \code{threshold} into species partitions.
+\code{localMinima()} and \code{tclust()} were originally written by Samuel Brown for
+the package \code{spider}; the present version of \code{tclust()} is by Tomas Hrbek.
 \code{locmin_tbl()} turns these inputs into a tibble which matches
 the output from \link{gmyc_tbl} and \link{bgmyc_tbl}. It forms the groups of
 \link[spider:tclust]{tclust} (single linkage of the pairs closer than
@@ -90,5 +92,5 @@ locmin_df
 
 }
 \author{
-Samuel Brown.
+Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 }

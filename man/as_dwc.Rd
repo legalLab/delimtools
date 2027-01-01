@@ -46,5 +46,5 @@ as_dwc(dwc, my_df, terms = c("scientificName", "locality", "catalogNumber", "rec
 
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins.
+Pedro S. Bittencourt, Rupert A. Collins
 }

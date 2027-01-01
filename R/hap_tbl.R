@@ -47,7 +47,7 @@
 #' without a single resolved base), ordered by decreasing `n_seqs`.
 #'
 #' @author
-#' Rupert A. Collins, Pedro S. Bittencourt, Tomas Hrbek.
+#' Rupert A. Collins, Pedro S. Bittencourt, Tomas Hrbek
 #'
 #' @seealso [collapse_haps_aligned()], [collapse_others()], [morph_tbl()].
 #'

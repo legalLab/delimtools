@@ -74,7 +74,7 @@
 #' returned only the vector now in `counts`.
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 #'
 #' @references
 #' Reid N.M., Carstens B.C. 2012. Phylogenetic estimation error can decrease

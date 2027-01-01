@@ -46,7 +46,7 @@
 #' described in [locmin_ci()]. `threshold` holds the ratios.
 #'
 #' @author
-#' Tomas Hrbek.
+#' Tomas Hrbek
 #'
 #' @seealso [kot()], [locmin_ci()]; [abgd_ci()], [asap_ci()], [tcs_ci()] and
 #'   [resl_ci()] for the other distance-based methods, [mptp_ci()] and

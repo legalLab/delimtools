@@ -79,7 +79,7 @@
 #' A `patchwork` object.
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins.
+#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 #'
 #' @examples
 #' # view partitions using an ultrametric tree

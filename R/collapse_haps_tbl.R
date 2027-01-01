@@ -39,7 +39,7 @@
 #' to [morph_tbl()], [delim_misid()], [delim_autoplot()] and [unite_haps()].
 #'
 #' @author
-#' Tomas Hrbek.
+#' Tomas Hrbek
 #'
 #' @seealso [hap_tbl()], [collapse_others()], [collapse_haps_aligned()].
 #'

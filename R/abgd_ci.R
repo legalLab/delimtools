@@ -60,7 +60,7 @@
 #' described in [locmin_ci()]. `threshold` holds the priors.
 #'
 #' @author
-#' Tomas Hrbek.
+#' Tomas Hrbek
 #'
 #' @seealso [abgd()], [locmin_ci()]; [asap_ci()], [tcs_ci()], [kot_ci()] and
 #'   [resl_ci()] for the other distance-based methods, [mptp_ci()] and

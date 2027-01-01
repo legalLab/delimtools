@@ -16,7 +16,7 @@
 #' an object of class [tbl_df][tibble::tbl_df].
 #'
 #' @author
-#' Rupert A. Collins
+#' Tomas Hrbek
 #'
 #' @examples
 #'

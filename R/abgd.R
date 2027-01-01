@@ -113,9 +113,9 @@
 #'     [kmer_dist()].}
 #' }
 #' 
-#' @author 
+#' @author
 #' Pedro S. Bittencourt, Tomas Hrbek
-#' 
+#'
 #' @section AI Disclaimer: 
 #' 
 #' This function was written with assistance of AI coding agent (Claude Code Opus 5.5).
@@ -305,6 +305,10 @@ summary.abgd <- function(object, ...) print(object, ...)
 #' @param ... Additional arguments passed to methods.
 #' @return A named list describing the selected partition. See method
 #'   documentation for details.
+#'
+#' @author
+#' Pedro S. Bittencourt
+#'
 #' @export
 best_partition <- function(x, ...) UseMethod("best_partition")
 

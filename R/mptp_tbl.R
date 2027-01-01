@@ -33,7 +33,7 @@
 #' an object of class [tbl_df][tibble::tbl_df]
 #'
 #' @author
-#' Paschalia Kapli, Sarah Lutteropp, Jiajie Zhang, Kassian Kobert, Pavlos Pavlides, Alexandros Stamatakis, Tomáš Flouri.
+#' Pedro S. Bittencourt, Tomas Hrbek
 #'
 #' @source
 #' Kapli P., Lutteropp S., Zhang J., Kobert K., Pavlidis P., Stamatakis A., Flouri T. 2017.

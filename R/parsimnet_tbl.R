@@ -16,6 +16,9 @@
 #' @return A [tbl_df][tibble::tbl_df] with the columns `labels` and
 #'   `delimname`.
 #'
+#' @author
+#' Pedro S. Bittencourt
+#'
 #' @seealso [tcs()], [tcs_tbl()].
 #'
 #' @examples

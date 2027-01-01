@@ -86,3 +86,6 @@ analysis and visualization of species delimitation metric space.
 \seealso{
 \code{\link[=compare_delim]{compare_delim()}}.
 }
+\author{
+Tomas Hrbek
+}

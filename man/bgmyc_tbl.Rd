@@ -71,5 +71,5 @@ try(bgmyc_df2)
 \code{\link[=bgmyc]{bgmyc()}}, \code{\link[=gmyc_tbl]{gmyc_tbl()}}
 }
 \author{
-Pedro S. Bittencourt
+Pedro S. Bittencourt, Rupert A. Collins
 }

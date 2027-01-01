@@ -134,3 +134,6 @@ Biology} 17: e1008924. \doi{10.1371/journal.pcbi.1008924}
 \seealso{
 \code{\link[=unit_tree]{unit_tree()}}, \code{\link[=delineate_tbl]{delineate_tbl()}}.
 }
+\author{
+Tomas Hrbek
+}

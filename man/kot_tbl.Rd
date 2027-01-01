@@ -31,3 +31,6 @@ kot_tbl(kot(fas))
 \seealso{
 \code{\link[=kot]{kot()}}, \code{\link[=join_delim]{join_delim()}}.
 }
+\author{
+Tomas Hrbek
+}

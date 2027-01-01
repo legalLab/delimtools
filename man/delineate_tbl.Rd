@@ -57,3 +57,6 @@ delineate_tbl(res, names = TRUE)
 \seealso{
 \code{\link[=delineate]{delineate()}}, \code{\link[=unit_tree]{unit_tree()}}, \code{\link[=join_delim]{join_delim()}}.
 }
+\author{
+Tomas Hrbek
+}

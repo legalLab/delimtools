@@ -97,3 +97,6 @@ dc[[1]]
 \seealso{
 \code{\link[=delim_consensus]{delim_consensus()}}, \code{\link[=join_delim]{join_delim()}}.
 }
+\author{
+Tomas Hrbek
+}

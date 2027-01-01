@@ -120,5 +120,5 @@ hap_tbl(geophagus, overlap = "partial", verbose = FALSE)
 \code{\link[=collapse_haps_aligned]{collapse_haps_aligned()}}, \code{\link[=collapse_others]{collapse_others()}}, \code{\link[=morph_tbl]{morph_tbl()}}.
 }
 \author{
-Rupert A. Collins, Pedro S. Bittencourt, Tomas Hrbek.
+Rupert A. Collins, Pedro S. Bittencourt, Tomas Hrbek
 }

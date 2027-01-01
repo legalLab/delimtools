@@ -16,6 +16,8 @@
 #' `spider` package uses [localMinima][spider::localMinima] to
 #' determine possible thresholds for any distance matrix and [tclust][spider::tclust]
 #' to cluster samples within a given `threshold` into species partitions.
+#' `localMinima()` and `tclust()` were originally written by Samuel Brown for
+#' the package `spider`; the present version of `tclust()` is by Tomas Hrbek.
 #' `locmin_tbl()` turns these inputs into a tibble which matches
 #' the output from [gmyc_tbl] and [bgmyc_tbl]. It forms the groups of
 #' [tclust][spider::tclust] (single linkage of the pairs closer than
@@ -58,8 +60,8 @@
 #' An object of class [tbl_df][tibble::tbl_df].
 #'
 #' @author
-#' Samuel Brown.
-#' 
+#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
+#'
 #' @source
 #' Brown S.D.J., Collins R.A., Boyer S., Lefort M.-C., Malumbres-Olarte J., Vink C.J., 
 #' Cruickshank, R.H. 2012. Spider: An R package for the analysis of species identity 

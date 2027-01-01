@@ -106,9 +106,9 @@
 #'   \item{`kmer`}{`TRUE` if the distances were computed with [kmer_dist()].}
 #' }
 #'
-#' @author 
+#' @author
 #' Tomas Hrbek
-#' 
+#'
 #' @references
 #' Birky C. W. Jr. 2013. Species detection and identification in sexual
 #' organisms using population genetic theory and DNA sequences.

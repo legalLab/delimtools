@@ -167,5 +167,5 @@ general mixed Yule-coalescent model. BMC Evolutionary Biology 12: 196.
 for distance-based methods.
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 }

@@ -26,7 +26,7 @@
 #' Invisibly returns `TRUE` if all checks pass.
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins.
+#' Pedro S. Bittencourt, Rupert A. Collins
 #'
 #' @examples
 #' check_identifiers(geophagus, "gbAccession", geophagus_info)

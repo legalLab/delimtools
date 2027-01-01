@@ -123,3 +123,6 @@ delimitation under maximum likelihood and Markov chain Monte Carlo.
 \code{\link{ptp_mcmc}}, \code{\link{mptp}}, \code{\link{mptp_tbl}},
 \code{\link{mptp_support}}
 }
+\author{
+Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
+}

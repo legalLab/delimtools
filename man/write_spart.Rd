@@ -49,3 +49,6 @@ Resources} 22: 430-438. \doi{10.1111/1755-0998.13470}
 \seealso{
 \code{\link[=read_spart]{read_spart()}}, \code{\link[=join_delim]{join_delim()}}.
 }
+\author{
+Tomas Hrbek
+}

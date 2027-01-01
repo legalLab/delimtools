@@ -131,7 +131,7 @@ support of the groups over bootstrap trees; \code{\link[=gmyc_support]{gmyc_supp
 \code{\link[=bgmyc_support]{bgmyc_support()}} for GMYC and bGMYC.
 }
 \author{
-\code{mptp_support()}: Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+\code{mptp_support()}: Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 
-\code{ptp_support()}: Tomas Hrbek.
+\code{ptp_support()}: Tomas Hrbek
 }

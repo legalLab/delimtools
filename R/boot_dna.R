@@ -31,7 +31,8 @@
 #' @return a [DNAbin][ape::DNAbin] matrix, with the attribute `discarded`:
 #'   the number of bootstrap alignments discarded before it was drawn.
 #'
-#' @author Pedro S. Bittencourt, Tomas Hrbek
+#' @author
+#' Pedro S. Bittencourt, Tomas Hrbek
 #'
 #' @examples
 #' boot <- boot_dna(geophagus)

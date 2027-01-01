@@ -41,5 +41,5 @@ check_identifiers(geophagus, "gbAccession", geophagus_info)
 
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins.
+Pedro S. Bittencourt, Rupert A. Collins
 }

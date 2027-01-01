@@ -116,5 +116,5 @@ attr(ci, "group_support")
 \code{\link[=bgmyc_ci]{bgmyc_ci()}} for GMYC and bGMYC.
 }
 \author{
-Tomas Hrbek.
+Tomas Hrbek
 }

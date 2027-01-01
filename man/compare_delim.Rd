@@ -149,3 +149,6 @@ analysis and visualization of species delimitation metric space.
 \code{\link[=delim_summary]{delim_summary()}}, \code{\link[=match_ratio]{match_ratio()}}, \code{\link[=delim_consensus]{delim_consensus()}},
 \code{\link[=read_spart]{read_spart()}}.
 }
+\author{
+Tomas Hrbek
+}

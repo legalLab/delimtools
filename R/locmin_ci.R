@@ -149,7 +149,7 @@
 #' \emph{Computational Statistics & Data Analysis} 52: 258-271.
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 #'
 #' @seealso [abgd_ci()], [asap_ci()], [tcs_ci()], [kot_ci()] and [resl_ci()]
 #'   for the same analysis with ABGD, ASAP, TCS,

@@ -43,7 +43,7 @@
 #' described in [locmin_ci()]. `threshold` holds the connection limits.
 #'
 #' @author
-#' Tomas Hrbek.
+#' Tomas Hrbek
 #'
 #' @seealso [tcs()], [locmin_ci()]; [abgd_ci()], [asap_ci()], [kot_ci()] and
 #'   [resl_ci()] for the other distance-based methods, [mptp_ci()] and

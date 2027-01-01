@@ -36,5 +36,5 @@ others_df <- collapse_others(geophagus_info, hap_tbl, "gbAccession", "country")
 
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins.
+Pedro S. Bittencourt, Rupert A. Collins
 }

@@ -19,7 +19,7 @@
 #' A single logical value, `TRUE` or `FALSE`.
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 #'
 #' @examples
 #'

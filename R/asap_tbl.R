@@ -42,7 +42,7 @@
 #'
 #' @author
 #' Pedro S. Bittencourt, Tomas Hrbek
-#' 
+#'
 #' @references
 #' Puillandre N., Brouillet S., Achaz G. 2021. ASAP: assemble species by automatic 
 #' partitioning. \emph{Molecular Ecology Resources} 21:609–620.

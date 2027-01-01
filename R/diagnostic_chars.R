@@ -68,6 +68,9 @@
 #'   characters has a tibble with no rows. The attribute `"no_consensus"`
 #'   holds the labels of the sequences without a group.
 #'
+#' @author
+#' Tomas Hrbek
+#'
 #' @seealso [delim_consensus()], [join_delim()].
 #'
 #' @examples

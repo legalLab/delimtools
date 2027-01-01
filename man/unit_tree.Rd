@@ -38,3 +38,6 @@ of each group is kept in the attribute \code{"units"}, so that
 \seealso{
 \code{\link[=delineate]{delineate()}}.
 }
+\author{
+Tomas Hrbek
+}

@@ -48,5 +48,5 @@ check_delim(list(delim_1, delim_2, delim_3))
 
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 }

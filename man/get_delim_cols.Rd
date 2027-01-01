@@ -46,5 +46,5 @@ get_delim_cols(p, delimname= "consensus", hap_tbl= hap_tbl)
 
 }
 \author{
-Pedro S. Bittencourt.
+Pedro S. Bittencourt
 }

@@ -113,6 +113,9 @@
 #'     \item{\code{seed}}{Integer. Actual seed used.}
 #'   }
 #'
+#' @author
+#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
+#'
 #' @examples
 #' \dontrun{
 #' # a Newick file (a short chain: use more steps, the default 1e6, and
@@ -293,9 +296,9 @@ mptp_mcmc <- function(tree,
 #' Results saved by versions up to 0.4.3.9060 do not have the column `node`.
 #'
 #' @author
-#' `mptp_support()`: Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+#' `mptp_support()`: Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 #'
-#' `ptp_support()`: Tomas Hrbek.
+#' `ptp_support()`: Tomas Hrbek
 #'
 #' @inherit mptp_mcmc references
 #'

@@ -73,3 +73,6 @@ delimitation method with applications to phylogenetic placements.
 \seealso{
 \code{\link{mptp_tbl}}, \code{\link{ptp}}
 }
+\author{
+Tomas Hrbek
+}

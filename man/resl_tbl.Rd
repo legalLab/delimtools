@@ -40,3 +40,6 @@ resl_tbl(resl(fas))
 \seealso{
 \code{\link[=resl]{resl()}}, \code{\link[=join_delim]{join_delim()}}.
 }
+\author{
+Tomas Hrbek
+}

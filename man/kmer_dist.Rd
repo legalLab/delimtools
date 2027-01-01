@@ -219,5 +219,5 @@ metagenome distance estimation using MinHash. \emph{Genome Biology} 17: 132.
 \code{\link[ape:dist.dna]{ape::dist.dna()}} for aligned sequences.
 }
 \author{
-Tomas Hrbek.
+Tomas Hrbek
 }

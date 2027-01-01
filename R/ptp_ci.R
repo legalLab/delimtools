@@ -56,7 +56,7 @@
 #' `group_support` and `sample_support` are those of the consensus.
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+#' Tomas Hrbek
 #'
 #' @inherit mptp references
 #'

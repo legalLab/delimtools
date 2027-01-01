@@ -31,3 +31,6 @@ tcs_tbl(tcs(fas))
 \seealso{
 \code{\link[=tcs]{tcs()}}, \code{\link[=join_delim]{join_delim()}}.
 }
+\author{
+Tomas Hrbek
+}

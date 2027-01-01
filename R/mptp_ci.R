@@ -85,7 +85,7 @@
 #' the vector now in `counts`.
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+#' Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 #'
 #' @inherit mptp references
 #'

@@ -20,7 +20,7 @@
 #'
 #' @author
 #' Pedro S. Bittencourt, Tomas Hrbek
-#' 
+#'
 #' @source
 #' Pons J., Barraclough T. G., Gomez-Zurita J., Cardoso A., Duran D. P., Hazell S., 
 #' Kamoun S., Sumlin W. D., Vogler A. P. 2006. Sequence-based species delimitation for 

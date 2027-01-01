@@ -9,7 +9,7 @@
 #' @return
 #' See \code{\link{mptp}}.
 #' 
-#' @author 
+#' @author
 #' Tomas Hrbek
 #'
 #' @examples

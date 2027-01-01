@@ -159,5 +159,5 @@ and evaluation on simulated data sets. Systematic Biology 62(5): 707-724.
 for distance-based methods.
 }
 \author{
-Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.
+Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek
 }

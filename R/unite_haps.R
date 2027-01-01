@@ -27,7 +27,7 @@
 #' 
 #' @author
 #' Pedro S. Bittencourt
-#' 
+#'
 #' @examples
 #' 
 #' # get haplotype table

@@ -15,7 +15,7 @@
 #' a bullet list.
 #'
 #' @author
-#' Pedro S. Bittencourt, Rupert A. Collins.
+#' Pedro S. Bittencourt, Rupert A. Collins
 #'
 #' @examples
 #' \dontrun{

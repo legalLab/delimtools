@@ -26,7 +26,7 @@
 #'
 #' @author
 #' Pedro S. Bittencourt
-#' 
+#'
 #' @source
 #' Ahrens D., Fujisawa T., Krammer H. J., Eberle J., Fabrizi S., Vogler A. P. 2016. Rarity and 
 #' Incomplete Sampling in DNA-Based Species Delimitation. \emph{Systematic Biology} 65 (3): 478-494. 

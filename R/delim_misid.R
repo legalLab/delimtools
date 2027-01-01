@@ -135,7 +135,7 @@
 #' 34, 397-423.
 #'
 #' @author
-#' Tomas Hrbek.
+#' Tomas Hrbek
 #'
 #' @examples
 #' \donttest{

@@ -38,5 +38,5 @@ delim_df
 
 }
 \author{
-Rupert A. Collins
+Tomas Hrbek
 }

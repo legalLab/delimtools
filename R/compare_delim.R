@@ -92,6 +92,9 @@
 #'   column per index (two, `h_1_given_2` and `h_2_given_1`, for
 #'   `"cond_entropy"`).
 #'
+#' @author
+#' Tomas Hrbek
+#'
 #' @references
 #' Ducasse J., Ung V., Lecointre G., Miralles A. 2020. LIMES: a tool for
 #' comparing species partition. \emph{Bioinformatics} 36: 2282-2283.
@@ -276,6 +279,9 @@ compare_delim <- function(delim, index = c("match_ratio", "ctax", "rand", "adj_r
 #' @return A [tbl_df][tibble::tbl_df] with one row per partition and the
 #'   columns `delim`, `n` (samples used), `n_groups`, `rtax`, `mctax` and
 #'   `entropy`.
+#'
+#' @author
+#' Tomas Hrbek
 #'
 #' @inherit compare_delim references
 #' @seealso [compare_delim()].
