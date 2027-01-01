@@ -123,7 +123,8 @@ the accuracy of species delimitation: a Bayesian implementation of the
 general mixed Yule-coalescent model. \emph{BMC Evolutionary Biology} 12, 196.
 }
 \seealso{
-\code{\link{bgmyc_tbl}}, \code{\link{gmyc}}, \code{\link{mptp_mcmc}}
+\code{\link{bgmyc_tbl}}, \code{\link{bgmyc_support}},
+\code{\link{gmyc}}, \code{\link{mptp_mcmc}}
 }
 \author{
 Pedro S. Bittencourt

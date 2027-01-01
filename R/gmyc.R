@@ -29,6 +29,8 @@
 #'   
 #' @references Fujisawa & Barraclough (2013). \emph{Syst. Biol.} 62(5), 707--724.
 #'
+#' @seealso \code{\link{gmyc_tbl}}, \code{\link{gmyc_support}}, \code{\link{bgmyc}}
+#'
 #' @examples
 #' \dontrun{
 #' # a BEAST (TreeAnnotator) tree read with treeio, as a treedata object
@@ -51,7 +53,7 @@ gmyc <- function(tree, method = "single", interval = c(0, 5),
                  quiet = TRUE, tol = 1e-6) {
   # convert BEAST tree read with treeio::read.beast() to a phylo object
   if (inherits(tree, "treedata"))
-    tree <- ape::as.phylo(tree)
+    tree <- .treedata_phylo(tree)
   if (!inherits(tree, "phylo"))
     cli::cli_abort(c("{.arg tree} must have class {.cls phylo}.",
                      "x" = "You've supplied an input of class {.cls {class(tree)}}."))

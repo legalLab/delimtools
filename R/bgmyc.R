@@ -161,7 +161,8 @@
 #' the accuracy of species delimitation: a Bayesian implementation of the
 #' general mixed Yule-coalescent model. \emph{BMC Evolutionary Biology} 12, 196.
 #'
-#' @seealso \code{\link{bgmyc_tbl}}, \code{\link{gmyc}}, \code{\link{mptp_mcmc}}
+#' @seealso \code{\link{bgmyc_tbl}}, \code{\link{bgmyc_support}},
+#'   \code{\link{gmyc}}, \code{\link{mptp_mcmc}}
 #' @examples
 #' \dontrun{
 #' # a BEAST (TreeAnnotator) tree read with treeio, as a treedata object
@@ -201,7 +202,7 @@ bgmyc <- function(tree,
 
   # a BEAST tree read with treeio::read.beast(): use its phylo
   if (inherits(tree, "treedata"))
-    tree <- ape::as.phylo(tree)
+    tree <- .treedata_phylo(tree)
 
   prep <- .bgmyc_prep(tree)
   t2   <- .bgmyc_resolve_t2(t2, prep$n_internal, t1, start)

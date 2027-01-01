@@ -127,7 +127,8 @@ delimitation under maximum likelihood and Markov chain Monte Carlo.
 }
 \seealso{
 \code{\link[=mptp_mcmc]{mptp_mcmc()}}, \code{\link[=ptp_mcmc]{ptp_mcmc()}}; \code{\link[=mptp_ci]{mptp_ci()}} and \code{\link[=ptp_ci]{ptp_ci()}} for the
-support of the groups over bootstrap trees.
+support of the groups over bootstrap trees; \code{\link[=gmyc_support]{gmyc_support()}} and
+\code{\link[=bgmyc_support]{bgmyc_support()}} for GMYC and bGMYC.
 }
 \author{
 \code{mptp_support()}: Pedro S. Bittencourt, Rupert A. Collins, Tomas Hrbek.

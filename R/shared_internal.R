@@ -1898,6 +1898,89 @@
   stats::setNames(as.character(value), data$node)
 }
 
+#' Internal: a `treedata` tree as `phylo`, with its node labels
+#'
+#' As `ape::as.phylo()`, but with the labels of `.treedata_node_labels()`.
+#' @param tree A `treedata` object.
+#' @return A `phylo` object.
+#' @keywords internal
+#' @noRd
+.treedata_phylo <- function(tree) {
+  phy    <- ape::as.phylo(tree)
+  labels <- .treedata_node_labels(tree)
+  if (!is.null(labels)) {
+    labels <- unname(labels[as.character(length(phy$tip.label) + seq_len(phy$Nnode))])
+    phy$node.label <- ifelse(is.na(labels), "", labels)
+  }
+  phy
+}
+
+#' Internal: inner nodes of a tree in postorder
+#'
+#' The order of the mPTP engine: the nodes below the first child, those below
+#' the second, the node.
+#' @param tree A binary rooted `phylo` tree.
+#' @return Node numbers; the root is the last.
+#' @keywords internal
+#' @noRd
+.node_order <- function(tree) {
+  n_tips   <- length(tree$tip.label)
+  children <- split(tree$edge[, 2L], factor(tree$edge[, 1L], n_tips + seq_len(tree$Nnode)))
+  out   <- integer(tree$Nnode)
+  stack <- n_tips + 1L
+  for (i in rev(seq_along(out))) {
+    node  <- stack[[length(stack)]]
+    below <- children[[node - n_tips]]
+    out[[i]] <- node
+    stack <- c(stack[-length(stack)], below[below > n_tips])
+  }
+  out
+}
+
+#' Internal: a tip on each side of every inner node
+#'
+#' @param tree A binary rooted `phylo` tree.
+#' @return A matrix with a row per inner node, in the order of the node
+#'   numbers, and the numbers of two tips, one below each child.
+#' @keywords internal
+#' @noRd
+.node_sides <- function(tree) {
+  n_tips <- length(tree$tip.label)
+  tip    <- c(seq_len(n_tips), integer(tree$Nnode))   # a tip below each node
+  sides  <- matrix(0L, tree$Nnode, 2L)
+  children <- split(tree$edge[, 2L], factor(tree$edge[, 1L], n_tips + seq_len(tree$Nnode)))
+  for (node in .node_order(tree)) {
+    below <- tip[children[[node - n_tips]]]
+    sides[node - n_tips, ] <- below
+    tip[[node]] <- below[[1L]]
+  }
+  sides
+}
+
+#' Internal: table of the support of the inner nodes
+#'
+#' For one threshold in time. The first columns and the order of the rows are
+#' those of `mptp_support()`.
+#' @param tree A binary rooted `phylo` tree.
+#' @param support Support of each inner node, in the order of the node numbers.
+#' @return A data frame with columns `node_label`, `support`, `node` and
+#'   `species_support`: a node is the ancestor of a species if its parent is a
+#'   speciation and it is not, and the parent of a speciation is always one, so
+#'   this is the support of the parent minus that of the node.
+#' @keywords internal
+#' @noRd
+.node_support <- function(tree, support) {
+  node   <- .node_order(tree)
+  i      <- node - length(tree$tip.label)
+  label  <- if (is.null(tree$node.label)) rep("", length(i)) else as.character(tree$node.label)[i]
+  none   <- is.na(label) | !nzchar(label)
+  label[none] <- paste0("Inner_", seq_along(i))[none]
+  parent <- tree$edge[match(node, tree$edge[, 2L]), 1L] - length(tree$tip.label)
+  above  <- ifelse(is.na(parent), 1, support[parent])   # nothing is above the root
+  data.frame(node_label = label, support = support[i], node = node,
+             species_support = pmax(0, above - support[i]))
+}
+
 #' Internal: second likelihood peak of a GMYC result
 #'
 #' A peak is a maximum of the likelihood, over the thresholds in order, that

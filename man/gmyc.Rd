@@ -62,6 +62,9 @@ gmyc_tbl(res)
 \references{
 Fujisawa & Barraclough (2013). \emph{Syst. Biol.} 62(5), 707--724.
 }
+\seealso{
+\code{\link{gmyc_tbl}}, \code{\link{gmyc_support}}, \code{\link{bgmyc}}
+}
 \author{
 Pedro S. Bittencourt
 }

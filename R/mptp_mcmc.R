@@ -300,7 +300,8 @@ mptp_mcmc <- function(tree,
 #' @inherit mptp_mcmc references
 #'
 #' @seealso [mptp_mcmc()], [ptp_mcmc()]; [mptp_ci()] and [ptp_ci()] for the
-#'   support of the groups over bootstrap trees.
+#'   support of the groups over bootstrap trees; [gmyc_support()] and
+#'   [bgmyc_support()] for GMYC and bGMYC.
 #'
 #' @examples
 #' \donttest{
