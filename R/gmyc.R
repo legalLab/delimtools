@@ -135,7 +135,7 @@ gmyc <- function(tree, method = "single", interval = c(0, 5),
   if (stthresh_r > 2L)
     entity_vec[2L:(stthresh_r - 1L)] <- NA_integer_
 
-  # MRCA list (APE node offsets, used by spec.list)
+  # MRCA list (APE node offsets, used by .spec_list())
   int_names <- names(bt)
   int_ape   <- as.integer(int_names)
 
@@ -185,13 +185,8 @@ print.gmyc <- function(x, ...) {
 }
 
 #' @export
-summary.gmyc <- function(object, second.peak = FALSE, ...) {
-  if (second.peak) {
-    tmp       <- table(cummax(object$likelihood))
-    lik.peaks <- names(tmp[tmp > 20])
-    peak      <- which(object$likelihood ==
-                         lik.peaks[(length(lik.peaks) - 1L)])
-  }
+summary.gmyc <- function(object, second_peak = FALSE, ...) {
+  if (second_peak) peak <- .gmyc_second_peak(object$likelihood)
 
   num <- function(v) format(v, digits = 7)   # as cat() prints numbers
   cli::cat_line("Result of GMYC species delimitation")
@@ -199,9 +194,9 @@ summary.gmyc <- function(object, second.peak = FALSE, ...) {
   cli::cat_line("\tmethod:\t", object[["method"]])
   cli::cat_line("\tlikelihood of null model:\t", num(object$likelihood[[1L]]))
   cli::cat_line("\tmaximum likelihood of GMYC model:\t",
-                num(if (!second.peak) max(object$likelihood) else object$likelihood[[peak]]))
+                num(if (!second_peak) max(object$likelihood) else object$likelihood[[peak]]))
 
-  LR <- if (!second.peak)
+  LR <- if (!second_peak)
     2 * (max(object$likelihood) - object$likelihood[[1L]])
   else
     2 * (object$likelihood[[peak]] - object$likelihood[[1L]])
@@ -214,7 +209,7 @@ summary.gmyc <- function(object, second.peak = FALSE, ...) {
                               ifelse(pvalue < 0.05, "*", "n.s."))))
 
   cli::cat_line()
-  if (!second.peak) {
+  if (!second_peak) {
     best_j <- which.max(object$likelihood)
     near <- object$likelihood > (max(object$likelihood) - 2)
     tmp_c <- object$cluster[near]
@@ -235,65 +230,6 @@ summary.gmyc <- function(object, second.peak = FALSE, ...) {
   }
   cli::cat_line()
   invisible(object)
-}
-
-#' Get species list from a delimitation result
-#'
-#' Returns a character vector of tip labels, grouped by inferred species.
-#'
-#' @param x A fitted delimitation object (e.g. \code{gmyc}).
-#' @param ... Additional arguments passed to methods.
-#' @return A named character vector mapping tips to species identifiers.
-#' @export
-spec.list <- function(x, ...) UseMethod("spec.list")
-
-#' @rdname spec.list
-#' @param second.peak Logical. If \code{TRUE}, use the second likelihood peak
-#'   instead of the global maximum. Default: \code{FALSE}.
-#' @export
-spec.list.gmyc <- function(x, second.peak = FALSE, ...) {
-  tr     <- x$tree
-  numtip <- length(tr$tip.label)
-  spec   <- tr$tip.label
-
-  if (!second.peak) {
-    max.mrca <- x$MRCA[[which.max(x$likelihood)]] + numtip
-  } else {
-    tmp       <- table(cummax(x$likelihood))
-    lik.peaks <- names(tmp[tmp > 20])
-    peak      <- which(x$likelihood == lik.peaks[(length(lik.peaks) - 1L)])
-    max.mrca  <- x$MRCA[[peak]] + numtip
-  }
-
-  nest.tip <- function(nod) {
-    tip   <- c()
-    child <- tr$edge[tr$edge[, 1L] == nod, 2L]
-    for (ch in child) {
-      if (ch <= numtip) tip <- c(tip, ch)
-      else              tip <- c(tip, nest.tip(ch))
-    }
-    tip
-  }
-
-  res <- NULL
-  for (i in seq_along(max.mrca)) {
-    tip.name <- tr$tip.label[nest.tip(max.mrca[i])]
-    res <- rbind(res, cbind(i, tip.name))
-  }
-
-  singletons <- spec[-match(res[, 2L], spec)]
-  if (length(singletons) != 0L) {
-    numspec <- length(max.mrca) + 1L
-    for (s in singletons) {
-      res     <- rbind(res, cbind(numspec, s))
-      numspec <- numspec + 1L
-    }
-  }
-
-  res              <- data.frame(res, stringsAsFactors = FALSE)
-  colnames(res)    <- c("GMYC_spec", "sample_name")
-  res$GMYC_spec    <- as.numeric(as.character(res$GMYC_spec))
-  res
 }
 
 sig_stars <- function(p) {

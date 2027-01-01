@@ -1852,6 +1852,63 @@
 }
 
 
+#' Internal: second likelihood peak of a GMYC result
+#'
+#' A peak is a maximum of the likelihood, over the thresholds in order, that
+#' the next ones do not exceed until the running maximum has been the same for
+#' more than 20 thresholds: the rule of `splits::summary.gmyc()`. The last peak
+#' is normally the best threshold; this is the one before.
+#' @param likelihood `likelihood` of a [gmyc()] result.
+#' @return The position of the second peak, one integer; an error if there is
+#'   only one peak.
+#' @keywords internal
+#' @noRd
+.gmyc_second_peak <- function(likelihood, call = rlang::caller_env()) {
+  runs  <- rle(cummax(likelihood))
+  peaks <- runs$values[runs$lengths > 20L]
+  if (length(peaks) < 2L)
+    cli::cli_abort(c("The likelihood of this {.fn gmyc} result has no second peak.",
+                     "i" = "Use {.code second_peak = FALSE}, the default, for the best threshold."),
+                   call = call)
+  match(peaks[[length(peaks) - 1L]], likelihood)
+}
+
+#' Internal: species of the tips in a GMYC result
+#'
+#' The groups of [gmyc_tbl()]: the tips under each MRCA node of the best
+#' threshold are a species, and each remaining tip is a species of its own.
+#' Same output as `splits::spec.list()`. Exported as `spec.list()` from 0.3.0
+#' to 0.4.3.9057.
+#' @param x A [gmyc()] result.
+#' @param second_peak Use the second likelihood peak instead of the best
+#'   threshold?
+#' @return A data frame with one row per tip: `GMYC_spec`, the number of the
+#'   species, and `sample_name`, the tip label.
+#' @keywords internal
+#' @noRd
+.spec_list <- function(x, second_peak = FALSE, call = rlang::caller_env()) {
+  tr     <- x$tree
+  numtip <- length(tr$tip.label)
+  best   <- if (second_peak) .gmyc_second_peak(x$likelihood, call) else which.max(x$likelihood)
+  mrca   <- x$MRCA[[best]] + numtip
+
+  tips_under <- function(node) {
+    child <- tr$edge[tr$edge[, 1L] == node, 2L]
+    unlist(lapply(child, function(ch) if (ch <= numtip) ch else tips_under(ch)))
+  }
+
+  groups  <- lapply(mrca, tips_under)
+  grouped <- unlist(groups)
+  single  <- setdiff(seq_len(numtip), grouped)
+  data.frame(
+    GMYC_spec   = as.numeric(c(rep(seq_along(groups), lengths(groups)),
+                               length(groups) + seq_along(single))),
+    sample_name = tr$tip.label[c(grouped, single)],
+    stringsAsFactors = FALSE
+  )
+}
+
+
 #' Internal: point-estimate partition from co-occurrence matrix
 #'
 #' @keywords internal

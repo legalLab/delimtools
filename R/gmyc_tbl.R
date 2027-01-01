@@ -6,11 +6,14 @@
 #'
 #' @param gmyc_res Output from [gmyc()][gmyc].
 #' @param delimname Character. String to rename the delimitation method in the table. Default to 'gmyc'.
+#' @param second_peak Logical. If `TRUE`, use the second peak of the likelihood
+#'   instead of the best threshold, as `summary(gmyc_res, second_peak = TRUE)`
+#'   does; an error if there is no second peak. Default to `FALSE`.
 #'
 #' @details
-#' [gmyc()][gmyc] optimizes genetic clusters, and [spec.list()][spec.list] clusters
-#' samples into species partitions from the result. `gmyc_tbl()` turns these results
-#' into a tibble which matches the output from [bgmyc_tbl] and [locmin_tbl].
+#' [gmyc()][gmyc] finds the threshold time with the highest likelihood. `gmyc_tbl()`
+#' gives the species at that threshold, each cluster and each remaining single
+#' sample, as a tibble which matches the output from [bgmyc_tbl] and [locmin_tbl].
 #'
 #' @return
 #' An object of class [tbl_df][tibble::tbl_df].
@@ -46,13 +49,13 @@
 #'}
 #'
 #' @export
-gmyc_tbl <- function(gmyc_res, delimname = "gmyc"){
+gmyc_tbl <- function(gmyc_res, delimname = "gmyc", second_peak = FALSE){
   
   dname <- rlang::sym(delimname)
 
   if(methods::is(gmyc_res, "gmyc")){
 
-    gmyc_spec <- delimtools::spec.list(gmyc_res)
+    gmyc_spec <- .spec_list(gmyc_res, second_peak = second_peak)
 
     gmyc_tbl <- tibble::tibble(labels= as.character(gmyc_spec$sample_name),
                                !!dname:= as.integer(gmyc_spec$GMYC_spec))

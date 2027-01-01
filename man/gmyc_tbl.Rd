@@ -18,12 +18,16 @@ and the Generalized Mixed Yule Coalescent Approach: A Revised Method and Evaluat
 on Simulated Data Sets. Systematic Biology. 62(5):707–724.
 }
 \usage{
-gmyc_tbl(gmyc_res, delimname = "gmyc")
+gmyc_tbl(gmyc_res, delimname = "gmyc", second_peak = FALSE)
 }
 \arguments{
 \item{gmyc_res}{Output from \link[=gmyc]{gmyc()}.}
 
 \item{delimname}{Character. String to rename the delimitation method in the table. Default to 'gmyc'.}
+
+\item{second_peak}{Logical. If \code{TRUE}, use the second peak of the likelihood
+instead of the best threshold, as \code{summary(gmyc_res, second_peak = TRUE)}
+does; an error if there is no second peak. Default to \code{FALSE}.}
 }
 \value{
 An object of class \link[tibble:tbl_df]{tbl_df}.
@@ -33,9 +37,9 @@ An object of class \link[tibble:tbl_df]{tbl_df}.
 object of class \code{\link[tibble]{tbl_df}}.
 }
 \details{
-\link[=gmyc]{gmyc()} optimizes genetic clusters, and \link[=spec.list]{spec.list()} clusters
-samples into species partitions from the result. \code{gmyc_tbl()} turns these results
-into a tibble which matches the output from \link{bgmyc_tbl} and \link{locmin_tbl}.
+\link[=gmyc]{gmyc()} finds the threshold time with the highest likelihood. \code{gmyc_tbl()}
+gives the species at that threshold, each cluster and each remaining single
+sample, as a tibble which matches the output from \link{bgmyc_tbl} and \link{locmin_tbl}.
 }
 \examples{
 
